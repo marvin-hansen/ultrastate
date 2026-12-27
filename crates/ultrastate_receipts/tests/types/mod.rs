@@ -24,6 +24,8 @@ mod record;
 #[cfg(test)]
 mod rocq_claim;
 #[cfg(test)]
+mod rocq_gate;
+#[cfg(test)]
 mod rocq_pending_tests;
 #[cfg(test)]
 mod rocq_proof;

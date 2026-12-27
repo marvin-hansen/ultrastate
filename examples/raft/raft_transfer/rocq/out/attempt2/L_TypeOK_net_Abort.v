@@ -3,12 +3,19 @@
  * Licensed under the Apache License, Version 2.0 (the "License").
  * SPDX-License-Identifier: Apache-2.0
  *)
-From Stdlib Require Import ZArith Lia List Bool.
+From Stdlib Require Import ZArith Lia List Bool Setoid.
 From UltraState Require Import Ranges Majority Update Finite Cluster Tactic.
-From Proof Require Import Spec Crush Inv TypeOK_nodes TypeOK_net TypeOK_begun TypeOK_held Inv_2 EndsWithItsTerm_all StandsWhenReady_all Inv_5.
+From Proof Require Import Spec Terms Crush Inv TypeOK_nodes TypeOK_net TypeOK_begun TypeOK_held
+  Inv_2 EndsWithItsTerm_1 EndsWithItsTerm_2 StandsWhenReady_all Inv_5.
 Import ListNotations.
 Open Scope Z_scope.
 
 Lemma L_TypeOK_net_Abort : forall C : Constants, Assumptions -> forall st st' p,
-  Invariant st -> Server p -> True -> Moves p (Abort) st st' -> TypeOK_net st'.
-Proof. intros. unfold Assumptions, Moves, Invariant, TypeOK_nodes, TypeOK_net, TypeOK_begun, TypeOK_held, Inv_2, EndsWithItsTerm_all, StandsWhenReady_all, Inv_5 in *. crush. Qed.
+  Invariant st ->
+  Server p -> True -> Moves p (Abort) st st' -> TypeOK_net st'.
+Proof.
+  intros. begin_step.
+  unfold Invariant, TypeOK_nodes, TypeOK_net, TypeOK_begun, TypeOK_held, Inv_2, EndsWithItsTerm_1,
+  EndsWithItsTerm_2, StandsWhenReady_all, Inv_5 in *.
+  crush.
+Qed.

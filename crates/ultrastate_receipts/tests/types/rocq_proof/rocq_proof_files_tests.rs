@@ -28,7 +28,7 @@ fn the_files_of_the_proof_and_of_the_library() {
     );
     assert_eq!(
         toy.counter().proof_files().unwrap(),
-        ["Safety.v", "Spec.v", "hand/Step_ok.v"]
+        ["Safety.v", "Spec.v", "Witness.v", "hand/Step_ok.v"]
     );
 }
 

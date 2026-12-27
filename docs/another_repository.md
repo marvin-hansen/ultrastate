@@ -157,6 +157,24 @@ TLA_RS=/path/to/tla-rs $ULTRASTATE/scripts/proof-gate.py --root .
 It first shows that it refuses its planted errors, then proves each specification whose record is
 missing or not current, and writes `proof/proof.receipt.md`.
 
+## Proving in Rocq
+
+A proof in Rocq lies in `verify/table/rocq/` instead; [the library's page](../rocq/README.md) says what it
+holds. The root then also needs the version of Rocq, the list of axioms and the errors that the gate
+refuses:
+
+```sh
+cp $ULTRASTATE/conformance/refused/rocq.txt conformance/refused/
+cp $ULTRASTATE/{rocq-version,rocq-axioms.txt} .
+$ULTRASTATE/target/release/rocq_gen verify/table/rocq
+$ULTRASTATE/scripts/rocq-gate.sh --root . verify/table
+```
+
+The shared library stays in the checkout of UltraState. Compiled files go to `target/rocq/`, and the
+record to `verify/table/rocq/rocq.receipt.md`. Without a folder the script takes each proof whose
+record is not current. `check`, `stale` and `status` of `ultrastate_receipts` compare the record with
+`--library $ULTRASTATE/rocq/lib`.
+
 ## What this rests on
 
 - **Sizes.** The checks cover the small sizes. That the specification's invariants hold at the real

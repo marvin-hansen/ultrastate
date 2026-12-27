@@ -235,7 +235,8 @@ stops before running anything when `rocq --version` differs. Compiled files go t
 
 `--root DIR` takes the proofs, the version, the axioms, the list and the build folder from another repository. `--library
 DIR` names the library there: the folder in the UltraState checkout that the repository pins. The root's `rocq.txt` must be
-UltraState's byte for byte, as `scripts/other_root.py` requires of the other lists.
+UltraState's byte for byte: the gate compares it with the list it was built with, as `scripts/other_root.py` compares the
+other lists.
 
 `scripts/rocq-gate.sh` runs the steps in order: `rocq_gen --check`, the cases where the comparison is not current, the gate.
 
@@ -247,8 +248,13 @@ of `conformance/refused/rocq.txt` with the outcome it must have:
 - *in the translation:* a guard of `Step` reversed, a history variable not updated, an action missing from `Next`, an
   additional initial state, a property translated as `True`, a number in the place of a constant, an added assumption, an
   `Exec.v` that differs from `Spec.v`, cases of an older specification;
-- *in the proofs:* a false lemma, an `Admitted` lemma, an unlisted axiom, a theorem with an additional hypothesis, a lemma
-  over the memory cap, one over the time cap.
+- *in the proofs:* a false lemma, an `Admitted` lemma, an unlisted axiom, a theorem with an additional hypothesis or about
+  another property, two files of one name, a lemma over the memory cap, one over the time cap;
+- *in a specification written in Rocq:* assumptions that contradict each other, no step, no witness, a TLA+ module left
+  uncompared.
+
+`lease`, `counter` and `timers` hold no error, and the gate must prove them: a specification written in Rocq, a cluster and a
+single machine.
 
 The list is a file of its own: TLAPS records name `proofs.txt`, and a new line there would make every one of them stale.
 

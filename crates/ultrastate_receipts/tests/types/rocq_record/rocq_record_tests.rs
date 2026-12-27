@@ -65,7 +65,9 @@ fn the_record_of_a_specification_written_in_rocq_says_so() {
     let toy = ToyRocq::new();
     let text = toy.checkout.read(COUNTER_RECORD);
     let says = "\n\nproved: the theorem `safety`, 1 lemma; the specification is the Rocq text, no TLA+ was \
-                compared.\n\nThe specification is the Rocq text. No TLA+ specification was compared.\n\n";
+                compared.\n\nThe specification is the Rocq text. No TLA+ specification was compared. The \
+                theorem rests on `Witness.v` too, which shows that some constants satisfy the assumptions and \
+                that a state other than an initial one is reachable.\n\n";
     assert!(text.contains(says), "{text}");
     assert!(!text.contains("- Comparison "), "{text}");
     let record = RocqRecord::open(toy.counter()).unwrap();

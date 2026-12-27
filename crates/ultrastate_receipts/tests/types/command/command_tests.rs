@@ -272,7 +272,7 @@ fn the_shared_library_of_the_commands_that_compare() {
     for text in ["adopt kept", "stale --rows", "pins", ""] {
         assert_eq!(
             refused(&format!("--root /r --library lib {text}")),
-            "--library goes with check, stale and status",
+            "--library goes with check, stale, status, gate and names rocq",
             "{text}"
         );
     }

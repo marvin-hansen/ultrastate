@@ -1,0 +1,132 @@
+# Copyright (c) 2026. Marvin Hansen. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License").
+# SPDX-License-Identifier: Apache-2.0
+
+# The Rocq gate (scripts/rocq-gate.sh): the proofs in Rocq, each with a record of the files it was
+# checked with.
+#
+# A push or pull request that changes the gate, a proof or what these rest on runs the gate's
+# self-test, the planted errors of conformance/fixtures/rocq that it must refuse, and proves what a
+# record that is not current does not know. A proof without a record is left out. A manual run with
+# `everything` forgets the records first and proves each of these specifications from the start.
+#
+# The run commits nothing. It offers the new records as an artifact, at their paths in the
+# repository, and names them in the summary.
+#
+# Rocq is built by opam at the version of `rocq-version`, and cached.
+
+name: Rocq proofs
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "conformance/fixtures/rocq/**"
+      - "conformance/refused/rocq.txt"
+      - "crates/ultrastate_receipts/**"
+      - "crates/ultrastate_rocq/**"
+      - "crates/ultrastate_tla/**"
+      - "examples/**/rocq/**"
+      - "examples/**/spec/**"
+      - "rocq/**"
+      - "rocq-axioms.txt"
+      - "rocq-version"
+      - "scripts/rocq-gate.sh"
+      - ".github/workflows/rocq-proofs.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      everything:
+        description: Prove every recorded specification from the start
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rocq-proofs-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: "1.100.0"
+  # The standard library has versions of its own.
+  STDLIB_VERSION: "9.2.0"
+  NEW: target/new-receipts
+
+jobs:
+  rocq:
+    name: Rocq gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install "${RUST_VERSION}" --profile minimal
+          rustup default "${RUST_VERSION}"
+      - name: Pinned version
+        id: pin
+        run: echo "rocq=$(cat rocq-version)" >> "${GITHUB_OUTPUT}"
+      - name: Cached Rocq
+        id: rocq
+        uses: actions/cache@v4
+        with:
+          # The switch that setup-ocaml makes in the checkout.
+          path: _opam
+          key: rocq-ubuntu-24.04-${{ steps.pin.outputs.rocq }}-${{ env.STDLIB_VERSION }}
+      - name: OCaml
+        if: steps.rocq.outputs.cache-hit != 'true'
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.4.1"
+          opam-disable-sandboxing: true
+      - name: Rocq at the pinned version
+        if: steps.rocq.outputs.cache-hit != 'true'
+        run: |
+          opam install --yes \
+            "rocq-core.${{ steps.pin.outputs.rocq }}" "rocq-stdlib.${STDLIB_VERSION}"
+      - name: Forget the records
+        if: inputs.everything
+        run: |
+          git ls-files '*/rocq/rocq.receipt.md' | sed 's|/rocq/rocq\.receipt\.md$||' > recorded.txt
+          git ls-files -z '*/rocq/rocq.receipt.md' | xargs -0 rm -f
+      - name: Rocq gate
+        run: |
+          export PATH="${PWD}/_opam/bin:${PATH}"
+          folders=()
+          if [[ -f recorded.txt ]]; then
+            mapfile -t folders < recorded.txt
+          fi
+          scripts/rocq-gate.sh --self-test "${folders[@]}"
+      - name: New records
+        # Also after a failure: the gate records each claim as Rocq accepts it.
+        id: new
+        if: always()
+        run: |
+          git ls-files --modified --others --exclude-standard -- '*/rocq/rocq.receipt.md' |
+            while read -r file; do
+              [[ -f ${file} ]] || continue
+              mkdir -p "${NEW}/$(dirname "${file}")"
+              cp "${file}" "${NEW}/${file}"
+              echo "- new: \`${file}\`, in the artifact \`rocq-records\`; to be committed" \
+                >> "${GITHUB_STEP_SUMMARY}"
+              echo "written=true" >> "${GITHUB_OUTPUT}"
+            done
+      - name: Offer them
+        if: always() && steps.new.outputs.written == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rocq-records
+          path: ${{ env.NEW }}
+          overwrite: true
+      - name: What Rocq printed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rocq-outputs
+          path: target/rocq/**/outputs/**/*.txt
+          if-no-files-found: ignore

@@ -66,6 +66,7 @@ impl ToyRocq {
             let _file = checkout.put(path, text);
         }
         let _safety = checkout.put("examples/counter/rocq/Safety.v", "(* bounded *)\n");
+        let _witness = checkout.put("examples/counter/rocq/Witness.v", "(* a step *)\n");
         let _lemma = checkout.put("examples/counter/rocq/hand/Step_ok.v", "(* a step *)\n");
         Self { checkout }
     }
@@ -137,8 +138,13 @@ impl ToyRocq {
     pub fn counter_claims() -> Vec<RocqClaim> {
         vec![
             RocqClaim::lemma("Step_ok", "hand/Step_ok.v", names(&["Spec.v"])).unwrap(),
-            RocqClaim::theorem("safety", "Safety.v", names(&["Spec.v", "hand/Step_ok.v"])).unwrap(),
+            Self::counter_theorem(&["Spec.v", "Witness.v", "hand/Step_ok.v"]),
         ]
+    }
+
+    /// The theorem of the specification written in Rocq, resting on `files`.
+    pub fn counter_theorem(files: &[&str]) -> RocqClaim {
+        RocqClaim::theorem("safety", "Safety.v", names(files)).unwrap()
     }
 
     /// The proof of the translated specification.

@@ -79,6 +79,9 @@ help:
 	@echo '                     	is missing or not current, and writes it (scripts/install-tlapm.sh installs'
 	@echo '                     	tlapm, TLA_RS names tla-rs), after refusing the broken ones in'
 	@echo '                     	conformance/fixtures/proofs. scripts/proof-gate.py --all checks every one.'
+	@echo '    make check-rocq-proofs	Proves with Rocq what the records of the Rocq proofs, rocq/rocq.receipt.md,'
+	@echo '                     	do not know, after refusing the errors planted in conformance/fixtures/rocq.'
+	@echo '                     	scripts/rocq-gate.sh FOLDER proves one that has no record yet.'
 	@echo '    make count   	Count LoC across the project.'
 	@echo '    make fix   		Fixes linting issues as reported by clippy; fails on any left, as CI does.'
 	@echo '    make format   	Formats all code according to cargo fmt style.'
@@ -266,6 +269,10 @@ conformance-all:
 .PHONY: check-proofs
 check-proofs:
 	@scripts/proof-gate.py
+
+.PHONY: check-rocq-proofs
+check-rocq-proofs:
+	@scripts/rocq-gate.sh --self-test
 
 .PHONY: count
 count:
