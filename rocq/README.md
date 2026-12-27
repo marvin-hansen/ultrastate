@@ -9,6 +9,7 @@ beside its `spec/`; `rocq_gen` writes the files below `rocq/out/`.
 | `Majority.v` | the members `0..N-1`, sets of them, majorities, and that two majorities meet |
 | `Update.v` | `[f EXCEPT ![k] = v]` |
 | `Finite.v` | propositions decided by a Boolean function, subsets, unions of comprehensions |
+| `Sequences.v` | `Len`, `s[i]` and what Exec.v needs of them: sequences as lists |
 | `Cluster.v` | reachable states, the successors of a cluster's state, the next state as sets and as lists |
 | `Tactic.v` | the parts of the proof tactic that name nothing of a specification |
 
@@ -33,7 +34,7 @@ beside its `spec/`; `rocq_gen` writes the files below `rocq/out/`.
 | R13 | `[i \in 1..k \|-> e]` as a sequence | `map` over `zr 1 k` |
 | R14 | `m.f` where `m` has the tag `T` | the argument of the constructor |
 | R15 | `[S -> T]` as a field | as R5, with its sets in `NodeOK` |
-| R16 | a sequence; `Len`, `Append`, `\o`, `s[i]` | a list; `length`, `++`, the element `i - 1` |
+| R16 | a sequence; `Len`, `Append`, `\o`, `s[i]`; `BSeq(S, n)` | a list; `len`, `++`, `elt d s i`, which is `d` outside the sequence; `len s <= n` and each element in `S` |
 | R17 | a set of strings | an inductive with one constructor for each, and its equality |
 | R18 | `CHOOSE x \in a..b : P(x)` | the first such `x`; right wherever at most one satisfies `P` |
 | R19 | `{NoVote} \cup [...]` | one record, of which `NoVote` is a value |
@@ -47,6 +48,31 @@ with the states of the cluster.
 
 R20 and R21 are what makes the translation computable. A function of a node is defined on all integers in Rocq and on its set
 alone in TLA+, so Rocq's `=` on nodes would tell apart what TLA+ does not.
+
+## A single machine
+
+A specification whose `InitNode` takes no parameter is a single machine: no network, no other nodes. `spec/` holds `Node`,
+`Message`, `Event`, `InitNode` and `Step`; the module of `proof.txt` states the behaviour in one variable, in this form alone:
+
+```tla
+VARIABLE table
+TypeOK == table \in Node
+Init == table = InitNode
+Next == \E e \in Event : table' = Step(table, e).node
+```
+
+`Event` is a union of record sets told apart by `tag`; a message that the machine receives is written there as an event.
+`Spec.v` then has a `State` of that variable, the domain `EventOK` of the events, and
+
+```coq
+Definition Take (e : Event) (st st' : State) : Prop := table st' = node (Step (table st) e).
+Definition Next (st st' : State) : Prop := exists e, EventOK e /\ Take e st st'.
+```
+
+Each property holds on every `Reachable` state: after every sequence of events. A step that changes nothing is a step too. A
+property speaks of the state; what a step sends is in no state, so that the comparison of `Step` alone covers it. In `Exec.v`
+the list `EventX` holds the events, `EventX_ok` proves that it holds all of them, and `nextX` gives one successor for each. A
+kind of step in the lemmas is an event. `conformance/fixtures/rocq/timers` is an example.
 
 ## The executable form
 
@@ -73,7 +99,8 @@ proof fails with the place of each such case: its list and its number in the lis
 A file holds at most 5,000 cases, in lists of 100, and names each node once. `Step` is compared on every pair of a node and
 an event up to 40,000 pairs, and on a seeded sample of them beyond. The states are 2,000 at most: reachable ones, and copies
 with one field, message or history entry changed within its type, which show properties false. `cases.txt` names the files
-written, which the next run removes. The command prints the number of cases of each kind for each configuration.
+written, which the next run removes. A single machine has one `InitNode`, and `nextX` one successor for each event. The command
+prints the number of cases of each kind for each configuration.
 
 It refuses to write cases that tell too little: an arm of `Step` or an action of `Next` never taken or never left untaken, a
 property never true or never false, a constant that has one value at all configurations, assumptions that hold at none. It

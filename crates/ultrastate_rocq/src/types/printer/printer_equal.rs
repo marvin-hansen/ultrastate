@@ -10,13 +10,8 @@ use crate::types::ir::{Term, Ty, UnionTy};
 impl Printer<'_> {
     /// `a = b` of the type `ty` as a `bool`; functions are compared on their domain.
     pub(crate) fn equal(&self, ty: &Ty, a: &Term, b: &Term) -> Piece {
-        let nothing = Term::Sequence(Vec::new());
-        if matches!(ty, Ty::Seq(_) | Ty::Empty) && (*a == nothing || *b == nothing) {
-            let other = if *a == nothing { b } else { a };
-            return applied(Doc::text("nilb"), vec![self.program(other)]);
-        }
         if let Ty::Fun(domain, to) = ty {
-            let x = unused("x", &[a, b]);
+            let x = unused("x", &[a, b], &[domain]);
             let at = |function: &Term| Term::index(function.clone(), Term::name(&x));
             let body = Term::eq((**to).clone(), at(a), at(b));
             return self.program(&Term::All(x.clone(), domain.clone(), Box::new(body)));

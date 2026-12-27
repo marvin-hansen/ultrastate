@@ -7,6 +7,7 @@
 
 pub(crate) mod domains;
 pub(crate) mod machine;
+mod single;
 mod types_of;
 
 pub(crate) use types_of::fields;
@@ -35,6 +36,9 @@ Import ListNotations.
 Open Scope Z_scope.
 ";
 
+/// What the text imports where it uses sequences; `Exec.v` and the proofs import it with `Spec`.
+const SEQUENCES: &str = "From UltraState Require Export Sequences.\n";
+
 /// The text of `Spec.v` for `translation`.
 pub(crate) fn text(translation: &Translation) -> Result<String, RocqError> {
     let printer = Printer::new(&translation.schema, &translation.types());
@@ -48,7 +52,10 @@ pub(crate) fn text(translation: &Translation) -> Result<String, RocqError> {
         .collect();
     out.push(listed(&printer, &plain));
     out.push(domains::text(translation, &printer));
-    out.push(machine::text(translation, &printer));
+    out.push(match &translation.cluster {
+        Some(cluster) => machine::text(translation, cluster, &printer),
+        None => single::text(translation, &printer),
+    });
     let of_state: Vec<&Definition> = definitions
         .iter()
         .filter(|definition| definition.of_state)
@@ -60,6 +67,9 @@ pub(crate) fn text(translation: &Translation) -> Result<String, RocqError> {
     let folded = kept_folded(&plain);
     if !folded.is_empty() {
         out.push(folded);
+    }
+    if printer.uses_sequences() {
+        out[0].push_str(SEQUENCES);
     }
     printer.finish()?;
     Ok(out.join("\n"))
@@ -75,6 +85,25 @@ pub(crate) fn defined(head: &str, body: Doc) -> String {
     Doc::group(row).render(0, 0) + "\n"
 }
 
+/// `template` with each of the words of `words` replaced in one pass, so that no replacement is
+/// read again.
+pub(crate) fn fill(template: &str, words: &[(&str, &str)]) -> String {
+    let mut out = String::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        let found = words.iter().find(|(word, _)| rest.starts_with(word));
+        if let Some((word, value)) = found {
+            out.push_str(value);
+            rest = &rest[word.len()..];
+        } else {
+            let first = rest.chars().next().map_or(1, char::len_utf8);
+            out.push_str(&rest[..first]);
+            rest = &rest[first..];
+        }
+    }
+    out
+}
+
 /// Each of `definitions`, with a comment where a module begins.
 pub(crate) fn listed(printer: &Printer<'_>, definitions: &[&Definition]) -> String {
     let mut out = String::new();
@@ -84,8 +113,10 @@ pub(crate) fn listed(printer: &Printer<'_>, definitions: &[&Definition]) -> Stri
             module = &definition.module;
             out.push_str(&format!("(* {module} *)\n"));
         }
+        printer.at(&definition.place);
         out.push_str(&definition_text(printer, definition));
     }
+    printer.at_none();
     out
 }
 
@@ -131,7 +162,7 @@ pub(crate) fn is_opaque(definition: &Definition) -> bool {
         matches!(
             inner,
             Term::Choose(..)
-                | Term::Card(_)
+                | Term::Card(..)
                 | Term::All(..)
                 | Term::Exists(..)
                 | Term::Arith(Arith::Div | Arith::Mod, _, _)

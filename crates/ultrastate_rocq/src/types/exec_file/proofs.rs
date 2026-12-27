@@ -4,15 +4,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::states::guard;
-use crate::types::translation::Translation;
+use crate::types::spec_file::fill;
+use crate::types::translation::{Cluster, Translation};
 
-/// The proofs that the initial state and the successors are those of the specification.
-pub(super) fn text(translation: &Translation) -> String {
-    let guard = guard(translation);
-    PROOFS
-        .replace("GUARD", &guard)
-        .replace("NODES", &translation.nodes)
-        .replace("NET", &translation.net)
+/// The proofs that the initial state and the successors of the cluster `cluster` are those of the
+/// specification.
+pub(super) fn text(translation: &Translation, cluster: &Cluster) -> String {
+    let guard = guard(translation, cluster);
+    let words = [
+        ("GUARD", guard.as_str()),
+        ("NODES", &translation.nodes),
+        ("NET", &cluster.net),
+    ];
+    fill(PROOFS, &words)
 }
 
 const PROOFS: &str = r"(* The two forms agree. *)
