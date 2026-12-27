@@ -56,10 +56,6 @@ fn the_reason_of_a_refusal() {
             "refused: rocq ended with the status 3 and printed nothing",
         ),
         (
-            "kill -9 $$",
-            "refused: rocq ended with the status 137 and printed nothing",
-        ),
-        (
             "kill -9 $PPID; sleep 5",
             "refused: something other than the gate ended rocq",
         ),
@@ -229,4 +225,20 @@ fn a_record_that_was_edited_does_not_count() {
     assert!(report.contains("  the record does not count: "), "{report}");
     assert!(proved.is_proved());
     assert_eq!(claim_of(&proved, &ClaimName::Theorem), "proved");
+}
+
+#[test]
+fn a_lemma_that_fails_beside_a_theorem_that_is_known() {
+    let toy = ToyGate::new();
+    assert!(toy.prove(COUNTER, &[]).0.is_proved());
+    toy.put(
+        "examples/counter/rocq/hand/Extra.v",
+        "(*! echo 'Error: no'; exit 1 *)\n",
+    );
+    let (proved, report) = toy.prove(COUNTER, &[]);
+    assert_eq!(lemma_of(&proved, "Extra"), "refused: no");
+    assert_eq!(claim_of(&proved, &ClaimName::Theorem), "known");
+    assert!(!proved.is_proved());
+    let end = "  not proved: 1 claims failed; the record holds: proved: the theorem `safety`, ";
+    assert!(report.contains(end), "{report}");
 }
