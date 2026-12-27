@@ -9,20 +9,34 @@ use std::path::{Path, PathBuf};
 
 use ultrastate_receipts::{RocqGate, CASES};
 
-use crate::utils_tests::{Scratch, ToyGate};
+use crate::utils_tests::processes::program;
+use crate::utils_tests::Scratch;
 
 fn repository() -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     root.canonicalize().unwrap()
 }
 
-/// The exit status and the report of the self-test on the checkout at `root`, by a Rocq that
-/// accepts every file.
+/// A Rocq that accepts every file and lists no requirement.
+const ACCEPTS: &str = r#"#!/bin/sh
+case "$1" in
+--version) echo 'The Rocq Prover, version 9.3.1' ;;
+dep)
+    shift 10
+    for file; do echo "${file%.v}.vo ${file%.v}.glob: $file"; done ;;
+*)
+    for file; do :; done
+    : > "${file%.v}.vo"
+    echo 'Closed under the global context'
+    case "$file" in */Of_cases_*) echo '     = 1' ;; esac ;;
+esac
+"#;
+
+/// The exit status and the report of the self-test on the checkout at `root`, by [`ACCEPTS`].
 fn self_test(root: &Path, scratch: &Scratch) -> (u8, String) {
-    let toy = ToyGate::new();
     let gate = RocqGate::new(root)
         .with_build(scratch.root().join("build"))
-        .with_rocq(toy.scratch.root().join("bin/rocq"));
+        .with_rocq(program(scratch, "bin/rocq", ACCEPTS));
     let mut out = Vec::new();
     let status = gate.self_test(&mut out).unwrap();
     (status, String::from_utf8(out).unwrap())

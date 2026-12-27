@@ -25,7 +25,8 @@ fn the_outcome_of_the_attempts_that_says_the_most() {
         (refused, stray, "refused: the first"),
     ] {
         let toy = ToyGate::new();
-        let _files = (toy.put(KEEP, second), toy.put(LAST, last));
+        toy.put(KEEP, second);
+        toy.put(LAST, last);
         let (proved, _) = toy.prove(COUNTER, &["Keep"]);
         assert_eq!(lemma_of(&proved, "Keep"), wanted);
     }
@@ -34,7 +35,7 @@ fn the_outcome_of_the_attempts_that_says_the_most() {
 #[test]
 fn an_attempt_whose_probe_is_refused_gives_way_to_the_next() {
     let toy = ToyGate::new();
-    let _file = toy.put(KEEP, "(*? echo 'Error: another statement'; exit 1 *)\n");
+    toy.put(KEEP, "(*? echo 'Error: another statement'; exit 1 *)\n");
     let (proved, report) = toy.prove(COUNTER, &[]);
     assert!(proved.is_proved(), "{report}");
     assert!(
@@ -69,12 +70,12 @@ fn the_reason_of_a_refusal() {
         ),
     ] {
         let toy = ToyGate::new();
-        let _file = toy.put(STEP, &format!("(*! {command} *)\n"));
+        toy.put(STEP, &format!("(*! {command} *)\n"));
         let (proved, _) = toy.prove(COUNTER, &["Step"]);
         assert_eq!(lemma_of(&proved, "Step"), wanted);
     }
     let toy = ToyGate::new();
-    let _file = toy.put(STEP, "(*! printf 'Error: %0500d' 1; exit 1 *)\n");
+    toy.put(STEP, "(*! printf 'Error: %0500d' 1; exit 1 *)\n");
     let (proved, _) = toy.prove(COUNTER, &["Step"]);
     assert_eq!(
         lemma_of(&proved, "Step"),
@@ -85,7 +86,7 @@ fn the_reason_of_a_refusal() {
 #[test]
 fn a_file_that_requires_what_is_none_of_the_proof() {
     let toy = ToyGate::new();
-    let _file = toy.put(STEP, "From Proof Require Nowhere.\n");
+    toy.put(STEP, "From Proof Require Nowhere.\n");
     let (proved, _) = toy.prove(COUNTER, &["Step"]);
     let why = "not tried: hand/Step.v requires examples/counter/files/Nowhere.v, which is no file of the \
                proof or the library";
@@ -96,7 +97,7 @@ fn a_file_that_requires_what_is_none_of_the_proof() {
 #[test]
 fn files_that_require_each_other() {
     let toy = ToyGate::new();
-    let _file = toy.put("examples/counter/rocq/Spec.v", "From Proof Require Step.\n");
+    toy.put("examples/counter/rocq/Spec.v", "From Proof Require Step.\n");
     let (proved, report) = toy.prove(COUNTER, &["Step"]);
     assert_eq!(
         lemma_of(&proved, "Step"),
@@ -108,13 +109,13 @@ fn files_that_require_each_other() {
 #[test]
 fn a_listing_that_fails_or_leaves_a_file_out() {
     let toy = ToyGate::new();
-    let _file = toy.put("bin/dep_forgets", "examples/counter/files/Step.v");
+    toy.put("bin/dep_forgets", "examples/counter/files/Step.v");
     let (proved, _) = toy.prove(COUNTER, &["Step"]);
     assert_eq!(
         lemma_of(&proved, "Step"),
         "not tried: rocq dep lists no hand/Step.v"
     );
-    let _file = toy.put("bin/dep_fails", "");
+    toy.put("bin/dep_fails", "");
     let error = toy.try_prove(&toy.gate(), COUNTER).unwrap_err().to_string();
     assert_eq!(error, "rocq dep failed: Error: no dep");
 }
@@ -134,13 +135,13 @@ fn a_file_that_compiled_is_not_compiled_again() {
     // The probe runs again, as the record forgot the lemma.
     again(&[]);
     // A compiled file that is not the one of its key.
-    let _file = toy.put("target/rocq/examples/counter/files/Step.vo", "another");
+    toy.put("target/rocq/examples/counter/files/Step.vo", "another");
     again(&["Step"]);
     // A file and what requires it.
-    let _file = toy.put("examples/counter/rocq/Spec.v", "(* changed *)\n");
+    toy.put("examples/counter/rocq/Spec.v", "(* changed *)\n");
     again(&["Spec", "Step"]);
     // Another build of the pinned version.
-    let _file = toy.put(
+    toy.put(
         "bin/version",
         "The Rocq Prover, version 9.3.1\ncompiled with another\n",
     );
@@ -152,7 +153,7 @@ fn a_build_folder_forgets_the_files_the_proof_lost() {
     let toy = ToyGate::new();
     assert!(toy.prove(COUNTER, &[]).0.is_proved());
     toy.scratch.remove("examples/counter/rocq/hand/Step.v");
-    let _file = toy.put(
+    toy.put(
         "examples/counter/rocq/Safety.v",
         "From Proof Require Keep.\n",
     );
@@ -165,7 +166,7 @@ fn a_build_folder_forgets_the_files_the_proof_lost() {
 #[test]
 fn a_rocq_that_writes_no_compiled_file() {
     let toy = ToyGate::new();
-    let _file = toy.put(STEP, "(*! exit 0 *)\n");
+    toy.put(STEP, "(*! exit 0 *)\n");
     let error = toy.try_prove(&toy.gate(), COUNTER).unwrap_err().to_string();
     assert_eq!(error, "rocq wrote no examples/counter/files/Step.vo");
 }
@@ -177,7 +178,7 @@ fn a_source_that_changes_while_rocq_runs() {
         let file = toy.scratch.root().join(path);
         let own = toy.scratch.read(path);
         let text = format!("{own}(*! echo >> '{}' *)\n", file.display());
-        let _file = toy.put(path, &text);
+        toy.put(path, &text);
         let gate: RocqGate = toy.gate().with_only(vec![only.to_owned()]);
         let error = toy.try_prove(&gate, folder).unwrap_err().to_string();
         assert!(toy.known(folder).is_empty());
@@ -196,7 +197,7 @@ fn a_source_that_changes_while_rocq_runs() {
 #[test]
 fn the_theorem_needs_its_witness() {
     let toy = ToyGate::new();
-    let _file = toy.put(
+    toy.put(
         "examples/counter/rocq/Witness.v",
         "(*! echo 'Error: none'; exit 1 *)\n",
     );
@@ -207,9 +208,9 @@ fn the_theorem_needs_its_witness() {
         "{report}"
     );
     toy.scratch.remove("examples/counter/rocq/Witness.v");
-    let (proved, _) = toy.prove(COUNTER, &[]);
+    let (without, _) = toy.prove(COUNTER, &[]);
     assert_eq!(
-        claim_of(&proved, &ClaimName::Theorem),
+        claim_of(&without, &ClaimName::Theorem),
         "not tried: there is no Witness.v"
     );
     assert_eq!(toy.known(COUNTER), ["Keep", "Step"]);
@@ -220,7 +221,7 @@ fn a_record_that_was_edited_does_not_count() {
     let toy = ToyGate::new();
     assert!(toy.prove(COUNTER, &[]).0.is_proved());
     let record = "examples/counter/rocq/rocq.receipt.md";
-    let _file = toy.put(
+    toy.put(
         record,
         &toy.scratch.read(record).replace("proved: ", "proved : "),
     );

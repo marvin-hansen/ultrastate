@@ -70,7 +70,7 @@ fn attempts_are_tried_in_the_order_of_their_numbers() {
 #[test]
 fn a_lemma_written_by_hand_takes_the_place_of_the_attempts() {
     let toy = ToyGate::new();
-    let _file = toy.put(
+    toy.put(
         "examples/counter/rocq/hand/Keep.v",
         "(*! echo 'Error: by hand'; exit 1 *)\n",
     );
@@ -128,7 +128,7 @@ fn lemmas_without_a_theorem() {
 #[test]
 fn a_wrong_translation_whose_theorem_is_proved() {
     let toy = ToyGate::new();
-    let _file = toy.put(
+    toy.put(
         "cases/C2_One_steps_1.v",
         "(*! echo 'Error: These cases disagree'; exit 1 *)\n",
     );
@@ -154,7 +154,7 @@ fn a_change_runs_what_rests_on_it_and_nothing_else() {
     let run = |path: &str, text: &str, wanted: &[&str]| {
         let toy = ToyGate::new();
         assert!(toy.prove(CLUSTER, &[]).0.is_proved());
-        let _file = toy.put(path, text);
+        toy.put(path, text);
         if path.ends_with(".tla") {
             toy.compute_cases();
         }

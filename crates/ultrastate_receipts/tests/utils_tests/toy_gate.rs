@@ -9,11 +9,11 @@
 //! file does, and a line `(*? <commands> *)` as what Rocq prints on the gate's own file about it.
 //! Without them it accepts the file, resting on no axiom, and counts three cases.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use ultrastate_receipts::{Caps, ClaimName, Proved, ReceiptError, RocqGate, RocqProof, RocqRecord};
 
+use super::processes::program;
 use super::toy_rocq::name_of;
 use super::Scratch;
 
@@ -137,12 +137,7 @@ impl ToyGate {
         for (path, text) in FILES {
             let _file = scratch.put(path, text);
         }
-        let rocq = scratch.put("bin/rocq", ROCQ);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(rocq, std::fs::Permissions::from_mode(0o755)).unwrap();
-        }
+        let _rocq = program(&scratch, "bin/rocq", ROCQ);
         let toy = Self { scratch };
         toy.compute_cases();
         toy
@@ -232,8 +227,8 @@ impl ToyGate {
     }
 
     /// Replaces the file at `path` by `text`.
-    pub fn put(&self, path: &str, text: &str) -> PathBuf {
-        self.scratch.put(path, text)
+    pub fn put(&self, path: &str, text: &str) {
+        let _file = self.scratch.put(path, text);
     }
 
     /// The gate's own file on `name` of the proof in `folder`.

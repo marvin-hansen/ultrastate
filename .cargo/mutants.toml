@@ -36,6 +36,7 @@
 # byte or a flipped condition yields a record that looks current rather
 # than an error: the hashes, the record's format, the modules a model
 # reaches, the pins, and each kind of record's comparison and the report.
+# Also the Rocq gate, where one yields a claim that nothing proved.
 examine_globs = [
     "crates/ultrastate_statechart/src/types/graph/graph_check.rs",
     "crates/ultrastate_statechart/src/types/graph/graph_rules.rs",
@@ -47,6 +48,7 @@ examine_globs = [
     "crates/ultrastate_receipts/src/types/receipt_list/*.rs",
     "crates/ultrastate_receipts/src/types/record/*.rs",
     "crates/ultrastate_receipts/src/types/scheduled_receipt/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_gate/**/*.rs",
     "crates/ultrastate_receipts/src/types/list_row.rs",
     "crates/ultrastate_receipts/src/utils/hash.rs",
     "crates/ultrastate_receipts/src/utils/model_sources.rs",

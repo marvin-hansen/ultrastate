@@ -105,3 +105,27 @@ prints the number of cases of each kind for each configuration.
 It refuses to write cases that tell too little: an arm of `Step` or an action of `Next` never taken or never left untaken, a
 property never true or never false, a constant that has one value at all configurations, assumptions that hold at none. It
 names each conjunct of a property that no case shows false by itself, without refusing.
+
+## Proving
+
+```sh
+rocq_gen examples/raft/raft_transfer/rocq                # after a change of the specification or the invariant
+scripts/rocq-gate.sh examples/raft/raft_transfer         # proves what the record does not know, and records it
+scripts/rocq-gate.sh examples/raft/raft_transfer --only L_TypeOK_net_Raft
+```
+
+[The Rocq gate](../docs/ultrastate_receipts.md#the-rocq-gate) describes the outcomes. What Rocq printed on
+a file that was not accepted lies in `target/rocq/<folder>/outputs/`.
+
+To prove a lemma by hand, copy its last attempt from `out/attempt<n>/` to `hand/`, keep the name and the
+statement, and replace the proof. The file in `hand/` takes the place of the attempts, and `rocq_gen` leaves
+it alone. The gate states each lemma itself: a file whose lemma says less than its name asks for is
+refused.
+
+## A specification written in Rocq
+
+A folder whose `proof.txt` holds `source rocq` has no TLA+ specification. `Spec.v` defines the class
+`Constants`, `Assumptions`, `State`, `Init`, `Next` and each property; `Safety.v` proves `<Property>_safe` for
+each, and `Witness.v` proves `witness`: some constants satisfy `Assumptions`, and a state other than an
+initial one is reachable. Lemmas in `hand/` have statements of their own. Nothing ties such a
+specification to another text, and its record says so. `conformance/fixtures/rocq/lease` is an example.

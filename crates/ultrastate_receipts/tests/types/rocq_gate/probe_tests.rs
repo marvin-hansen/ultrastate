@@ -18,7 +18,7 @@ fn probe(toy: &ToyGate, name: &str) -> String {
 /// How the lemma `name` ends when the translated specification has it.
 fn ended(toy: &ToyGate, name: &str) -> String {
     let file = format!("examples/cluster/rocq/hand/{name}.v");
-    let _file = toy.put(&file, "From Proof Require Inv.\n");
+    toy.put(&file, "From Proof Require Inv.\n");
     let (proved, _) = toy.prove(CLUSTER, &[name]);
     lemma_of(&proved, name)
 }
@@ -101,13 +101,13 @@ fn the_lemmas_of_a_single_machine() {
     let at = text.find("Definition Next").unwrap();
     let next =
         "Definition Next (st st' : State) : Prop := exists e, EventOK e /\\ Take e st st'.\nEnd Machine.\n";
-    let _file = toy.put(SPEC, &(text[..at].to_owned() + next));
+    toy.put(SPEC, &(text[..at].to_owned() + next));
     assert_eq!(ended(&toy, "L_A_Tell"), "proved");
-    let text = probe(&toy, "L_A_Tell");
+    let stated = probe(&toy, "L_A_Tell");
     let statement =
         "forall st st' a1, Invariant st -> EventOK (Tell a1) -> Take (Tell a1) st st' -> A st'.";
-    assert!(text.contains(statement), "{text}");
-    assert!(!text.contains("take_moves"), "{text}");
+    assert!(stated.contains(statement), "{stated}");
+    assert!(!stated.contains("take_moves"), "{stated}");
     // A message is no event of it.
     assert_eq!(
         ended(&toy, "L_A_Full"),
@@ -142,7 +142,7 @@ fn a_spec_that_is_not_as_generated() {
         let toy = ToyGate::new();
         let text = toy.scratch.read(SPEC);
         assert!(text.contains(from));
-        let _file = toy.put(SPEC, &text.replace(from, to));
+        toy.put(SPEC, &text.replace(from, to));
         assert_eq!(
             ended(&toy, "L_A_Tick"),
             "refused: Spec.v has no Next as rocq_gen writes it"

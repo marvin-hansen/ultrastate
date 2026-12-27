@@ -31,7 +31,7 @@ fn a_proof_that_rests_on_axioms() {
         ("'", "refused: Rocq printed no list of axioms on it"),
     ] {
         let toy = ToyGate::new();
-        let _file = toy.put(STEP, &format!("{AXIOMS}{printed} *)\n"));
+        toy.put(STEP, &format!("{AXIOMS}{printed} *)\n"));
         let (proved, _) = toy.prove(COUNTER, &["Step"]);
         let found = lemma_of(&proved, "Step");
         assert_eq!(found, wanted, "{printed}");
@@ -47,7 +47,7 @@ fn an_output_that_no_probe_prints() {
         "printf 'Closed under the global context\\nmore\\n'",
     ] {
         let toy = ToyGate::new();
-        let _file = toy.put(
+        toy.put(
             STEP,
             &format!("From Proof Require Spec.\n(*? {printed} *)\n"),
         );
@@ -77,7 +77,7 @@ fn a_file_of_cases_that_holds_none() {
         let text = format!(
             "From Proof Require Exec.\n(*? printf 'Closed under the global context{count}\\n' *)\n"
         );
-        let _file = toy.put("cases/C2_One_start.v", &text);
+        toy.put("cases/C2_One_start.v", &text);
         let (proved, _) = toy.prove(CLUSTER, &["comparison"]);
         assert_eq!(claim_of(&proved, &ClaimName::Comparison), wanted);
         assert!(toy.known(CLUSTER).is_empty());

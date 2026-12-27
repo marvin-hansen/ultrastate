@@ -14,7 +14,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub use toy_checkout::ToyCheckout;
-pub use toy_gate::ToyGate;
 pub use toy_rocq::ToyRocq;
 
 /// An empty folder of its own below the system's temporary folder, removed when dropped.

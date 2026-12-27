@@ -3,11 +3,11 @@
  * Licensed under the Apache License, Version 2.0 (the "License").
  * SPDX-License-Identifier: Apache-2.0
  *)
-From Stdlib Require Import ZArith Lia List Bool.
-From UltraState Require Import Ranges Majority Update Finite Cluster.
-From Proof Require Import Spec.
+From Stdlib Require Import ZArith Lia List Bool Setoid.
+From UltraState Require Import Ranges Majority Update Finite Cluster Tactic.
+From Proof Require Import Spec Terms.
 Import ListNotations.
 Open Scope Z_scope.
 
 Definition Inv_5 {C : Constants} (st : State) : Prop :=
-  forall a b, net st (TimeoutNow a b) -> held st (b, a).
+  forall m_to m_term, net st (TimeoutNow m_to m_term) -> held st (m_term, m_to).

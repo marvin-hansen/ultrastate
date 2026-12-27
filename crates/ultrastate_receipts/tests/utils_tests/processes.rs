@@ -5,15 +5,25 @@
 
 //! Commands of the shell as stand-ins for Rocq, and the processes they leave.
 
-use std::path::Path;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
 use ultrastate_receipts::Job;
 
+use super::Scratch;
+
 /// The job that runs the shell's `script` in `folder`.
 pub fn shell(folder: &Path, script: &str) -> Job {
     Job::new("sh", folder).args(["-c", script])
+}
+
+/// Writes the script `text` to the file at `path` below `scratch`, as a program.
+pub fn program(scratch: &Scratch, path: &str, text: &str) -> PathBuf {
+    let file = scratch.put(path, text);
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    file
 }
 
 /// Lines of a script that write the number of its process group to the file `group`.

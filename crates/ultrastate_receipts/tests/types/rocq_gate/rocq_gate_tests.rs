@@ -27,10 +27,10 @@ fn run(toy: &ToyGate, text: &str) -> (u8, String, String) {
 fn the_exit_status_of_the_binary() {
     let toy = ToyGate::new();
     let gate = "gate examples/counter --rocq bin/rocq";
-    let (status, out, errors) = run(&toy, &format!("{gate} --only Step"));
-    assert_eq!((status, errors.as_str()), (1, ""), "{out}");
-    let (status, out, errors) = run(&toy, gate);
-    assert_eq!((status, errors.as_str()), (0, ""), "{out}");
+    let (one, first, none) = run(&toy, &format!("{gate} --only Step"));
+    assert_eq!((one, none.as_str()), (1, ""), "{first}");
+    let (all, second, nothing) = run(&toy, gate);
+    assert_eq!((all, nothing.as_str()), (0, ""), "{second}");
     let (status, _, errors) = run(&toy, "gate examples/nothing --rocq bin/rocq");
     assert_eq!(status, 2);
     assert!(
@@ -49,7 +49,7 @@ fn another_version_of_rocq() {
         ("The Rocq Prover, version\n", "none"),
     ] {
         let toy = ToyGate::new();
-        let _file = toy.put("bin/version", printed);
+        toy.put("bin/version", printed);
         let (status, _, errors) = run(&toy, "gate examples/counter --rocq bin/rocq");
         assert_eq!(status, 2);
         assert_eq!(
@@ -68,8 +68,12 @@ fn another_version_of_rocq() {
         (2, true),
         "{errors}"
     );
-    let (status, _, errors) = run(&toy, "gate examples/counter --rocq bin/none");
-    assert_eq!((status, errors.contains("bin/none")), (2, true), "{errors}");
+    let (other, _, missing) = run(&toy, "gate examples/counter --rocq bin/none");
+    assert_eq!(
+        (other, missing.contains("bin/none")),
+        (2, true),
+        "{missing}"
+    );
 }
 
 #[test]
@@ -83,7 +87,7 @@ fn a_current_record_needs_no_rocq() {
 #[test]
 fn every_proof_of_the_checkout() {
     let toy = ToyGate::new();
-    let _fixture = toy.put(
+    toy.put(
         "conformance/fixtures/rocq/planted/rocq/proof.txt",
         "no proof\n",
     );
@@ -96,13 +100,13 @@ fn every_proof_of_the_checkout() {
         .collect();
     assert_eq!(titles, [CLUSTER, COUNTER]);
     // One that fails counts, whichever comes after it.
-    let _file = toy.put("examples/cluster/rocq/out/inv/A.v", "(*! exit 3 *)\n");
-    let mut out = Vec::new();
-    assert_eq!(toy.gate().run(&[], &mut out).unwrap(), 1);
-    let report = String::from_utf8(out).unwrap();
+    toy.put("examples/cluster/rocq/out/inv/A.v", "(*! exit 3 *)\n");
+    let mut again = Vec::new();
+    assert_eq!(toy.gate().run(&[], &mut again).unwrap(), 1);
+    let second = String::from_utf8(again).unwrap();
     assert!(
-        report.contains("not tried: out/inv/A.v was not accepted"),
-        "{report}"
+        second.contains("not tried: out/inv/A.v was not accepted"),
+        "{second}"
     );
     std::fs::remove_dir_all(toy.scratch.root().join("examples")).unwrap();
     let error = toy
@@ -116,15 +120,15 @@ fn every_proof_of_the_checkout() {
 #[test]
 fn a_root_with_another_list_of_refused_errors() {
     let toy = ToyGate::new();
-    let _file = toy.put("conformance/refused/rocq.txt", "case\trefused\terror\n");
+    toy.put("conformance/refused/rocq.txt", "case\trefused\terror\n");
     let (status, out, errors) = run(&toy, "gate examples/counter --rocq bin/rocq");
     assert_eq!((status, out.as_str()), (2, ""));
     assert!(
         errors.ends_with("differs from the list this gate was built with\n"),
         "{errors}"
     );
-    let (status, _, second) = run(&toy, "gate --self-test --rocq bin/rocq");
-    assert_eq!((status, second), (2, errors));
+    let (test, _, second) = run(&toy, "gate --self-test --rocq bin/rocq");
+    assert_eq!((test, second), (2, errors));
 }
 
 #[test]
@@ -137,8 +141,8 @@ fn a_root_without_a_library_of_its_own() {
     assert_eq!(status, 2);
     assert!(errors.contains("no shared Rocq library"), "{errors}");
     let gate = "gate examples/counter --rocq bin/rocq --library shared --build built";
-    let (status, out, _) = run(&toy, gate);
-    assert_eq!(status, 0, "{out}");
+    let (named, out, _) = run(&toy, gate);
+    assert_eq!(named, 0, "{out}");
     assert!(root.join("built/examples/counter/files/Spec.vo").is_file());
     assert!(!root.join("target").exists());
     assert_eq!(toy.scratch.read("shared/Cluster.v"), before);
@@ -148,7 +152,7 @@ fn a_root_without_a_library_of_its_own() {
 #[test]
 fn a_build_folder_that_another_gate_holds() {
     let toy = ToyGate::new();
-    let lock = toy.put("target/rocq/lock", "");
+    let lock = toy.scratch.put("target/rocq/lock", "");
     let held = std::fs::File::create(lock).unwrap();
     held.lock().unwrap();
     let error = toy.try_prove(&toy.gate(), COUNTER).unwrap_err().to_string();
@@ -161,7 +165,7 @@ fn a_build_folder_that_another_gate_holds() {
 fn a_capped_lemma_is_unknown_and_not_recorded() {
     let toy = ToyGate::new();
     let step = "examples/counter/rocq/hand/Step.v";
-    let _file = toy.put(step, "(*! sleep 60 *)\n");
+    toy.put(step, "(*! sleep 60 *)\n");
     let gate = toy.gate().with_only(vec!["Step".to_owned()]);
     let short = gate
         .clone()
@@ -172,11 +176,11 @@ fn a_capped_lemma_is_unknown_and_not_recorded() {
         "time cap: unknown whether it holds"
     );
     let hold = "(*! dd if=/dev/zero bs=33554432 count=1 2>/dev/null | sleep 60 *)\n";
-    let _file = toy.put(step, hold);
+    toy.put(step, hold);
     let small = gate.with_jobs(2, Caps::new(28, Duration::from_secs(60)));
-    let (proved, _) = toy.try_prove(&small, COUNTER).unwrap();
+    let (second, _) = toy.try_prove(&small, COUNTER).unwrap();
     assert_eq!(
-        lemma_of(&proved, "Step"),
+        lemma_of(&second, "Step"),
         "memory cap: unknown whether it holds"
     );
     assert!(toy.known(COUNTER).is_empty());
@@ -205,7 +209,7 @@ fn a_proof_in_a_folder_with_a_space_and_one_at_the_root() {
         "hand/Step.v",
         "out/attempt2/Keep.v",
     ] {
-        let _file = toy.put(
+        toy.put(
             &format!("rocq/{file}"),
             &toy.scratch.read(&format!("own/{file}")),
         );
@@ -213,12 +217,12 @@ fn a_proof_in_a_folder_with_a_space_and_one_at_the_root() {
     let library = root.join("shared");
     std::fs::rename(root.join("rocq/lib"), &library).unwrap();
     let mut out = Vec::new();
-    let proved = toy
+    let own = toy
         .gate()
         .with_library(library)
         .prove(root, &mut out)
         .unwrap();
-    let report = String::from_utf8(out).unwrap();
-    assert!(proved.is_proved() && report.starts_with(".\n"), "{report}");
+    let second = String::from_utf8(out).unwrap();
+    assert!(own.is_proved() && second.starts_with(".\n"), "{second}");
     assert!(root.join("target/rocq/root/files/Spec.vo").is_file());
 }

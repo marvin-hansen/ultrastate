@@ -69,9 +69,13 @@ A receipt the root lacks a pin for is reported stale with the reason; the compar
 | `seal FILE`                                | seals the text on standard input as it is into FILE, or standard output for `-`              |
 | `names model EXAMPLE CONFIG [--core NAME=PATH]` | prints the named lines of a receipt or exploration of the model CONFIG of EXAMPLE        |
 | `names scheduled`                          | prints the named lines of the receipt of the scheduled models: those above the entries, then for each scheduled row `## <id>` and its entry's, or `! <why>` |
+| `names rocq FOLDER`                        | prints the named lines of what the comparison of the translation in FOLDER is computed from  |
+| `gate [FOLDER]... [--only NAME...]`        | proves in Rocq what the record of each FOLDER, or of every Rocq proof, does not know, and records it; see [The Rocq gate](#the-rocq-gate) |
+| `gate --self-test`                         | shows that the gate refuses the errors listed in `conformance/refused/rocq.txt`              |
 | `pins [NAME]...`                           | prints the commits the root pins, as `conformance/pins` holds them; those of NAME alone when given |
 
-`check`, `stale` and `status` take `--library DIR`, the folder of the shared Rocq library.
+`check`, `stale`, `status`, `names rocq` and `gate` take `--library DIR`, the folder of the shared
+Rocq library.
 
 A status is `current`, `edited` (the last line does not hold the SHA-256 of the text), `stale`
 (a file it names differs, is gone, or a file it should name is not named), `missing`, `unchecked`
@@ -84,7 +88,8 @@ wrongly. `stale --targets stale` names the writing target of each receipt that i
 `--targets all` every receipt, by its verifying target where it is current, and
 `--targets proofs` each TLAPS proof record that is edited or stale, and `--targets rocq` each Rocq
 proof record. Every command exits 1 on an error
-it cannot report, such as an unreadable list, and 2 on a command line it does not take.
+it cannot report, such as an unreadable list, and 2 on a command line it does not take. `gate`
+exits 0 when all is proved, 1 when something is not, and 2 when it could not run.
 
 ## Writing a record
 
@@ -123,8 +128,7 @@ ultrastate_receipts check
 ## The record of a Rocq proof
 
 A Rocq proof lies in a folder `rocq/`, beside a specification's `spec/` and `proof/`, and its record
-is `rocq/rocq.receipt.md`. The Rocq gate writes the record through the library's `RocqRecord`; no
-command of the binary does. The section `## Claims` holds one line for each thing Rocq accepted,
+is `rocq/rocq.receipt.md`. The command `gate` writes it, again after each claim that Rocq accepts. The section `## Claims` holds one line for each thing Rocq accepted,
 the comparison first, the lemmas by name, the theorem last:
 
 ```text
@@ -155,12 +159,52 @@ the files in the root that count for every claim, it is stale with that reason.
 
 A line `source rocq` in `rocq/proof.txt` declares that the specification is the Rocq text. The
 record then says that no TLA+ specification was compared, holds no comparison and names no
-`tla-rs`; its theorem also rests on `proof.txt`. A folder that says so is refused
+`tla-rs`; its theorem also rests on `proof.txt`, and on `Witness.v`, which shows that some constants
+satisfy the assumptions and that a state other than an initial one is reachable. A folder that says so is refused
 where it, or the `spec/` beside it, holds a `.tla` file.
 
 Two `.v` files of one name below `rocq/`, or one named like a library file, are refused, as Rocq
 could then read another file than the record names. Only the files that may prove one lemma share a
 name: those directly in `hand/` and in each `out/attempt<n>/`.
+
+## The Rocq gate
+
+`gate` decides the claims of a proof: each lemma, the theorem and, for a translated specification,
+the comparison. It skips what the record knows, and starts no program where that is everything.
+Otherwise it copies the files into the build folder, compiles them there in the order `rocq dep`
+gives, and writes nothing beside a source but the record.
+
+For each claim the gate writes a file of its own, which states what the claim says and proves it by
+the proof's file. Rocq refuses it where the two differ. `Print Assumptions` at its end shows what the
+proof rests on: only a proof without axioms, or with those of `rocq-axioms.txt` alone, is recorded.
+
+| Outcome                  | Meaning                                                                               |
+|--------------------------|---------------------------------------------------------------------------------------|
+| `known`                  | the record holds it, and nothing it rests on changed                                  |
+| `proved`                 | Rocq accepted it, and the record holds it now                                         |
+| `refused`                | Rocq refused a file, or the file proves something else than the gate states           |
+| `open`                   | it rests on an unfinished proof or an axiom that is not listed                        |
+| `memory cap`, `time cap` | a run passed its cap: whether the claim holds is unknown                              |
+| `not tried`              | something it needs was not accepted or is missing, or the cases are not of this specification |
+
+A lemma's files in `out/attempt<n>/` are tried in the order of their numbers up to the first that is
+accepted; one in `hand/` takes their place.
+
+| Option          | Gives                                                              | Without it                |
+|-----------------|--------------------------------------------------------------------|---------------------------|
+| `--only NAME...` | the claims to decide: lemmas, `theorem` or `comparison`; comes last | every claim               |
+| `--build DIR`   | the build folder                                                   | `target/rocq` of the root |
+| `--cases DIR`   | the cases of the comparison, for one FOLDER                        | `cases/` in the proof's build folder |
+| `--rocq PROG`   | the program                                                        | `rocq` of the `PATH`      |
+| `--jobs N`      | how many runs at a time                                            | half the cores            |
+| `--memory-mb N`, `--seconds N` | the caps of each run                                | 4096 MB, 300 s            |
+
+`rocq --version` must give the version in `rocq-version`, and the root's `conformance/refused/rocq.txt`
+must be the one with which the gate was built. Else it exits 2 before it compiles anything.
+
+The gate does not run `rocq_gen`. The folder of the cases must hold those that `rocq_gen --cases`
+writes and, in `sources.txt`, what `names rocq` printed before. `scripts/rocq-gate.sh` runs these
+steps in order.
 
 ## In UltraState
 
@@ -170,4 +214,5 @@ for each record's status and sources, and has it seal the record from the gate's
 `scripts/conformance-gate.py` asks it which scheduled rows have no current entry and what an entry
 names, and `scripts/example-explore.py` what an exploration depends on; both have it seal the text
 they write. All run `ULTRASTATE_RECEIPTS` when that names a binary, and else build the workspace's
-debug build; the Python scripts through `scripts/receipt_binary.py`.
+debug build; the Python scripts through `scripts/receipt_binary.py`. `scripts/rocq-gate.sh`, which
+`make check-rocq-proofs` runs, builds the release instead.

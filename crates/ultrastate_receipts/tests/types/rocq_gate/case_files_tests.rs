@@ -32,7 +32,7 @@ fn cases_that_show_nothing_of_the_specification() {
                 .filter(|line| !line.starts_with(start))
                 .collect();
             assert_eq!(kept.len() + 1, text.lines().count());
-            let _file = toy.put(sources, &(kept.join("\n") + "\n"));
+            toy.put(sources, &(kept.join("\n") + "\n"));
         }
     };
     assert_eq!(
@@ -53,13 +53,13 @@ fn cases_that_show_nothing_of_the_specification() {
     );
     assert_eq!(
         refused(|toy| {
-            let _file = toy.put("examples/cluster/rocq/config/2-One.cfg", "CONSTANT N = 2\n");
+            toy.put("examples/cluster/rocq/config/2-One.cfg", "CONSTANT N = 2\n");
         }),
         "not tried: the cases are of an older specification: Proof `config/2-One.cfg` changed"
     );
     assert_eq!(
         refused(|toy| {
-            let _file = toy.put(
+            toy.put(
                 "examples/cluster/rocq/proof.txt",
                 &(toy.scratch.read("examples/cluster/rocq/proof.txt") + "property More\n"),
             );
@@ -79,7 +79,7 @@ fn a_configuration_without_a_kind_of_cases() {
             let index = toy.scratch.read("cases/cases.txt");
             let kept = index.lines().filter(|line| !line.contains(left_out));
             let kept: String = kept.map(|line| format!("{line}\n")).collect();
-            let _file = toy.put("cases/cases.txt", &kept);
+            toy.put("cases/cases.txt", &kept);
         });
         assert_eq!(
             found,
@@ -90,9 +90,9 @@ fn a_configuration_without_a_kind_of_cases() {
     let found = refused(|toy| {
         let index = toy.scratch.read("cases/cases.txt");
         for name in index.lines() {
-            let _file = toy.put(&format!("cases/{}", name.replace("One", "One_b")), "");
+            toy.put(&format!("cases/{}", name.replace("One", "One_b")), "");
         }
-        let _file = toy.put("cases/cases.txt", &index.replace("One", "One_b"));
+        toy.put("cases/cases.txt", &index.replace("One", "One_b"));
     });
     assert_eq!(
         found,
@@ -112,7 +112,7 @@ fn an_index_that_names_no_case_file() {
         ("Absent.v", "/cases/Absent.v: "),
     ] {
         let toy = ToyGate::new();
-        let _file = toy.put("cases/cases.txt", &format!("{line}\n"));
+        toy.put("cases/cases.txt", &format!("{line}\n"));
         let error = toy.try_prove(&toy.gate(), CLUSTER).unwrap_err().to_string();
         assert!(error.contains(why), "{error}");
     }
