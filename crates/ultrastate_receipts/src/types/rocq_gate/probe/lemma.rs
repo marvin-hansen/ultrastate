@@ -24,7 +24,7 @@ pub(in crate::types::rocq_gate) fn own_lemma(name: &str) -> String {
 /// | Name | Statement |
 /// |---|---|
 /// | `I_<Conjunct>` | the conjunct holds in the initial states |
-/// | `L_<Conjunct>_<Kind>` | a step of this kind, an event or the arrival of a message, from a state with the whole invariant leads to one with the conjunct |
+/// | `L_<Conjunct>_<Kind>` | a step of this kind, an event or, in a cluster, the arrival of a message, from a state with the whole invariant leads to one with the conjunct |
 /// | `P_<Property>` | the invariant implies the property |
 pub(in crate::types::rocq_gate) fn lemma(
     name: &str,
@@ -92,35 +92,87 @@ fn kept(
     conjunct: &str,
     kind: &str,
 ) -> Result<(String, String), String> {
+    let step = if spec.is_single() {
+        of_machine(name, spec, kind)?
+    } else {
+        of_cluster(name, spec, kind)?
+    };
+    let Step {
+        args,
+        premises,
+        taken,
+        intros,
+        reached,
+    } = step;
+    let statement = format!(
+        "forall st st'{args},\n  Invariant st -> {premises} ->\n  {taken} st st' -> {conjunct} st'"
+    );
+    // A premise that is false proves the lemma: no such step is one of `Next`.
+    let proof = format!(
+        "intros C HA st st'{args} HI {intros}\n  \
+         first [ contradiction | {reached}pose proof HI as H; unfold Invariant in H; apart H;\n  \
+         eapply (@Proof.{name}.{name} C HA); [ .. | exact HT ]; eassumption ]."
+    );
+    Ok((statement, proof))
+}
+
+/// A step of one kind, as a lemma speaks of it.
+struct Step {
+    /// The variables beside the two states, each after a space.
+    args: String,
+    /// What allows the step.
+    premises: String,
+    /// The relation of the two states.
+    taken: String,
+    /// What names the premises, and the step `HT`.
+    intros: &'static str,
+    /// What gives `HT` the form that the lemma has.
+    reached: &'static str,
+}
+
+/// The event `kind` of a single machine.
+fn of_machine(name: &str, spec: &SpecText, kind: &str) -> Result<Step, String> {
+    let count = spec.arguments("Event", kind);
+    let args = arguments(count.ok_or_else(|| no_lemma(name))?);
+    let event = format!("({kind}{args})");
+    Ok(Step {
+        premises: format!("EventOK {event}"),
+        taken: format!("Take {event}"),
+        args,
+        intros: "He HT. simpl in He.",
+        reached: "",
+    })
+}
+
+/// The local event or the arrival of the message `kind` at the node `p` of a cluster.
+fn of_cluster(name: &str, spec: &SpecText, kind: &str) -> Result<Step, String> {
     let unread = || "Spec.v has no Next as rocq_gen writes it".to_owned();
     let is_node = spec.is_node().ok_or_else(unread)?;
     let network = spec.network().ok_or_else(unread)?;
     let is_message = spec.arguments("Message", kind);
-    let count = is_message
-        .or_else(|| spec.arguments("Event", kind))
-        .ok_or_else(|| no_lemma(name))?;
-    let args: String = (1..=count).map(|n| format!(" a{n}")).collect();
-    let (premise, event) = if is_message.is_some() {
-        let message = format!("({kind}{args})");
-        let premise = format!("{network} st {message} -> to_of {message} = p");
-        (premise, format!("(of_message {message})"))
+    let count = is_message.or_else(|| spec.arguments("Event", kind));
+    let args = arguments(count.ok_or_else(|| no_lemma(name))?);
+    let made = format!("({kind}{args})");
+    let (premise, event, intros) = if is_message.is_some() {
+        (
+            format!("{network} st {made} -> to_of {made} = p"),
+            format!("(of_message {made})"),
+            "Hp Hm Ht HT. simpl in Ht. subst. simpl in HT.",
+        )
     } else {
-        let event = format!("({kind}{args})");
-        (format!("LocalEventOK {event}"), event)
+        let premise = format!("LocalEventOK {made}");
+        (premise, made, "Hp He HT. simpl in He.")
     };
-    let statement = format!(
-        "forall st st' p{args},\n  Invariant st -> {is_node} -> {premise} ->\n  \
-         Take p {event} st st' -> {conjunct} st'"
-    );
-    let arrival = if is_message.is_some() {
-        "intros Hm Ht HT. simpl in Ht. subst. simpl in HT."
-    } else {
-        "intros He HT. simpl in He."
-    };
-    let proof = format!(
-        "intros C HA st st' p{args} HI Hp. {arrival}\n  \
-         try contradiction; apply take_moves in HT; pose proof HI as H; unfold Invariant in H; apart H;\n  \
-         eapply (@Proof.{name}.{name} C HA); [ .. | exact HT ]; eassumption."
-    );
-    Ok((statement, proof))
+    Ok(Step {
+        args: format!(" p{args}"),
+        premises: format!("{is_node} -> {premise}"),
+        taken: format!("Take p {event}"),
+        intros,
+        reached: "apply take_moves in HT; ",
+    })
+}
+
+/// The names of `count` arguments, each after a space.
+fn arguments(count: usize) -> String {
+    (1..=count).map(|n| format!(" a{n}")).collect()
 }

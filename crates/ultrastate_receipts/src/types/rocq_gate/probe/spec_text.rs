@@ -26,6 +26,11 @@ impl SpecText {
         self.between("Definition Next (st st' : State) : Prop := ", ". ")
     }
 
+    /// Whether the specification is that of a single machine, whose `Next` takes any event.
+    pub(super) fn is_single(&self) -> bool {
+        self.next() == Some("exists e, EventOK e /\\ Take e st st'")
+    }
+
     /// That `p` is a node, as `Next` says it.
     pub(super) fn is_node(&self) -> Option<&str> {
         let (_, rest) = self.next()?.split_once("exists p, ")?;

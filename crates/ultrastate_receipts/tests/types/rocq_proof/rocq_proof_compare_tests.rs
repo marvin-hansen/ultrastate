@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use ultrastate_receipts::{ReceiptError, Record, RocqProof, Status};
+use ultrastate_receipts::{ReceiptError, Record, RocqProof, RocqRecord, Status};
 
 use crate::utils_tests::toy_rocq::{compare, COUNTER_RECORD, ROCQ_RECORD};
 use crate::utils_tests::ToyRocq;
@@ -216,6 +216,20 @@ fn a_specification_written_in_rocq_needs_neither_tla_rs_nor_config_path() {
     assert_eq!(status, Status::Stale);
     assert!(problems[0].starts_with("Proof `proof.txt` differs: "));
     assert_eq!(problems[1..], ["1 of its 2 claims are still known"]);
+}
+
+#[test]
+fn a_theorem_that_rests_on_no_witness() {
+    let toy = ToyRocq::inputs();
+    let mut record = RocqRecord::open(toy.counter()).unwrap();
+    let theorem = ToyRocq::counter_theorem(&["Spec.v", "hand/Step_ok.v"]);
+    let pending = record.pending(theorem).unwrap();
+    record.accept(pending).unwrap();
+    assert!(!record.proved());
+    let (status, problems) = compare(&toy.counter());
+    assert_eq!(status, Status::Stale);
+    let why = "its theorem rests on no `Witness.v`, ";
+    assert!(problems[0].starts_with(why), "{problems:?}");
 }
 
 #[test]

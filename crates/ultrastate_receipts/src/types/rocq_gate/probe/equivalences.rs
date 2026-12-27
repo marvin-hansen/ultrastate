@@ -90,6 +90,8 @@ fn meaning(name: &str, ty: &str, is_node: Option<&str>) -> Vec<(String, String)>
             found.push(same(format!(
                 "forall p, {is_node} -> {name} a p = {name} b p"
             )));
+        } else if arrows(ty) == 0 {
+            found.push(same(format!("{name} a = {name} b")));
         }
         return found;
     }

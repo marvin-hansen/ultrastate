@@ -24,6 +24,11 @@ pub(super) const LEASE: &str = "lease";
 /// The base of the errors in a translation.
 pub(super) const COUNTER: &str = "counter";
 
+/// The translation of a single machine, in which no error is planted.
+pub(super) const TIMERS: &str = "timers";
+/// The fixtures without an error.
+pub(super) const BASES: [&str; 3] = [LEASE, COUNTER, TIMERS];
+
 /// What a file of cases prints where a case disagrees.
 const DISAGREE: &str = "These cases disagree";
 

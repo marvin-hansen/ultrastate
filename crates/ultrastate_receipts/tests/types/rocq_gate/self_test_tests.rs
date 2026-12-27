@@ -1,0 +1,108 @@
+// Copyright (c) 2026. Marvin Hansen. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License").
+// SPDX-License-Identifier: Apache-2.0
+//! The self-test on the fixtures of this repository, with a stand-in for Rocq: what it says of a
+//! gate that lacks a check. With Rocq itself it runs in the workflow of the Rocq proofs.
+
+use std::path::{Path, PathBuf};
+
+use ultrastate_receipts::{RocqGate, CASES};
+
+use crate::utils_tests::{Scratch, ToyGate};
+
+fn repository() -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    root.canonicalize().unwrap()
+}
+
+/// The exit status and the report of the self-test on the checkout at `root`, by a Rocq that
+/// accepts every file.
+fn self_test(root: &Path, scratch: &Scratch) -> (u8, String) {
+    let toy = ToyGate::new();
+    let gate = RocqGate::new(root)
+        .with_build(scratch.root().join("build"))
+        .with_rocq(toy.scratch.root().join("bin/rocq"));
+    let mut out = Vec::new();
+    let status = gate.self_test(&mut out).unwrap();
+    (status, String::from_utf8(out).unwrap())
+}
+
+#[test]
+fn a_gate_that_accepts_everything_fails_and_names_each_case() {
+    let scratch = Scratch::new();
+    let (status, report) = self_test(&repository(), &scratch);
+    assert_eq!(status, 1);
+    for base in ["lease", "counter", "timers"] {
+        assert!(
+            report.contains(&format!("self-test: proved: {base}\n")),
+            "{report}"
+        );
+    }
+    // These the gate refuses before it asks Rocq.
+    let unasked = [
+        "older-cases",
+        "no-witness",
+        "comparison-left-out",
+        "two-files-of-one-name",
+    ];
+    for case in CASES {
+        let name = case.name();
+        let refused = report.contains(&format!("self-test: refused: {name}: "));
+        assert_eq!(refused, unasked.contains(&name), "{name}\n{report}");
+        let failed = format!(
+            "self-test failed: {name} did not end as `{} {}`:\n",
+            case.claim(),
+            case.expected()
+        );
+        assert_eq!(report.contains(&failed), !refused, "{name}\n{report}");
+    }
+}
+
+#[test]
+fn the_list_the_fixtures_and_the_gate_hold_the_same_cases() {
+    let scratch = Scratch::new();
+    let root = repository();
+    let fixtures = root.join("conformance/fixtures/rocq");
+    for file in ["rocq-version", "Cargo.toml", "conformance/refused/rocq.txt"] {
+        let _file = scratch.put(file, &std::fs::read_to_string(root.join(file)).unwrap());
+    }
+    let _library = scratch.put("rocq/lib/Cluster.v", "\n");
+    // The fixtures without an error, and one that is no case.
+    for base in ["lease", "counter", "timers"] {
+        copy(
+            &fixtures.join(base),
+            &scratch,
+            &format!("conformance/fixtures/rocq/{base}"),
+        );
+    }
+    let _other = scratch.put("conformance/fixtures/rocq/other/Spec.v", "\n");
+    let (status, report) = self_test(scratch.root(), &scratch);
+    assert_eq!(status, 1);
+    for case in CASES {
+        let missing = format!(
+            "self-test failed: conformance/fixtures/rocq has no {}\n",
+            case.name()
+        );
+        assert!(report.contains(&missing), "{report}");
+    }
+    assert!(report
+        .contains("self-test failed: conformance/fixtures/rocq/other is no case of the gate\n"));
+    assert_eq!(
+        report.matches("self-test failed: ").count(),
+        CASES.len() + 1,
+        "{report}"
+    );
+}
+
+fn copy(from: &Path, scratch: &Scratch, to: &str) {
+    for entry in std::fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let to = format!("{to}/{}", path.file_name().unwrap().to_str().unwrap());
+        if path.is_dir() {
+            copy(&path, scratch, &to);
+        } else {
+            let _file = scratch.put(&to, &std::fs::read_to_string(&path).unwrap());
+        }
+    }
+}

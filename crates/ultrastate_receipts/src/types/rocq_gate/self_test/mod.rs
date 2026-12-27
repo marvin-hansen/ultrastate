@@ -17,7 +17,7 @@ use super::{emit, ClaimName, RocqGate};
 use crate::utils::hash::{files_below, posix_relative};
 use crate::utils::pins::{refused, tla_rs_pin, ROCQ_VERSION};
 use crate::{ReceiptError, RocqProof, SpecPaths, ROCQ};
-use case::{COUNTER, LEASE};
+use case::{BASES, LEASE};
 
 /// The folder of the fixtures, from the root.
 pub(super) const FIXTURES: &str = "conformance/fixtures/rocq";
@@ -33,7 +33,7 @@ impl RocqGate {
     pub fn self_test(&self, out: &mut impl Write) -> Result<u8, ReceiptError> {
         self.check_list()?;
         let mut failures = self.unlike()?;
-        for base in [LEASE, COUNTER] {
+        for base in BASES {
             let gate = self.on_fixture(base, None)?;
             let mut text = Vec::new();
             let proved = gate.prove(&gate.root.join("proof"), &mut text)?;
@@ -116,7 +116,7 @@ impl RocqGate {
                 std::fs::remove_file(&file).map_err(|error| ReceiptError::io(&file, &error))?;
             }
         }
-        if base == COUNTER {
+        if base != LEASE {
             write(&proof.join(SpecPaths::FILE), PATHS)?;
         }
         let version = self.root.join(ROCQ_VERSION);
@@ -167,9 +167,8 @@ impl RocqGate {
         for name in planted.keys().filter(|name| !present.contains(name)) {
             found.push(format!("{FIXTURES} has no {name}"));
         }
-        let bases = [LEASE, COUNTER];
         for name in &present {
-            if !planted.contains_key(name) && !bases.contains(&name.as_str()) {
+            if !planted.contains_key(name) && !BASES.contains(&name.as_str()) {
                 found.push(format!("{FIXTURES}/{name} is no case of the gate"));
             }
         }
