@@ -84,12 +84,46 @@ impl Sockets {
             return Ok(bytes.len());
         }
         let to = self.socks[s].peer as usize;
-        if let Some(ip) = self.socks[to].ip_addr().or(self.socks[s].ip_addr()) {
+        if !self.udp_target_reachable(sock, to) {
+            return Ok(bytes.len());
+        }
+        let dropped = self.udp_dropped(placed, chooser);
+        let n = bytes.len();
+        if dropped || n > u16::MAX as usize || self.rx_buf_bytes - self.socks[to].rx_len < n + 4 {
+            return Ok(n);
+        }
+        let base = to * self.rx_buf_bytes;
+        let tail = self.socks[to].rx_head + self.socks[to].rx_len;
+        let (l, f) = ((n as u16).to_le_bytes(), (sock as u16).to_le_bytes());
+        let head = [l[0], l[1], f[0], f[1]];
+        for (k, &b) in head.iter().chain(bytes.iter()).enumerate() {
+            self.rx_buf[base + (tail + k) % self.rx_buf_bytes] = b;
+        }
+        self.socks[to].rx_len += n + 4;
+        Ok(n)
+    }
+
+    fn udp_target_reachable(&self, sock: u32, to: usize) -> bool {
+        if !matches!(
+            self.socks[to].state,
+            SockState::UdpBound | SockState::UdpConnected
+        ) || self.cuts.is_silent_peer(sock, to as u32)
+        {
+            return false;
+        }
+        if let Some(ip) = self.socks[to]
+            .ip_addr()
+            .or(self.socks[sock as usize].ip_addr())
+        {
             if self.cuts.is_silent(sock, ip) {
-                return Ok(bytes.len());
+                return false;
             }
         }
-        let dropped = match placed {
+        true
+    }
+
+    fn udp_dropped(&mut self, placed: Option<PlacedNetFault>, chooser: &mut Chooser) -> bool {
+        match placed {
             Some(PlacedNetFault::UdpDrop) => {
                 self.counters.udp_drop.one();
                 true
@@ -116,20 +150,7 @@ impl Sockets {
                     false
                 }
             }
-        };
-        let n = bytes.len();
-        if dropped || n > u16::MAX as usize || self.rx_buf_bytes - self.socks[to].rx_len < n + 4 {
-            return Ok(n);
         }
-        let base = to * self.rx_buf_bytes;
-        let tail = self.socks[to].rx_head + self.socks[to].rx_len;
-        let (l, f) = ((n as u16).to_le_bytes(), (sock as u16).to_le_bytes());
-        let head = [l[0], l[1], f[0], f[1]];
-        for (k, &b) in head.iter().chain(bytes.iter()).enumerate() {
-            self.rx_buf[base + (tail + k) % self.rx_buf_bytes] = b;
-        }
-        self.socks[to].rx_len += n + 4;
-        Ok(n)
     }
 
     /// Receives one datagram into `into`, truncating excess bytes as UDP does.

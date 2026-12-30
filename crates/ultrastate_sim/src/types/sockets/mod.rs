@@ -32,6 +32,7 @@ use std::net::SocketAddr;
 /// Pre-allocated pool of simulated IP/Unix stream sockets and UDP datagrams
 /// with routes, reset and TCP-safe silent cuts, packet-boundary marks, and
 /// faults by rate and placement.
+#[derive(Clone)]
 pub struct Sockets {
     config: NetConfig,
     faults: NetFaults,
@@ -183,6 +184,66 @@ impl Sockets {
         self.cuts.clear();
     }
 
+    /// Cuts traffic from `socks` to `to_addr` or peer sockets in `to_socks`
+    /// with immediate resets on matching open streams until [`heal`](Self::heal).
+    ///
+    /// # Errors
+    ///
+    /// [`NetError::NoSpace`] if the cut table is full.
+    pub fn cut_reset_between(
+        &mut self,
+        socks: core::ops::Range<u32>,
+        to_addr: SocketAddr,
+        to_socks: core::ops::Range<u32>,
+    ) -> Result<(), NetError> {
+        self.cuts.insert_between(
+            socks.start,
+            socks.end,
+            to_addr,
+            (to_socks.start, to_socks.end),
+            false,
+        )?;
+        let end = socks.end.min(self.socks.len() as u32);
+        for s in socks.start..end {
+            let sock = &self.socks[s as usize];
+            let peer = sock.peer;
+            let hit = sock.state == SockState::Open
+                && (sock.addr == Some(NetAddr::Ip(to_addr)) || to_socks.contains(&peer));
+            if hit {
+                self.socks[s as usize].reset = true;
+                self.socks[peer as usize].reset = true;
+            }
+        }
+        Ok(())
+    }
+
+    /// Cuts traffic silently from `socks` to `to_addr` or peer sockets in
+    /// `to_socks` until [`heal`](Self::heal): UDP datagrams are dropped
+    /// silently and TCP connects/streams stall with [`NetError::WouldBlock`].
+    ///
+    /// # Errors
+    ///
+    /// [`NetError::NoSpace`] if the cut table is full.
+    pub fn cut_silent_between(
+        &mut self,
+        socks: core::ops::Range<u32>,
+        to_addr: SocketAddr,
+        to_socks: core::ops::Range<u32>,
+    ) -> Result<(), NetError> {
+        self.cuts.insert_between(
+            socks.start,
+            socks.end,
+            to_addr,
+            (to_socks.start, to_socks.end),
+            true,
+        )
+    }
+
+    /// Removes every cut whose source or peer range matches `range`.
+    pub fn clear_cuts_for(&mut self, range: core::ops::Range<u32>) {
+        self.cuts.clear_for_range(range.start, range.end);
+    }
+
     /// Peer address recorded for an accepted IP stream socket.
     #[must_use]
     pub fn peer_addr(&self, sock: u32) -> Option<SocketAddr> {
@@ -247,5 +308,16 @@ impl Sockets {
             s.reset_for_exit();
         }
         self.marks.reset();
+    }
+
+    /// Closes and resets every socket slot in `range`, notifying any open
+    /// remote peers and clearing packet marks for those slots without touching
+    /// other machines' sockets.
+    pub fn drop_range(&mut self, range: core::ops::Range<u32>) {
+        let end = range.end.min(self.socks.len() as u32);
+        for s in range.start..end {
+            let _res = self.close(s);
+            self.socks[s as usize].reset_for_exit();
+        }
     }
 }

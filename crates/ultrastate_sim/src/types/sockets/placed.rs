@@ -22,6 +22,7 @@ impl PlacedEntry {
     };
 }
 
+#[derive(Clone)]
 pub(super) struct PlacedTable {
     entries: Box<[PlacedEntry]>,
     len: usize,

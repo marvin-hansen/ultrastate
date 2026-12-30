@@ -76,6 +76,42 @@ impl Disk {
         }
     }
 
+    /// Truncates the regular file open under `handle` to zero bytes as an
+    /// unsynced change (matching [`OpenFlags::truncate`]), as operation `op`.
+    ///
+    /// # Errors
+    ///
+    /// [`DiskError::BadHandle`] if `handle` is out of range, closed, or not
+    /// open for writing; [`DiskError::IsDirectory`] if `handle` names a
+    /// directory; [`DiskError::Io`] for a placed fault (after truncating if
+    /// [`PlacedFault::FailAfter`]).
+    pub fn truncate(&mut self, handle: u32, op: u64) -> Result<(), DiskError> {
+        let placed = self.take_placed(op);
+        let open = self.open_file(handle)?;
+        let ii = open.inode as usize;
+        if self.inodes[ii].is_dir {
+            return Err(DiskError::IsDirectory);
+        }
+        if !open.flags.write() {
+            return Err(DiskError::BadHandle);
+        }
+        match placed {
+            Some(PlacedFault::FailAfter) => {
+                self.push_log_entry(ii, LogKind::Truncate, &[]);
+                self.counters.placed_fail_after.one();
+                Err(DiskError::Io)
+            }
+            Some(_) => {
+                self.counters.placed_fail.one();
+                Err(DiskError::Io)
+            }
+            None => {
+                self.push_log_entry(ii, LogKind::Truncate, &[]);
+                Ok(())
+            }
+        }
+    }
+
     /// The file open under `handle`.
     pub(super) fn open_file(&self, handle: u32) -> Result<OpenFile, DiskError> {
         self.open_slots

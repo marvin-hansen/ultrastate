@@ -38,6 +38,8 @@ mod disk_placed_tests;
 #[cfg(test)]
 mod disk_power_tests;
 #[cfg(test)]
+mod disk_reset_truncate_tests;
+#[cfg(test)]
 mod disk_tests;
 #[cfg(test)]
 mod disk_write_tests;

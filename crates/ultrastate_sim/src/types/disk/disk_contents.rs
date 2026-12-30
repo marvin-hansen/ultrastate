@@ -27,10 +27,103 @@ impl Disk {
     /// As [`Disk::new`].
     pub fn from_contents(config: DiskConfig, contents: &Contents) -> Result<Self, DiskError> {
         let mut disk = Self::new(config);
-        for i in 0..contents.len() {
-            disk.install(contents.path(i), contents.bytes(i))?;
-        }
+        disk.restore_from_contents(contents)?;
         Ok(disk)
+    }
+
+    /// Wipes every file, directory, handle, unsynced log, fault counter, and
+    /// placed fault in place without allocating. Preserves [`config`](Self::config)
+    /// and [`faults`](Self::faults).
+    pub fn reset(&mut self) {
+        self.placed_len = 0;
+        self.counters = crate::DiskFaultCounters::default();
+        self.forced_writes = 0;
+        self.forced_dir_changes = 0;
+        self.inodes.fill(Inode::EMPTY);
+        self.data_used.fill(false);
+        self.durable_data.fill(0);
+        self.poisoned_data.fill(0);
+        self.poisoned_mask.fill(0);
+        self.poisoned_eof.fill(None);
+        self.stale_all();
+        self.names.fill(Name::EMPTY);
+        self.name_bytes.fill(0);
+        self.durable_names.fill(Name::EMPTY);
+        self.durable_name_bytes.fill(0);
+        self.open_slots.fill(None);
+        self.log_len = 0;
+        self.log_bytes_used = 0;
+        self.log_arena_tail = 0;
+        self.dir_log_len = 0;
+        self.dir_arena_used.fill(false);
+        self.dir_name_arena.fill(0);
+        self.read_errors
+            .fill(super::read_error_sector::ReadErrorSector::EMPTY);
+        self.misdirected_writes = super::misplaced::Misplaced::NONE;
+        self.misdirected_reads = super::misplaced::Misplaced::NONE;
+        self.next_ino = 1;
+        if self.max_name_len > 0 {
+            self.make_root();
+        }
+    }
+
+    /// Replaces every file and directory in place from `contents` (all
+    /// durable) without allocating. Validates capacities and parent
+    /// directories before wiping existing state, so an error leaves the disk
+    /// unchanged.
+    ///
+    /// # Errors
+    ///
+    /// [`DiskError::NotFound`] or [`DiskError::NotDirectory`] for an entry
+    /// whose parent directory is missing or a file; [`DiskError::NoSpace`] if
+    /// `contents` exceeds this disk's file, directory, entry, or byte
+    /// capacities; [`DiskError::NameTooLong`] if a path exceeds
+    /// [`DiskConfig::max_name_len`].
+    pub fn restore_from_contents(&mut self, contents: &Contents) -> Result<(), DiskError> {
+        self.validate_contents_fit(contents)?;
+        self.reset();
+        for i in 0..contents.len() {
+            self.install(contents.path(i), contents.bytes(i))?;
+        }
+        Ok(())
+    }
+
+    fn validate_contents_fit(&self, contents: &Contents) -> Result<(), DiskError> {
+        let max_files = self.config.max_files() as usize;
+        let max_inodes = max_files + self.config.max_dirs() as usize;
+        if contents.len() > max_inodes {
+            return Err(DiskError::NoSpace);
+        }
+        let mut files = 0usize;
+        for i in 0..contents.len() {
+            let path = contents.path(i);
+            if path.len() > self.max_name_len {
+                return Err(DiskError::NameTooLong);
+            }
+            if let Some(b) = contents.bytes(i) {
+                if b.len() > self.max_bytes_per_file {
+                    return Err(DiskError::NoSpace);
+                }
+                files += 1;
+            }
+            if let Some(slash) = path.iter().rposition(|&b| b == b'/') {
+                if slash > 0 {
+                    let parent = &path[..slash];
+                    let found = (0..contents.len()).find(|&j| contents.path(j) == parent);
+                    match found {
+                        None => return Err(DiskError::NotFound),
+                        Some(j) if contents.bytes(j).is_some() => {
+                            return Err(DiskError::NotDirectory);
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+        }
+        if files > max_files {
+            return Err(DiskError::NoSpace);
+        }
+        Ok(())
     }
 
     /// What the files and directories hold now, as a read shows it, and

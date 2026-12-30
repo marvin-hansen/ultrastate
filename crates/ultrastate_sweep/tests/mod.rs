@@ -17,6 +17,8 @@ mod errors;
 #[cfg(test)]
 mod refused_errors_tests;
 #[cfg(test)]
+mod sim_harness;
+#[cfg(test)]
 mod traits;
 #[cfg(test)]
 mod types;

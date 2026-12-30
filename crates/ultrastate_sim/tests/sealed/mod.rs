@@ -15,6 +15,10 @@ use ultrastate_sim::{
     OpenFlags, PacketFaults, PacketLink, PacketSizes, PlacedFault, PlacedNetFault, Shut, Sockets,
 };
 
+mod cluster_sealed;
+mod peer_sealed;
+mod queue_sealed;
+
 thread_local! {
     /// Whether this thread's run is sealed.
     static SEALED: Cell<bool> = const { Cell::new(false) };

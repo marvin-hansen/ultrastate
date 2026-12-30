@@ -8,6 +8,10 @@
 #[cfg(test)]
 mod chooser;
 #[cfg(test)]
+mod clock;
+#[cfg(test)]
+mod cluster;
+#[cfg(test)]
 mod contents;
 #[cfg(test)]
 mod digester;
@@ -23,6 +27,10 @@ mod disk_faults;
 mod end;
 #[cfg(test)]
 mod fault;
+#[cfg(test)]
+mod io_queue;
+#[cfg(test)]
+mod machine;
 #[cfg(test)]
 mod net_addr;
 #[cfg(test)]
@@ -44,6 +52,10 @@ mod packet_sizes;
 #[cfg(test)]
 mod prng;
 #[cfg(test)]
+mod queue_config;
+#[cfg(test)]
 mod script;
+#[cfg(test)]
+mod scripted_peer;
 #[cfg(test)]
 mod sockets;
