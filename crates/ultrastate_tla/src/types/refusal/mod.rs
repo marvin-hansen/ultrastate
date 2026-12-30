@@ -60,4 +60,7 @@ pub enum Refusal {
     /// A specification of a single machine whose `Init`, `Next` or variables differ from the shape
     /// [`crate::MachineShape`] reads: what differs.
     MachineShape(String),
+    /// A cluster specification that is not eligible for monotonic-network covering search: what
+    /// fails eligibility.
+    Covering(String),
 }

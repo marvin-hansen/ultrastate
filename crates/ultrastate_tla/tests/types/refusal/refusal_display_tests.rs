@@ -91,3 +91,11 @@ fn a_refusal_of_a_machine_names_what_differs() {
         "not a single machine: another number of variables than one"
     );
 }
+
+#[test]
+fn a_refusal_of_covering_names_what_failed() {
+    assert_eq!(
+        Refusal::Covering("initial net other than {}".to_owned()).to_string(),
+        "not eligible for covering: initial net other than {}"
+    );
+}

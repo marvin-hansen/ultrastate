@@ -19,7 +19,8 @@
 //! what they cannot type, but not every construct the subset check refuses. [`ClusterShape`]
 //! reads a cluster specification's `Init`, `Next` and action in the shape `TLA-core` requires,
 //! and refuses any other; [`MachineShape`] does the same for a single machine that states its
-//! behaviour.
+//! behaviour. [`CoveringEligibility`] checks whether a cluster qualifies for monotonic-network
+//! covering search and classifies each safety claim as `preserved` or `not_covered`.
 //!
 //! [`Obligations`] checks, before generation, that every arm of a node's `Step` evaluates,
 //! keeps the node in `Node` and sends at most the outbox's capacity of messages in `Message`,
@@ -49,11 +50,12 @@ pub use errors::{LoadError, ObligationError, OracleError, SubsetError};
 pub use tla_tools_value::Value;
 pub use types::{
     AdmittedPair, ArmClasses, ArmPairs, ArmReport, ClassOutcome, ClusterShape, ClusterTypes,
-    ClusterVariable, EnumType, Field, FunctionType, IntDomain, IntSet, Location, MachineShape,
-    ModelCheck, ModelConstant, ModelSizes, NodeSteps, NodeTypes, ObligationFailure,
-    ObligationReport, ObligationSettings, ObligationSubject, Obligations, OperatorReport, Oracle,
-    PairKind, PairVisit, RecordType, Refusal, Replacement, Sampler, Sentinel, SeqType, SpecPaths,
-    StatePredicate, StateSetComparison, StepArm, SubsetCheck, TlaModel, TlaModule, TlaType,
-    UnionType, ValueDomain, ValueKey, Variant, Violation,
+    ClusterVariable, CoveringEligibility, EnumType, Field, FunctionType, HistoryCovering,
+    IntDomain, IntSet, Location, MachineShape, ModelCheck, ModelConstant, ModelSizes, NodeSteps,
+    NodeTypes, ObligationFailure, ObligationReport, ObligationSettings, ObligationSubject,
+    Obligations, OperatorReport, Oracle, PairKind, PairVisit, RecordType, Refusal, Replacement,
+    Sampler, Sentinel, SeqType, SpecPaths, StatePredicate, StateSetComparison, StepArm, Stuttering,
+    SubsetCheck, TlaModel, TlaModule, TlaType, UnionType, ValueDomain, ValueKey, Variant,
+    Violation,
 };
 pub use utils::tree::children;

@@ -58,6 +58,7 @@ impl fmt::Display for Refusal {
             ),
             Self::ClusterShape(what) => write!(f, "not a TLA-core cluster: {what}"),
             Self::MachineShape(what) => write!(f, "not a single machine: {what}"),
+            Self::Covering(what) => write!(f, "not eligible for covering: {what}"),
         }
     }
 }

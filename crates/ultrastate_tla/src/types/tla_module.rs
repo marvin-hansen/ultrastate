@@ -153,8 +153,8 @@ impl TlaModule {
     }
 
     /// Where `expr`, written in the body of `ctx`, stands. A reference an `INSTANCE` replaced
-    /// with a definition, as `K` under `WITH K <- Nat`, stands at that substitution in the
-    /// instancing module.
+    /// with a definition, as `K` under `WITH K <- Nat`, or with a variable, as `x` under
+    /// `WITH x <- net`, stands at that substitution in the instancing module.
     pub(crate) fn expr_location(&self, ctx: DefId, expr: &Expr) -> Location {
         let module = self.spec.def(ctx).module;
         self.substitution_location(ctx, module, expr)
@@ -166,18 +166,23 @@ impl TlaModule {
         self.text(self.spec.def(ctx).module, expr.span.start, expr.span.end)
     }
 
-    /// Where the substitution stands that put the call `expr` where the module `module` writes
-    /// another name, if an `INSTANCE` did.
+    /// Where the substitution stands that put the call or variable `expr` where the module
+    /// `module` writes another name, if an `INSTANCE` did.
     fn substitution_location(&self, ctx: DefId, module: ModuleId, expr: &Expr) -> Option<Location> {
-        let ExprKind::Call { def, args, .. } = &expr.kind else {
+        let name = if let ExprKind::Call { def, args, .. } = &expr.kind
+            && args.is_empty()
+        {
+            self.definition_name(*def)
+        } else if let ExprKind::Var(var) = &expr.kind {
+            self.spec.variables[var.index()].name.as_str()
+        } else {
             return None;
         };
         let written = self.text(module, expr.span.start, expr.span.end)?;
-        let name = self.definition_name(*def);
         let is_identifier = written
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_');
-        if !args.is_empty() || written == name || !is_identifier {
+        if written == name || !is_identifier {
             return None;
         }
         let (instancing, span) = self.spec.instance_spans.get(&ctx)?;
