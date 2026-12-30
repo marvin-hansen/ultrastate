@@ -40,8 +40,10 @@ impl RocqText {
                          specification on {count} cases"
                     )
                 }
-                None => "not compared, nothing is proved: no comparison with the TLA+ specification"
-                    .to_owned(),
+                None => {
+                    "not compared, nothing is proved: no comparison with the TLA+ specification"
+                        .to_owned()
+                }
             };
         }
         let lemmas = match lemmas {

@@ -35,11 +35,11 @@ fn test_read_gives_each_word() {
     assert_eq!(proof.properties(), ["A", "B"]);
     assert_eq!(proof.configurations(), ["M.cfg"]);
     let without = "module M\nproperty A\nconfiguration M.cfg\n";
-    let proof = ProofText::read(&written("without_invariant", without)).unwrap();
-    assert_eq!(proof.module(), "M");
-    assert_eq!(proof.invariant(), None);
-    assert_eq!(proof.properties(), ["A"]);
-    assert_eq!(proof.configurations(), ["M.cfg"]);
+    let without_inv = ProofText::read(&written("without_invariant", without)).unwrap();
+    assert_eq!(without_inv.module(), "M");
+    assert_eq!(without_inv.invariant(), None);
+    assert_eq!(without_inv.properties(), ["A"]);
+    assert_eq!(without_inv.configurations(), ["M.cfg"]);
 }
 
 #[test]

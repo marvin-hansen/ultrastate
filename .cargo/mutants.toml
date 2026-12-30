@@ -37,7 +37,9 @@
 # than an error: the hashes, the record's format, the modules a model
 # reaches, the pins, and each kind of record's comparison and the report.
 # Also the gate caps, Rocq record skipping, and the Rocq gate, where one
-# yields a claim that nothing proved.
+# yields a claim that nothing proved. `gate/group.rs` is omitted because
+# mutating `Group::id` to `1` executes `kill -s KILL -- -1`, sending
+# `SIGKILL` to all processes owned by the user.
 #
 # In ultrastate_rocq: the translation rules, the invariant splitter, the
 # case selection and coverage checks, and the case writer, where a wrong
@@ -49,7 +51,11 @@ examine_globs = [
     "crates/ultrastate_sim/src/**/*.rs",
     "crates/ultrastate_receipts/src/types/checkout/*.rs",
     "crates/ultrastate_receipts/src/types/crate_receipt/*.rs",
-    "crates/ultrastate_receipts/src/types/gate/*.rs",
+    "crates/ultrastate_receipts/src/types/gate/caps.rs",
+    "crates/ultrastate_receipts/src/types/gate/job.rs",
+    "crates/ultrastate_receipts/src/types/gate/job_report.rs",
+    "crates/ultrastate_receipts/src/types/gate/runner.rs",
+    "crates/ultrastate_receipts/src/types/gate/sample.rs",
     "crates/ultrastate_receipts/src/types/proof_record/*.rs",
     "crates/ultrastate_receipts/src/types/receipt_list/*.rs",
     "crates/ultrastate_receipts/src/types/record/*.rs",

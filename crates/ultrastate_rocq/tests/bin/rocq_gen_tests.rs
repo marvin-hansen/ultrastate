@@ -205,8 +205,12 @@ fn rocq_gen_without_an_invariant_writes_only_spec_and_exec() {
     assert!(rocq_gen(&[Path::new("--check"), &rocq]).status.success());
 
     let cases = scratch.join("cases");
-    let output = rocq_gen(&[Path::new("--cases"), &cases, &rocq]);
-    assert!(output.status.success(), "{}", text(&output.stderr));
+    let cases_output = rocq_gen(&[Path::new("--cases"), &cases, &rocq]);
+    assert!(
+        cases_output.status.success(),
+        "{}",
+        text(&cases_output.stderr)
+    );
     assert!(cases.join("cases.txt").is_file());
 
     std::fs::create_dir_all(rocq.join("hand")).unwrap();

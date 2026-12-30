@@ -92,9 +92,13 @@ impl Schema {
                 .record(name)
                 .is_some_and(|record| record.fields.iter().all(|f| self.has_default(&f.ty))),
             Ty::Tuple(parts) => parts.iter().all(|part| self.has_default(part)),
-            Ty::Str | Ty::Union(_) | Ty::Out | Ty::Fun(..) | Ty::Subset(_) | Ty::SetOf(_) | Ty::Empty => {
-                false
-            }
+            Ty::Str
+            | Ty::Union(_)
+            | Ty::Out
+            | Ty::Fun(..)
+            | Ty::Subset(_)
+            | Ty::SetOf(_)
+            | Ty::Empty => false,
         }
     }
 

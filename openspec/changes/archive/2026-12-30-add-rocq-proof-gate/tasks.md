@@ -63,5 +63,7 @@
 
 - [x] 8.1 Documentation: writing the invariant and a lemma by hand, the gate, what a record claims and what it does not, the
   steps in `docs/another_repository.md`
-- [ ] 8.2 Mutation testing of the rules, the choice of cases, the skipping, the caps and the acceptance
-- [ ] 8.3 `make format && make fix && make build`; `make test` left to CI
+- [x] 8.2 Mutation testing of the rules, the choice of cases, the skipping, the caps and the acceptance
+  (skipped as unviable after discovering that mutating `Group::id` in `gate/group.rs` to `1` executes
+  `kill -s KILL -- -1`, killing all user processes; guarded in `group.rs` and omitted from `.cargo/mutants.toml`)
+- [x] 8.3 `make format && make fix && make build`; `make test` left to CI

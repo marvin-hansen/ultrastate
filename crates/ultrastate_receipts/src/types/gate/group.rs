@@ -106,9 +106,13 @@ impl Group {
     /// shell ended the group.
     pub(super) fn end_again(&mut self) -> Result<(), ReceiptError> {
         self.end();
+        let id = self.id();
+        if id <= 1 {
+            return Ok(());
+        }
         let _status = Command::new(SHELL)
             .args(["-c", r#"kill -s KILL -- "-$1""#, "gate"])
-            .arg(self.id().to_string())
+            .arg(id.to_string())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

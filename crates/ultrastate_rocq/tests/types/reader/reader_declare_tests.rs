@@ -29,8 +29,14 @@ fn test_a_message_that_holds_a_subset_uses_a_table() {
         .with("from |-> e.to]", "from |-> {e.to}]")
         .with("{e.from}]", "e.from]");
     let spec = case.spec();
-    assert!(spec.contains("From UltraState Require Export Tables.\n"), "{spec}");
-    assert!(spec.contains("| Pong (to : Z) (from : list bool).\n"), "{spec}");
+    assert!(
+        spec.contains("From UltraState Require Export Tables.\n"),
+        "{spec}"
+    );
+    assert!(
+        spec.contains("| Pong (to : Z) (from : list bool).\n"),
+        "{spec}"
+    );
     assert!(spec.contains("tabulate 0 (N - 1)"), "{spec}");
     assert!(spec.contains("is_table 0 (N - 1) a2"), "{spec}");
     assert!(spec.contains("look false 0 e_from"), "{spec}");
@@ -46,11 +52,20 @@ fn test_a_message_that_holds_a_function_uses_a_table() {
         .with("from |-> e.to]", "from |-> [x \\in Server |-> e.to]]")
         .with("{e.from}]", "{e.from[0]}]");
     let spec = case.spec();
-    assert!(spec.contains("From UltraState Require Export Tables.\n"), "{spec}");
-    assert!(spec.contains("| Pong (to : Z) (from : list Z).\n"), "{spec}");
+    assert!(
+        spec.contains("From UltraState Require Export Tables.\n"),
+        "{spec}"
+    );
+    assert!(
+        spec.contains("| Pong (to : Z) (from : list Z).\n"),
+        "{spec}"
+    );
     assert!(spec.contains("tabulate 0 (N - 1)"), "{spec}");
     assert!(spec.contains("is_table 0 (N - 1) a2"), "{spec}");
-    assert!(spec.contains("forall x, In x a2 -> 0 <= x <= Max"), "{spec}");
+    assert!(
+        spec.contains("forall x, In x a2 -> 0 <= x <= Max"),
+        "{spec}"
+    );
     assert!(spec.contains("look 0 0 e_from 0"), "{spec}");
 }
 

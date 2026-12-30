@@ -119,7 +119,8 @@ impl RocqRecord {
     /// What the known claims prove, as one sentence.
     #[must_use]
     pub fn summary(&self) -> String {
-        self.text.summary(self.source(), self.values.has_invariant())
+        self.text
+            .summary(self.source(), self.values.has_invariant())
     }
 
     /// An error unless the library's file `name` had the SHA-256 `value` when the record was

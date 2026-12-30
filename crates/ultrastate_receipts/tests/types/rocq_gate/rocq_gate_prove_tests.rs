@@ -260,7 +260,10 @@ fn a_translation_without_an_invariant_is_compared_alone() {
         "{report}"
     );
     assert!(!report.contains("no Safety.v"), "{report}");
-    assert_eq!(toy.proof(CLUSTER).compare().unwrap().status(), Status::Current);
+    assert_eq!(
+        toy.proof(CLUSTER).compare().unwrap().status(),
+        Status::Current
+    );
     assert_eq!(
         toy.proof(CLUSTER).summary().unwrap(),
         "compared, nothing is proved: the translation agrees with the TLA+ specification on 12 cases"
