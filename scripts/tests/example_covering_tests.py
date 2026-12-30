@@ -104,8 +104,10 @@ class CoveringExplore(unittest.TestCase):
 
     def test_cover_verify_compare_record_and_status(self):
         code, out, calls = self.run_explore(
-            "--cover", "--verify-certificate", "--compare", "--record", "--threads=4")
+            "--cover", "--verify-certificate", "--compare", "--record", "--threads=4",
+            "--obligation-budget=700000000")
         self.assertEqual(code, 0, out)
+        self.assertIn(" --obligation_budget=700000000 ", calls[0])
         self.assertEqual(calls[1:], ["check cover --verify-certificate --compare --threads=4"])
         text = self.file.read_text(encoding="utf-8")
         self.assertTrue(record_text.sealed(text))
@@ -123,6 +125,16 @@ class CoveringExplore(unittest.TestCase):
                 code, out, _ = self.run_explore(flag)
                 self.assertEqual(code, 2)
                 self.assertIn("require --cover", out)
+
+    def test_obligation_budget_validation(self):
+        for flag in ("--obligation-budget=0", "--obligation-budget=-1"):
+            with self.subTest(flag):
+                code, out, _ = self.run_explore(flag)
+                self.assertEqual(code, 2)
+                self.assertIn("must be positive", out)
+        code, out, _ = self.run_explore("--obligation-budget=100", "--violates=Safe")
+        self.assertEqual(code, 2)
+        self.assertIn("cannot be used with --violates", out)
 
     def test_cover_violates_requires_complete_violation_and_verified_cert(self):
         self.write("cover.report", COVER_REPORT.replace("violated: none", "violated: Safe")

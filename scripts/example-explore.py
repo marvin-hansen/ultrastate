@@ -7,8 +7,8 @@
 
     ULTRASTATE_GENERATOR=target/release/gen scripts/example-explore.py \\
         examples/vsr vsr_views MCVsrClusterViews.cfg [--cover] [--verify-certificate] [--compare] \\
-        [--violates=<claim>] [--record] [--claims=<claim>,...] [--seconds=N] [--threads=N] \\
-        [--cap-mb=N]
+        [--violates=<claim>] [--record] [--claims=<claim>,...] [--obligation-budget=N] [--seconds=N] \\
+        [--threads=N] [--cap-mb=N]
 
 Without `--cover`, this runs `obligation_steps`, `steps --max_states=300000`, and `plain`. With
 `--cover`, it runs covering search (`cover`), optionally verifying the certificate
@@ -125,6 +125,8 @@ def parse_args():
     parser.add_argument("--violates", help="a claim the exploration must find violated")
     parser.add_argument("--claims", type=lambda names: names.split(","), default=[],
                         help="claims the exploration must evaluate")
+    parser.add_argument("--obligation-budget", type=int,
+                        help="pass --obligation_budget=<N> to the generator")
     parser.add_argument("--record", action="store_true",
                         help="write out/<name>.exploration.md or out/<name>.covering.md")
     parser.add_argument("--seconds", type=int, default=1800)
@@ -133,6 +135,10 @@ def parse_args():
     args = parser.parse_args()
     if (args.verify_certificate or args.compare) and not args.cover:
         parser.error("--verify-certificate and --compare require --cover")
+    if args.obligation_budget is not None and args.obligation_budget <= 0:
+        parser.error("--obligation-budget must be positive")
+    if args.obligation_budget is not None and args.violates:
+        parser.error("--obligation-budget cannot be used with --violates")
     return args, parser
 
 
@@ -150,7 +156,9 @@ def main():
     args, parser = parse_args()
     generator = generator_of(parser)
     read = depends(args) if args.record else None
-    flags = ["--skip_obligations"] if args.violates else []
+    flags = ["--skip_obligations"] if args.violates else (
+        [f"--obligation_budget={args.obligation_budget}"]
+        if args.obligation_budget is not None else [])
     release = build(generator, args.example, [(args.name, args.config, flags)])
     core = ROOT / args.example / ".receipt" / args.name
     check_crate = core.with_name(f"{args.name}_check")

@@ -326,6 +326,16 @@ fn stuttering_handles_bool_not_or_fallback_and_projection_edges() {
             "IF r.node = nodes[1 - p] THEN hist ELSE [hist EXCEPT ![p] = @ \\cup {r.node.v}]",
             Stuttering::Checked,
         ),
+        (
+            "wrong_index_rhs_result",
+            "IF nodes[1 - p] = r.node THEN hist ELSE [hist EXCEPT ![p] = @ \\cup {r.node.v}]",
+            Stuttering::Checked,
+        ),
+        (
+            "non_result_lhs_nodes_rhs",
+            "IF InitNode(p).v = nodes[p].v THEN hist ELSE [hist EXCEPT ![p] = @ \\cup {r.node.v}]",
+            Stuttering::Checked,
+        ),
     ];
     for (case, replacement, expected) in cases {
         let module = derived(case, HIST_LINE, &format!("      /\\ hist' = {replacement}"));
@@ -392,5 +402,35 @@ fn stuttering_handles_nested_projections_depth_mismatch_and_other_history_var() 
     assert_eq!(report.histories()[0].stuttering(), Stuttering::Checked);
     assert_eq!(report.histories()[1].name(), "hist2");
     assert_eq!(report.histories()[1].stuttering(), Stuttering::Always);
+    assert_eq!(report.stuttering(), Stuttering::Checked);
+}
+
+// Regression test for a multi-parameter `LET ... INSTANCE` operator containing
+// a nested `LET` (not a mutant killer for `Scope::Instance` depth arithmetic in
+// `covering_walk.rs`).
+#[test]
+fn instance_with_two_bound_vars_and_nested_let_is_not_confused_with_event() {
+    let inner = "\
+\\* SPDX-License-Identifier: Apache-2.0
+---- MODULE TwoBoundInner ----
+EXTENDS Integers
+Op(a, b) == a + b = 0 /\\ (LET z == 1 IN b + z = 1)
+====
+";
+    let dir = temp_dir("instance_two_bound");
+    std::fs::write(dir.join("TwoBoundInner.tla"), inner).unwrap();
+    let text = std::fs::read_to_string(fixture("covering/CoverCluster.tla")).unwrap();
+    let path = dir.join("CoverCluster.tla");
+    std::fs::write(
+        &path,
+        text.replace(
+            HIST_LINE,
+            "      /\\ hist' = LET TB == INSTANCE TwoBoundInner IN [hist EXCEPT ![p] = @ \\cup {IF TB!Op(0, 0) THEN 1 ELSE 0}]",
+        ),
+    )
+    .unwrap();
+    let updated = TlaModule::read(&path).unwrap();
+    let shape = ClusterShape::read(&updated).unwrap();
+    let report = CoveringEligibility::check(&updated, &shape, &["SafeClaim"]).unwrap();
     assert_eq!(report.stuttering(), Stuttering::Checked);
 }

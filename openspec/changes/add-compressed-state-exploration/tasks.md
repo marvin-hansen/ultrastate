@@ -48,12 +48,12 @@
 
 ## 5. Before/after equivalence & performance table, mutation testing, and finish
 
-- [ ] 5.1 Run the standardized before/after suite (D10) on `election`, `paxos_single`, `paxos_multi`, and `vsr`
+- [x] 5.1 Run the standardized before/after suite (D10) on `election`, `paxos_single`, `paxos_multi`, and `vsr`
   (including `MCVsrClusterViews` and all planted bugs): full BFS (1t & Nt) vs covering (1t & Nt, plus symmetry where
   valid), recording states, kept states, wall time, speedup, peak RSS, certificate verification time, and `--compare`
   equivalence.
-- [ ] 5.2 Record the final comparison table and limitations in the change report / docs.
-- [ ] 5.3 Run `scripts/mutants.sh` against the antichain logic in `cover.rs`, the certificate verifier,
+- [x] 5.2 Record the final comparison table and limitations in the change report / docs.
+- [x] 5.3 Run `scripts/mutants.sh` against the antichain logic in `cover.rs`, the certificate verifier,
   `MessageSet::is_superset`, and the eligibility analyzer; close or document every survivor.
-- [ ] 5.4 Run `make format && make fix && make build` and targeted tests across `ultrastate_sweep`, `ultrastate_tla`,
+- [x] 5.4 Run `make format && make fix && make build` and targeted tests across `ultrastate_sweep`, `ultrastate_tla`,
   `ultrastate_codegen`, `ultrastate_receipts`, and `scripts/tests/`.

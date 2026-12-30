@@ -203,7 +203,7 @@ cover() {
             ;;
         multi-paxos)
             explore "${MULTI_PAXOS}" paxos_multi MCParliamentCluster.cfg \
-                --cover --verify-certificate
+                --cover --verify-certificate --obligation-budget=700000000
             ;;
         multi-paxos-ballots)
             explore "${MULTI_PAXOS}" paxos_multi_ballots MCParliamentClusterBallots.cfg \

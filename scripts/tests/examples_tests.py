@@ -109,6 +109,8 @@ class Examples(unittest.TestCase):
                 self.assertIn(" --cover ", calls[-1])
                 self.assertIn(" --verify-certificate", calls[-1])
                 self.assertEqual("--violates=" in calls[-1], name in ("election-bug", "vsr-paper"))
+                if name == "multi-paxos":
+                    self.assertIn("--obligation-budget=700000000", calls[-1])
 
     def test_refuses_what_it_does_not_know(self):
         for args in ([], ["ci"], ["ci", "x"], ["check", "x"], ["cover"], ["cover", "x"],

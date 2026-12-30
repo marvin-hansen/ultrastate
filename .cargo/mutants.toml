@@ -78,7 +78,7 @@ examine_globs = [
     "crates/ultrastate_sweep/src/utils/arena_keeper.rs",
     "crates/ultrastate_sweep/src/utils/broke.rs",
     "crates/ultrastate_sweep/src/utils/clone_keeper.rs",
-    "crates/ultrastate_sweep/src/utils/cover.rs",
+    "crates/ultrastate_sweep/src/utils/cover/*.rs",
     "crates/ultrastate_sweep/src/utils/end.rs",
     "crates/ultrastate_sweep/src/utils/explore.rs",
     "crates/ultrastate_sweep/src/utils/fair/mod.rs",
@@ -93,6 +93,7 @@ examine_globs = [
     "crates/ultrastate_sweep/src/utils/side_by_side.rs",
     "crates/ultrastate_sweep/src/utils/sweep.rs",
     "crates/ultrastate_sweep/src/utils/trail.rs",
+    "crates/ultrastate_sweep/src/utils/verify_certificate.rs",
     "crates/ultrastate_sweep/src/utils/walk/*.rs",
     "crates/ultrastate_sweep/src/utils/world_fns.rs",
     "crates/ultrastate_sweep/src/utils/world_state.rs",
@@ -227,6 +228,24 @@ exclude_re = [
     # `u64`s, which `write_u64` takes, and never calls `write`; the tests
     # pass with it.
     'replace <impl Hasher for KeyHasher>::write with \(\)$',
+    # The three `worker.rs` exclusions below affect multi-threaded runs only
+    # (`target == id` when `threads == 1`).
+    # `pops & FLUSH_MASK == 0` in `worker_loop` (`FLUSH_MASK = 255`): changing
+    # `&` to `|` (never 0) or `^` (0 only at pop 255) alters only the periodic
+    # flush cadence; cross-shard work is still flushed whenever a bucket
+    # reaches `BATCH_SIZE` and unconditionally via `flush_all` whenever the
+    # shard drains its local queue. With both mutations tested across the
+    # sweep test suite (`target/mutants/ultrastate_sweep`), all tests pass.
+    'utils/cover/worker\.rs:83:21: replace & with \| in worker_loop$',
+    'utils/cover/worker\.rs:83:21: replace & with \^ in worker_loop$',
+    # `bucket.len() >= BATCH_SIZE` in `route_successors` (`BATCH_SIZE = 64`):
+    # `bucket.push(reached)` runs immediately before the check, so mutating
+    # `>=` to `<` (`1 < 64`) flushes on every cross-shard push (batch size 1)
+    # rather than batching up to 64 items, changing only scheduling/batching
+    # cadence; every item is still delivered to the same target shard and
+    # termination still waits for all inboxes. With the mutation tested across
+    # the sweep test suite (`target/mutants/ultrastate_sweep`), all tests pass.
+    'utils/cover/worker\.rs:148:29: replace >= with < in route_successors$',
     # ultrastate_receipts.
     #
     # `Candidate::scheduled` as `true`: adoption also takes a receipt with

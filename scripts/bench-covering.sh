@@ -4,11 +4,11 @@
 # Licensed under the Apache License, Version 2.0 (the "License").
 # SPDX-License-Identifier: Apache-2.0
 
-# Runs the four committed check binaries in `plain` or `cover` mode at 1 thread and all cores,
+# Runs check binaries in `plain` or `cover` mode at 1 thread and all cores,
 # printing a Markdown table with states (or kept/visited/expanded), wall-clock time, and peak RSS.
 #
 #   scripts/bench-covering.sh [--mode plain|cover] [--examples "election paxos_single paxos_multi vsr"]
-#       [--threads N] [--extra "..."]
+#       [--threads N] [--bin-dir DIR] [--extra "..."]
 
 set -o errexit
 set -o nounset
@@ -17,6 +17,8 @@ set -o pipefail
 MODE="plain"
 EXAMPLES="election paxos_single paxos_multi vsr"
 EXTRA=""
+BIN_DIR=""
+BIN_DIR_EXPLICIT=0
 if command -v nproc >/dev/null 2>&1; then
     CORES=$(nproc)
 else
@@ -27,23 +29,33 @@ ALL_THREADS="${CORES}"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --mode)
+            [[ $# -ge 2 ]] || { echo "missing argument for $1" >&2; exit 2; }
             MODE="$2"
             shift 2
             ;;
         --examples)
+            [[ $# -ge 2 ]] || { echo "missing argument for $1" >&2; exit 2; }
             EXAMPLES="$2"
             shift 2
             ;;
         --threads)
+            [[ $# -ge 2 ]] || { echo "missing argument for $1" >&2; exit 2; }
             ALL_THREADS="$2"
             shift 2
             ;;
+        --bin-dir)
+            [[ $# -ge 2 ]] || { echo "missing argument for $1" >&2; exit 2; }
+            BIN_DIR="$2"
+            BIN_DIR_EXPLICIT=1
+            shift 2
+            ;;
         --extra)
+            [[ $# -ge 2 ]] || { echo "missing argument for $1" >&2; exit 2; }
             EXTRA="$2"
             shift 2
             ;;
         *)
-            echo "usage: $0 [--mode plain|cover] [--examples \"...\"] [--threads N] [--extra \"...\"]" >&2
+            echo "usage: $0 [--mode plain|cover] [--examples \"...\"] [--threads N] [--bin-dir DIR] [--extra \"...\"]" >&2
             exit 2
             ;;
     esac
@@ -57,20 +69,28 @@ case "${MODE}" in
         ;;
 esac
 
+if [[ -n "${BIN_DIR}" && "${BIN_DIR}" != /* ]]; then
+    BIN_DIR="${PWD}/${BIN_DIR}"
+fi
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 TARGET="${CARGO_TARGET_DIR:-target}"
+BIN_DIR="${BIN_DIR:-${TARGET}/release}"
 OS="$(uname -s)"
 
 measure_one() {
     local example="$1"
     local threads="$2"
-    local bin="${TARGET}/release/${example}_check"
+    local bin="${BIN_DIR}/${example}_check"
     local out_file time_file wall rss summary status
     out_file=$(mktemp)
     time_file=$(mktemp)
 
     if [[ ! -x "${bin}" ]]; then
-        echo "missing binary: ${bin} (run cargo build --release -p ${example}_check)" >&2
+        if [[ "${BIN_DIR_EXPLICIT}" -eq 0 ]]; then
+            echo "missing binary: ${bin} (run cargo build --release -p ${example}_check)" >&2
+        else
+            echo "missing binary: ${bin}" >&2
+        fi
         rm -f "${out_file}" "${time_file}"
         return 1
     fi
