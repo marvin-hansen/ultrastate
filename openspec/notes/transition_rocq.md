@@ -128,20 +128,25 @@ Addresses Longshore follow-ups 1 and 2 in
 
 Addresses Longshore follow-up 3 and
 [`2026-12-17-simulated-disk-and-network.md`](2026-12-17-simulated-disk-and-network.md). Phase 4 is
-split into two decoupled parts so simulator work advances immediately without waiting on `rust_gen`:
+split into three decoupled pieces so simulator relocation advances without waiting on `rust_gen`,
+and Longshore deduplication advances without waiting on greenfield multi-machine APIs:
 
-1. **Simulator primitives (drafted in
-   [`complete-simulator-transition`](../changes/complete-simulator-transition/proposal.md)):** keep
+1. **Relocate network simulator (drafted in
+   [`relocate-network-simulator`](../changes/relocate-network-simulator/proposal.md)):** keep
    everything inside `crates/ultrastate_sim` (zero dependencies, `#![deny(unsafe_code)]`,
-   `publish = false`), moving `PacketLink`, network `Fault` constants, and plain-call `Sockets`
-   (plus `PacketMarks`, routes, `cut_reset`, and `cut_silent`), adding the four disk extensions
-   (byte-granular short writes, mid-file short reads, `OpenFlags::direct` alignment refusal,
-   `datasync`), adding `Clock`, `Machine`, `Cluster`, and `ScriptedPeer`, and adding a small
-   opt-in split start-and-poll `IoQueue` above the plain-call layer (without moving Longshore's
-   `Engine`, `Op`, `Area`, or armed zero-copy ops). Longshore's complementary change
-   `move-network-simulator-to-ultrastate` in the adjacent `longshore` repository deletes the
-   relocated code and adapts `longshore_sim` onto `ultrastate_sim`.
-2. **Generated node integration (attached during Phase 2):** once `rust_gen` emits `<name>_node`,
+   `publish = false`, `rust-version = "1.89"`), moving `PacketLink`, 11 shared `Fault` constants,
+   and plain-call `Sockets` (with `PacketMarks`, routes, `cut_reset`, TCP-safe `cut_silent`, and
+   two-phase hooks for external zero-copy engines), plus the four `Disk` extensions (byte-granular
+   short writes, mid-file short reads, `OpenFlags::direct` alignment enforcement, and
+   `Disk::datasync` refusing directories). Longshore's complementary change
+   `move-network-simulator-to-ultrastate` depends only on this change landing on `main`.
+2. **Multi-machine cluster sim and opt-in `IoQueue` (drafted in
+   [`add-cluster-sim-and-io-queue`](../changes/add-cluster-sim-and-io-queue/proposal.md)):** add
+   global-vs-local `Clock`, `Machine`, `Cluster` (over shared `Sockets`, with untimed digest mode
+   and Rule 6 duplicate processes), protocol-agnostic `ScriptedPeer`, and opt-in fixed-capacity
+   `IoQueue` (with payload arena, escaping in-flight network sends, and full crash settlement for
+   all disk mutations).
+3. **Generated node integration (attached during Phase 2):** once `rust_gen` emits `<name>_node`,
    bind its static-dispatch I/O trait to `IoQueue` and `Cluster`, exhaustively explore one machine
    with arbitrary disk/network faults against the six durable-storage rules, run seeded cluster
    simulations with linearizability testing, and seal dynamic bounds in `program.receipt.md`.
