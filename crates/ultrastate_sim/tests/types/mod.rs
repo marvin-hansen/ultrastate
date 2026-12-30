@@ -52,4 +52,6 @@ mod prng;
 #[cfg(test)]
 mod script;
 #[cfg(test)]
+mod scripted_peer;
+#[cfg(test)]
 mod sockets;

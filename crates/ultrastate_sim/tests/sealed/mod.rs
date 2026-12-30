@@ -16,6 +16,8 @@ use ultrastate_sim::{
     PlacedNetFault, Shut, Sockets,
 };
 
+mod peer_sealed;
+
 thread_local! {
     /// Whether this thread's run is sealed.
     static SEALED: Cell<bool> = const { Cell::new(false) };

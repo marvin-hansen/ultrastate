@@ -41,6 +41,6 @@ pub use types::{
     Asked, Branch, Chooser, Clock, Cluster, ClusterConfig, ConnectOutcome, Contents, Decision,
     Digester, Disk, DiskConfig, DiskFaultCounters, DiskFaults, End, Fault, Kind, Machine, NetAddr,
     NetConfig, NetFaultCounters, NetFaults, OpenFlags, PacketCounts, PacketFaults, PacketLink,
-    PacketSizes, PlacedFault, PlacedNetFault, Prng, RecvState, Script, SendOutcome, Shut, Sockets,
-    Status,
+    PacketSizes, PeerAction, PeerStep, PlacedFault, PlacedNetFault, Prng, RecvState, Script,
+    ScriptedPeer, SendOutcome, Shut, Sockets, Status,
 };
