@@ -6,7 +6,7 @@ fields, static dispatch, mirrored `tests/` and `tests/sealed/`). Longshore's
 
 ## 0. Prerequisite
 
-- [ ] 0.1 Confirm `relocate-network-simulator` is merged on UltraState `main`.
+- [x] 0.1 Confirm `relocate-network-simulator` is merged on UltraState `main` (`b01470e`, PR #1).
 
 ## 1. `Clock`, `Machine`, and `Cluster`
 
