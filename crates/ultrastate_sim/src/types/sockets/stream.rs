@@ -27,6 +27,9 @@ impl Sockets {
     /// Checks whether traffic from stream socket `from` to `to` is blocked by
     /// a silent partition cut.
     pub(super) fn stream_silently_cut(&self, from: usize, to: usize) -> bool {
+        if self.cuts.is_silent_peer(from as u32, to as u32) {
+            return true;
+        }
         let target = self.socks[to]
             .ip_addr()
             .or(self.socks[to].accepted_from)

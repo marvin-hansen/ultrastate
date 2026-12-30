@@ -8,6 +8,10 @@
 #[cfg(test)]
 mod chooser;
 #[cfg(test)]
+mod clock;
+#[cfg(test)]
+mod cluster;
+#[cfg(test)]
 mod contents;
 #[cfg(test)]
 mod digester;
@@ -23,6 +27,8 @@ mod disk_faults;
 mod end;
 #[cfg(test)]
 mod fault;
+#[cfg(test)]
+mod machine;
 #[cfg(test)]
 mod net_addr;
 #[cfg(test)]

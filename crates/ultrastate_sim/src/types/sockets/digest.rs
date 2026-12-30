@@ -52,7 +52,7 @@ impl Digest for Sockets {
         }
         d.write_u64(u64::MAX);
         for c in self.cuts.active() {
-            d.add(&(c.start, c.end, c.addr, c.silent));
+            d.add(&(c.start, c.end, c.addr, c.peer_range, c.silent));
         }
         d.write_u64(u64::MAX);
     }

@@ -10,6 +10,8 @@ mod sockets_dgram_tests;
 #[cfg(test)]
 mod sockets_digest_tests;
 #[cfg(test)]
+mod sockets_drop_range_tests;
+#[cfg(test)]
 mod sockets_faults_hooks_tests;
 #[cfg(test)]
 mod sockets_marks_tests;

@@ -38,8 +38,9 @@ mod types;
 pub use errors::{DiskError, NetError, PacketError};
 pub use traits::{Digest, Gather};
 pub use types::{
-    Asked, Branch, Chooser, ConnectOutcome, Contents, Decision, Digester, Disk, DiskConfig,
-    DiskFaultCounters, DiskFaults, End, Fault, Kind, NetAddr, NetConfig, NetFaultCounters,
-    NetFaults, OpenFlags, PacketCounts, PacketFaults, PacketLink, PacketSizes, PlacedFault,
-    PlacedNetFault, Prng, RecvState, Script, SendOutcome, Shut, Sockets, Status,
+    Asked, Branch, Chooser, Clock, Cluster, ClusterConfig, ConnectOutcome, Contents, Decision,
+    Digester, Disk, DiskConfig, DiskFaultCounters, DiskFaults, End, Fault, Kind, Machine, NetAddr,
+    NetConfig, NetFaultCounters, NetFaults, OpenFlags, PacketCounts, PacketFaults, PacketLink,
+    PacketSizes, PlacedFault, PlacedNetFault, Prng, RecvState, Script, SendOutcome, Shut, Sockets,
+    Status,
 };

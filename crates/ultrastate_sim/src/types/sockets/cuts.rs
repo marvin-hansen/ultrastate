@@ -17,19 +17,29 @@ pub(super) struct CutEntry {
     pub(super) start: u32,
     pub(super) end: u32,
     pub(super) addr: SocketAddr,
+    pub(super) peer_range: Option<(u32, u32)>,
     pub(super) silent: bool,
 }
+
+type CutKey = (u32, u32, (u8, [u8; 16], u16), Option<(u32, u32)>, bool);
 
 impl CutEntry {
     pub(super) const EMPTY: Self = Self {
         start: 0,
         end: 0,
         addr: SocketAddr::new(IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED), 0),
+        peer_range: None,
         silent: false,
     };
 
-    fn key(self) -> (u32, u32, (u8, [u8; 16], u16), bool) {
-        (self.start, self.end, addr_key(self.addr), self.silent)
+    fn key(self) -> CutKey {
+        (
+            self.start,
+            self.end,
+            addr_key(self.addr),
+            self.peer_range,
+            self.silent,
+        )
     }
 }
 
@@ -53,12 +63,33 @@ impl Cuts {
         addr: SocketAddr,
         silent: bool,
     ) -> Result<(), NetError> {
-        let entry = CutEntry {
+        self.insert_entry(CutEntry {
             start,
             end,
             addr,
+            peer_range: None,
             silent,
-        };
+        })
+    }
+
+    pub(super) fn insert_between(
+        &mut self,
+        start: u32,
+        end: u32,
+        addr: SocketAddr,
+        peer_range: (u32, u32),
+        silent: bool,
+    ) -> Result<(), NetError> {
+        self.insert_entry(CutEntry {
+            start,
+            end,
+            addr,
+            peer_range: Some(peer_range),
+            silent,
+        })
+    }
+
+    fn insert_entry(&mut self, entry: CutEntry) -> Result<(), NetError> {
         if self.entries[..self.len].contains(&entry) {
             return Ok(());
         }
@@ -78,6 +109,21 @@ impl Cuts {
 
     pub(super) fn clear(&mut self) {
         self.len = 0;
+    }
+
+    pub(super) fn clear_for_range(&mut self, start: u32, end: u32) {
+        let mut i = 0usize;
+        while i < self.len {
+            let e = self.entries[i];
+            let matches_src = e.start == start && e.end == end;
+            let matches_dst = e.peer_range == Some((start, end));
+            if matches_src || matches_dst {
+                self.entries.copy_within(i + 1..self.len, i);
+                self.len -= 1;
+            } else {
+                i += 1;
+            }
+        }
     }
 
     /// Returns whether `sock` is cut from `addr` by either a reset cut or a
@@ -100,6 +146,17 @@ impl Cuts {
         self.entries[..self.len]
             .iter()
             .any(|e| e.silent && (e.start..e.end).contains(&sock) && e.addr == addr)
+    }
+
+    /// Returns whether traffic from `sock` to peer slot `peer` is under a
+    /// peer-range silent cut.
+    pub(super) fn is_silent_peer(&self, sock: u32, peer: u32) -> bool {
+        self.entries[..self.len].iter().any(|e| {
+            e.silent
+                && (e.start..e.end).contains(&sock)
+                && e.peer_range
+                    .is_some_and(|(ps, pe)| (ps..pe).contains(&peer))
+        })
     }
 
     pub(super) fn active(&self) -> &[CutEntry] {

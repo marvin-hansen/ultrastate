@@ -8,6 +8,9 @@
 
 mod asked;
 mod chooser;
+mod clock;
+mod cluster;
+mod cluster_config;
 mod contents;
 mod count;
 mod decision;
@@ -19,6 +22,7 @@ mod disk_faults;
 mod end;
 mod fault;
 mod kind;
+mod machine;
 mod net_addr;
 mod net_config;
 mod net_fault_counters;
@@ -38,6 +42,9 @@ mod status;
 
 pub use asked::Asked;
 pub use chooser::Chooser;
+pub use clock::Clock;
+pub use cluster::Cluster;
+pub use cluster_config::ClusterConfig;
 pub use contents::Contents;
 pub use decision::Decision;
 pub use digester::Digester;
@@ -48,6 +55,7 @@ pub use disk_faults::DiskFaults;
 pub use end::End;
 pub use fault::Fault;
 pub use kind::Kind;
+pub use machine::Machine;
 pub use net_addr::NetAddr;
 pub use net_config::NetConfig;
 pub use net_fault_counters::NetFaultCounters;
