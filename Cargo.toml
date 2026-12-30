@@ -15,20 +15,13 @@ members = [
     "examples/book/election/out/election",
     "examples/book/election/node",
     "examples/book/election/out/election_check",
+    # Paxos
     "examples/paxos/paxos_multi/out/paxos_multi",
     "examples/paxos/paxos_multi/out/paxos_multi_check",
     "examples/paxos/paxos_single/out/paxos_single",
     "examples/paxos/paxos_single/out/paxos_single_check",
     "examples/paxos/paxos_single/scripted",
-    "examples/raft/raft_core/cover",
-    "examples/raft/raft_core/out/raft",
-    "examples/raft/raft_core/out/raft_check",
-    "examples/raft/raft_reads/out/raft_reads",
-    "examples/raft/raft_reads/out/raft_reads_check",
-    "examples/raft/raft_sessions/out/raft_sessions",
-    "examples/raft/raft_sessions/out/raft_sessions_check",
-    "examples/raft/raft_transfer/out/raft_transfer",
-    "examples/raft/raft_transfer/out/raft_transfer_check",
+    # VSR
     "examples/vsr/out/vsr",
     "examples/vsr/out/vsr_check",
 ]
