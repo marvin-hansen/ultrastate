@@ -45,7 +45,7 @@ fn a_state_overtaken_is_not_expanded() {
 }
 
 #[test]
-fn the_state_bound_ends_a_search_only_with_states_left() {
+pub fn the_state_bound_ends_a_search_only_with_states_left() {
     let search = |most| CoveringSearch::new(Line::to(2)).max_states(most).run();
     // 0, 1, 2 and 1,000.
     assert_eq!(search(4).unwrap().visited(), 4);
@@ -56,7 +56,7 @@ fn the_state_bound_ends_a_search_only_with_states_left() {
 }
 
 #[test]
-fn the_time_bound_ends_a_search() {
+pub fn the_time_bound_ends_a_search() {
     let search = |time| CoveringSearch::new(Line::to(2)).timeout(time).run();
     assert!(search(Duration::from_secs(3_600)).is_ok());
     let Err(SweepError::Bounded { bound, receipt }) = search(Duration::ZERO) else {
@@ -66,7 +66,7 @@ fn the_time_bound_ends_a_search() {
 }
 
 #[test]
-fn a_property_that_is_not_always_is_refused() {
+pub fn a_property_that_is_not_always_is_refused() {
     for expectation in [Expectation::Sometimes, Expectation::Eventually] {
         let model = Line {
             expectation,
@@ -79,7 +79,7 @@ fn a_property_that_is_not_always_is_refused() {
 }
 
 #[test]
-fn fairness_is_refused() {
+pub fn fairness_is_refused() {
     let model = Line {
         fair: true,
         ..Line::to(2)
@@ -89,7 +89,7 @@ fn fairness_is_refused() {
 }
 
 #[test]
-fn a_preserved_name_the_model_lacks_is_refused() {
+pub fn a_preserved_name_the_model_lacks_is_refused() {
     let model = Line {
         preserved: vec!["below 3", "below 4"],
         ..Line::to(2)

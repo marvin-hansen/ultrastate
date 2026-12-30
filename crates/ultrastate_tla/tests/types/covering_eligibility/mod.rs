@@ -6,6 +6,6 @@
 #[cfg(test)]
 mod covering_eligibility_edges_tests;
 #[cfg(test)]
-mod covering_eligibility_refused_tests;
+pub mod covering_eligibility_refused_tests;
 #[cfg(test)]
 mod covering_eligibility_tests;

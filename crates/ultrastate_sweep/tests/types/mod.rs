@@ -18,7 +18,7 @@ mod chooser;
 #[cfg(test)]
 mod covering_report;
 #[cfg(test)]
-mod covering_search;
+pub mod covering_search;
 #[cfg(test)]
 mod digester;
 #[cfg(test)]

@@ -220,7 +220,7 @@ fn violation_trail_replays_cleanly_under_symmetry() {
 }
 
 #[test]
-fn symmetry_refuses_fairness_and_non_always_properties() {
+pub fn symmetry_refuses_fairness_and_non_always_properties() {
     let fair_model = PairModel {
         fair: true,
         ..PairModel::safe()

@@ -64,10 +64,8 @@ impl Command {
                 example,
                 configuration,
                 core,
-            } => {
-                let example = canonical_file(example);
-                text = names_of_model(&canonical(root)?, &example, configuration, core.as_ref())?;
-            }
+                covering,
+            } => text = run_names_model(root, example, configuration, core.as_ref(), *covering)?,
             Self::NamesScheduled { root } => {
                 text = ScheduledReceipt::new(canonical(root)?).names()?
             }
@@ -116,6 +114,18 @@ impl Command {
         }
         Ok(0)
     }
+}
+
+/// Runs `names model` with `root` and `example` canonicalized.
+fn run_names_model(
+    root: &Path,
+    example: &Path,
+    configuration: &str,
+    core: Option<&(String, PathBuf)>,
+    covering: bool,
+) -> Result<String, ReceiptError> {
+    let example = canonical_file(example);
+    names_of_model(&canonical(root)?, &example, configuration, core, covering)
 }
 
 /// Prints the report of `checkout` and its failures; 1 when there are any.

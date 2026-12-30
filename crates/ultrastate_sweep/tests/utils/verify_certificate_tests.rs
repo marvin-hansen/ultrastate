@@ -145,7 +145,7 @@ fn valid_reports_pass_verification_single_parallel_and_symmetry() {
 }
 
 #[test]
-fn missing_initial_state_is_refused() {
+pub fn missing_initial_state_is_refused() {
     let model = Post::new(1, Flaw::None);
     let report = CoveringSearch::new(Post::new(1, Flaw::None)).run().unwrap();
     let kept: Vec<Sent> = report
@@ -163,7 +163,7 @@ fn missing_initial_state_is_refused() {
 }
 
 #[test]
-fn missing_successor_is_refused() {
+pub fn missing_successor_is_refused() {
     let model = Post::new(3, Flaw::None);
     let report = CoveringSearch::new(Post::new(3, Flaw::None)).run().unwrap();
     let init = model.init_states()[0];
@@ -183,7 +183,7 @@ fn missing_successor_is_refused() {
 }
 
 #[test]
-fn violated_preserved_property_is_refused() {
+pub fn violated_preserved_property_is_refused() {
     let model = SymModel::plain();
     let kept = vec![
         SymState {
@@ -216,7 +216,7 @@ fn violated_preserved_property_is_refused() {
 }
 
 #[test]
-fn non_still_kept_state_is_refused() {
+pub fn non_still_kept_state_is_refused() {
     let model = SymModel {
         still: false,
         ..SymModel::plain()
@@ -238,7 +238,7 @@ fn non_still_kept_state_is_refused() {
 }
 
 #[test]
-fn non_canonical_kept_state_is_refused_under_symmetry() {
+pub fn non_canonical_kept_state_is_refused_under_symmetry() {
     let model = SymModel::plain();
     let kept = vec![SymState {
         pair: [1, 0],
@@ -283,7 +283,7 @@ fn non_canonical_kept_state_is_refused_under_symmetry() {
 }
 
 #[test]
-fn out_of_bounds_kept_state_is_refused_and_oob_transitions_ignored() {
+pub fn out_of_bounds_kept_state_is_refused_and_oob_transitions_ignored() {
     let model = SymModel {
         boundary_sum: 2,
         extra_out_of_bounds: true,
@@ -325,7 +325,7 @@ fn out_of_bounds_kept_state_is_refused_and_oob_transitions_ignored() {
 }
 
 #[test]
-fn fair_or_non_always_model_is_refused() {
+pub fn fair_or_non_always_model_is_refused() {
     let kept = vec![SymState {
         pair: [0, 1],
         net: 1,
@@ -364,7 +364,7 @@ fn fair_or_non_always_model_is_refused() {
 }
 
 #[test]
-fn symmetry_missing_initial_and_successor_are_refused() {
+pub fn symmetry_missing_initial_and_successor_are_refused() {
     let model = SymModel::plain();
     let Err(SweepError::InvalidCertificate {
         reason: init_reason,
@@ -442,7 +442,7 @@ impl Covering for TwoPropModel {
 }
 
 #[test]
-fn report_verify_checks_covered_even_with_violations() {
+pub fn report_verify_checks_covered_even_with_violations() {
     let report = CoveringSearch::new(TwoPropModel {
         preserved_holds: true,
     })
@@ -464,7 +464,7 @@ fn report_verify_checks_covered_even_with_violations() {
 }
 
 #[test]
-fn unknown_covered_property_is_refused() {
+pub fn unknown_covered_property_is_refused() {
     let model = SymModel::plain();
     let kept = vec![SymState {
         pair: [0, 1],

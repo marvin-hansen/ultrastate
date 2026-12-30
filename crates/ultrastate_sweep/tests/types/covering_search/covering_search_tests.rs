@@ -173,7 +173,7 @@ impl Covering for TwoBranches {
 }
 
 #[test]
-fn each_broken_condition_is_seen_by_the_comparison() {
+pub fn each_broken_condition_is_seen_by_the_comparison() {
     let seen = |flaw, text: &str| over_all_seeds(flaw).iter().any(|d| d.contains(text));
     assert!(seen(Flaw::StepReadsTheMessages, "not covered"));
     // Rank-ordered skipping prevents a lower-rank state from swallowing a higher-rank one, and

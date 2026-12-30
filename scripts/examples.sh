@@ -26,6 +26,17 @@
 #       vsr-views    two view changes after a recovery
 #       The three from multi-paxos-ballots on write out/<name>.exploration.md if they pass.
 #
+#   scripts/examples.sh cover TARGET
+#       election              covering search with --verify-certificate
+#       election-bug          buggy election, which must violate OneLeader
+#       synod                 covering search with --verify-certificate
+#       synod-larger          covering search of MCSynodClusterLarger.cfg with --verify-certificate
+#       multi-paxos           covering search with --verify-certificate
+#       multi-paxos-ballots   covering search of MCParliamentClusterBallots.cfg with --verify-certificate
+#       vsr                   covering search with --verify-certificate
+#       vsr-views             covering search of MCVsrClusterViews.cfg with --verify-certificate
+#       vsr-paper             buggy VSR recovery, which must violate CommittedSurvives
+#
 # THREADS=<n> in the environment sets the threads; every core without it.
 
 set -o errexit
@@ -174,11 +185,49 @@ check() {
     esac
 }
 
+cover() {
+    case $1 in
+        election)
+            explore "${ELECTION}" election MCElectionCluster.cfg --cover --verify-certificate
+            ;;
+        election-bug)
+            explore "${ELECTION}" election_bug MCElectionClusterBuggy.cfg \
+                --cover --verify-certificate --violates=OneLeader
+            ;;
+        synod)
+            explore "${SYNOD}" paxos_single MCSynodCluster.cfg --cover --verify-certificate
+            ;;
+        synod-larger)
+            explore "${SYNOD}" paxos_single_larger MCSynodClusterLarger.cfg \
+                --cover --verify-certificate
+            ;;
+        multi-paxos)
+            explore "${MULTI_PAXOS}" paxos_multi MCParliamentCluster.cfg \
+                --cover --verify-certificate
+            ;;
+        multi-paxos-ballots)
+            explore "${MULTI_PAXOS}" paxos_multi_ballots MCParliamentClusterBallots.cfg \
+                --cover --verify-certificate
+            ;;
+        vsr)
+            explore "${VSR}" vsr MCVsrCluster.cfg --cover --verify-certificate
+            ;;
+        vsr-views)
+            explore "${VSR}" vsr_views MCVsrClusterViews.cfg --cover --verify-certificate
+            ;;
+        vsr-paper)
+            explore "${VSR}" vsr_paper MCVsrClusterPaper.cfg \
+                --cover --verify-certificate --violates=CommittedSurvives
+            ;;
+        *) usage ;;
+    esac
+}
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 TARGET=${CARGO_TARGET_DIR:-target}
 THREADS_FLAG=${THREADS:+--threads=${THREADS}}
 case ${1:-} in
-    ci | check) [[ $# -eq 2 ]] || usage; "$@" ;;
+    ci | check | cover) [[ $# -eq 2 ]] || usage; "$@" ;;
     receipt) [[ $# -ge 2 ]] || usage; "$@" ;;
     *) usage ;;
 esac

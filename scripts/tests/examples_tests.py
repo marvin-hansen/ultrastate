@@ -90,10 +90,30 @@ class Examples(unittest.TestCase):
                               calls[:compared[0]])
                 self.assertEqual(calls[compared[0] + 1], "with the generator target/release/gen")
 
+    def test_cover_targets_invoke_example_explore_with_cover_and_verify(self):
+        for name in (
+            "election",
+            "election-bug",
+            "synod",
+            "synod-larger",
+            "multi-paxos",
+            "multi-paxos-ballots",
+            "vsr",
+            "vsr-views",
+            "vsr-paper",
+        ):
+            with self.subTest(name):
+                code, calls = self.run_script("cover", name)
+                self.assertEqual(code, 0)
+                self.assertTrue(calls[-1].startswith("example-explore.py "), calls)
+                self.assertIn(" --cover ", calls[-1])
+                self.assertIn(" --verify-certificate", calls[-1])
+                self.assertEqual("--violates=" in calls[-1], name in ("election-bug", "vsr-paper"))
+
     def test_refuses_what_it_does_not_know(self):
-        for args in ([], ["ci"], ["ci", "x"], ["check", "x"], ["receipt"], ["receipt", "x"],
-                     ["receipt", "--verify"], ["ci", "vsr", "x"], ["check", "synod", "x"],
-                     ["modes", "vsr"]):
+        for args in ([], ["ci"], ["ci", "x"], ["check", "x"], ["cover"], ["cover", "x"],
+                     ["receipt"], ["receipt", "x"], ["receipt", "--verify"], ["ci", "vsr", "x"],
+                     ["check", "synod", "x"], ["cover", "synod", "x"], ["modes", "vsr"]):
             with self.subTest(args):
                 self.assertEqual(self.run_script(*args), (2, []))
 

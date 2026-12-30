@@ -313,7 +313,8 @@ fn the_commands_that_seal_and_name() {
             root: root.clone(),
             example: cwd.join("e"),
             configuration: "M.cfg".to_owned(),
-            core: None
+            core: None,
+            covering: false,
         }
     );
     assert_eq!(
@@ -322,7 +323,8 @@ fn the_commands_that_seal_and_name() {
             root: root.clone(),
             example: cwd.join("e"),
             configuration: "M.cfg".to_owned(),
-            core: Some(("m".to_owned(), cwd.join("e/.receipt/m")))
+            core: Some(("m".to_owned(), cwd.join("e/.receipt/m"))),
+            covering: false,
         }
     );
     for text in [
@@ -348,5 +350,21 @@ fn the_commands_that_seal_and_name() {
     assert_eq!(
         refused("--root /r stale --rows x"),
         format!("unknown argument `--rows`\n{USAGE}")
+    );
+}
+
+#[test]
+fn names_model_with_covering_flag() {
+    let cwd = Path::new("/w");
+    let root = PathBuf::from("/r");
+    assert_eq!(
+        parse("--root /r names model e M.cfg --covering", cwd),
+        Command::NamesModel {
+            root,
+            example: cwd.join("e"),
+            configuration: "M.cfg".to_owned(),
+            core: None,
+            covering: true,
+        }
     );
 }

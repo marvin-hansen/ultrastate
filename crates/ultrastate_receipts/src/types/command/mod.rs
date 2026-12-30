@@ -30,8 +30,9 @@ usage: ultrastate_receipts <command> [--root DIR] ...
                               a SOURCE is --file KIND:NAME=PATH, --core NAME=PATH,
                               --value KIND:NAME=VALUE, --text KIND:NAME=TEXT or --pin NAME
   seal FILE                   seal the text on standard input into FILE (- for standard output)
-  names model EXAMPLE CONFIG [--core NAME=PATH]
-                              the named lines of a receipt of the model CONFIG of EXAMPLE
+  names model EXAMPLE CONFIG [--core NAME=PATH] [--covering]
+                              the named lines of a receipt, exploration, or covering record of the
+                              model CONFIG of EXAMPLE
   names scheduled             the named lines of the receipt of the scheduled models, by row
   names rocq EXAMPLE          the named lines of what the cases of EXAMPLE's Rocq translation are
                               computed from: the file sources.txt of their folder
@@ -119,7 +120,7 @@ pub enum Command {
         /// The record's file, or `None` to print it.
         file: Option<PathBuf>,
     },
-    /// Print the named lines of a receipt or exploration of a model.
+    /// Print the named lines of a receipt, exploration, or covering record of a model.
     NamesModel {
         /// The checkout's root.
         root: PathBuf,
@@ -129,6 +130,8 @@ pub enum Command {
         configuration: String,
         /// The core's name and folder, where the record names one.
         core: Option<(String, PathBuf)>,
+        /// Whether to use `conformance/refused/covering.txt` instead of `checks.txt`.
+        covering: bool,
     },
     /// Print the named lines of the receipt of the scheduled models.
     NamesScheduled {
@@ -268,6 +271,7 @@ fn names_model(
     cwd: &Path,
 ) -> Result<Command, UsageError> {
     let mut rest = rest.to_vec();
+    let covering = take_flag(&mut rest, "--covering");
     let core = match take_option(&mut rest, "--core")? {
         Some(value) => {
             let (name, folder) = value.split_once('=').ok_or_else(|| missing_equals(value))?;
@@ -283,6 +287,7 @@ fn names_model(
         example,
         configuration,
         core,
+        covering,
     })
 }
 

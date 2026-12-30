@@ -3,8 +3,9 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-//! The errors a crate's tests plant, held to the crate's lines of `conformance/refused/checks.txt`.
-//! The tests of `ultrastate_tla` and `ultrastate_sweep` include this file too.
+//! The errors a crate's tests plant, held to the crate's lines of a list under
+//! `conformance/refused/`. The tests of `ultrastate_tla`, `ultrastate_sweep`, and
+//! `ultrastate_codegen` include this file too.
 
 use std::collections::BTreeSet;
 use std::panic::catch_unwind;
@@ -17,9 +18,12 @@ const THREADS: usize = 4;
 /// The check that refuses an error, the error, and the test that plants it and asserts the refusal.
 pub type Planted = (&'static str, &'static str, fn());
 
-/// The lines of the crate under test in the list, each its check and its error.
-fn listed() -> Vec<(String, String)> {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/refused/checks.txt");
+/// The lines of the crate under test in `file_name` under `conformance/refused/`, each its check
+/// and its error.
+fn listed(file_name: &str) -> Vec<(String, String)> {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../conformance/refused")
+        .join(file_name);
     let text = std::fs::read_to_string(file).unwrap();
     text.lines()
         .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
@@ -33,21 +37,28 @@ fn listed() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Panics unless `planted` and the crate's lines name the same errors, each once, and every test
-/// of `planted` passes. The message names each difference and each error whose test fails.
+/// Panics unless `planted` and the crate's lines of `conformance/refused/checks.txt` name the same
+/// errors, each once, and every test of `planted` passes.
 pub fn assert_listed_and_refused(planted: &[Planted]) {
-    let lines = listed();
+    assert_listed_in_and_refused("checks.txt", planted);
+}
+
+/// Panics unless `planted` and the crate's lines of `conformance/refused/<file_name>` name the
+/// same errors, each once, and every test of `planted` passes. The message names each difference
+/// and each error whose test fails.
+pub fn assert_listed_in_and_refused(file_name: &str, planted: &[Planted]) {
+    let lines = listed(file_name);
     let listed: BTreeSet<(&str, &str)> = lines.iter().map(|(c, e)| (&**c, &**e)).collect();
     let named: BTreeSet<(&str, &str)> = planted.iter().map(|(c, e, _)| (*c, *e)).collect();
     let mut wrong = Vec::new();
     for (check, error) in named.difference(&listed) {
         wrong.push(format!(
-            "planted, and no line of checks.txt: {check}: {error}"
+            "planted, and no line of {file_name}: {check}: {error}"
         ));
     }
     for (check, error) in listed.difference(&named) {
         wrong.push(format!(
-            "a line of checks.txt, and not planted: {check}: {error}"
+            "a line of {file_name}, and not planted: {check}: {error}"
         ));
     }
     if listed.len() != lines.len() || named.len() != planted.len() {

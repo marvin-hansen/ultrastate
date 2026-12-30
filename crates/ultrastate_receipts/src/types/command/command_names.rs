@@ -7,20 +7,26 @@
 
 use std::path::Path;
 
-use crate::utils::model_sources::model_sources;
+use crate::utils::model_sources::{covering_sources, model_sources};
 use crate::{NamedLine, ReceiptError, SpecPaths};
 
-/// The named lines of a receipt or exploration of the model `configuration` of `example`, one a
-/// line, with the core where given; an error naming each thing the checkout lacks.
+/// The named lines of a receipt, exploration, or covering record of the model `configuration` of
+/// `example`, one a line, with the core where given; an error naming each thing the checkout
+/// lacks.
 pub fn names_of_model(
     root: &Path,
     example: &Path,
     configuration: &str,
     core: Option<&(String, std::path::PathBuf)>,
+    covering: bool,
 ) -> Result<String, ReceiptError> {
     let paths = SpecPaths::read(example)?;
     let core = core.map(|(name, folder)| (name.as_str(), folder.as_path()));
-    let found = model_sources(&paths, configuration, core, root)?;
+    let found = if covering {
+        covering_sources(&paths, configuration, core, root)?
+    } else {
+        model_sources(&paths, configuration, core, root)?
+    };
     let missing: Vec<&str> = found
         .iter()
         .filter(|(_, value)| value.is_none())

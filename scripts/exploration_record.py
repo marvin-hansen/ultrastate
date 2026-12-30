@@ -2,8 +2,9 @@
 #
 # Licensed under the Apache License, Version 2.0 (the "License").
 # SPDX-License-Identifier: Apache-2.0
-"""The file `out/<name>.exploration.md` that scripts/example-explore.py writes: what it depends on,
-read from the checkout, and its text, from the reports of the check binary.
+"""The file `out/<name>.exploration.md` or `out/<name>.covering.md` that scripts/example-explore.py
+writes: what it depends on, read from the checkout, and its text, from the reports of the check
+binary.
 
 A report is the lines `<name>: <value>` a run of the check binary prints. The binary
 `ultrastate_receipts` (scripts/receipt_binary.py) gives what the file depends on.
@@ -14,6 +15,7 @@ import receipt_binary
 from example_crates import ROOT
 
 CHECKS = "conformance/refused/checks.txt"
+COVERING = "conformance/refused/covering.txt"
 CORE = "Core"
 ERRORS = "Refused errors"
 NAMED = re.compile(r"^- ([^`]+) `([^`]+)`: `([^`]+)`$", re.MULTILINE)
@@ -29,13 +31,15 @@ def report(output):
     return dict(line.split(": ", 1) for line in output.splitlines() if ": " in line)
 
 
-def depends(example, config, core):
-    """What an exploration of the model `config` depends on, as the checkout holds it: each kind,
-    name and value. `example` is the example's folder, and `core` is the folder of the core, or
-    None to leave it out. ValueError when a file is missing."""
+def depends(example, config, core, covering=False):
+    """What an exploration or covering run of the model `config` depends on, as the checkout holds
+    it: each kind, name and value. `example` is the example's folder, and `core` is the folder of
+    the core, or None to leave it out. ValueError when a file is missing."""
     arguments = ["names", "model", example, config]
     if core:
         arguments += ["--core", f"{core.name}={core}"]
+    if covering:
+        arguments.append("--covering")
     return NAMED.findall(receipt_binary.output(arguments, ROOT))
 
 
@@ -111,6 +115,80 @@ def agreement(obligations, steps):
         "- **Step agreement on reachable pairs.** They agree on every distinct pair the "
         f"exploration applies in {states}: {number(steps['pairs applied'])} applied, "
         f"{number(steps['pairs checked'])} compared."]
+
+
+def _items(text):
+    return [item for item in text.split(", ") if item and item != "none"]
+
+
+def _covering_claims(cover, must):
+    violated = _items(cover.get("violated", "none"))
+    covered = _items(cover.get("covered", "none"))
+    not_covered = _items(cover.get("not covered", "none"))
+    lines = [
+        "- **Covering exploration.** `ultrastate_sweep` ran covering search on the generated "
+        f"cluster: {number(cover['kept'])} kept, {number(cover['visited'])} visited, "
+        f"{number(cover['expanded'])} expanded, {number(cover['controls'])} controls, "
+        f"{number(cover['steps'])} steps, depth {number(cover['depth'])}."]
+    if must:
+        lines.append(f"- **Violated.** The model must violate `{must}`, and does under covering.")
+    others = [claim for claim in violated if claim != must]
+    if others:
+        label = "Violated too" if must else "Violated"
+        lines.append(f"- **{label}.** {spans(others)}.")
+    if covered:
+        lines.append(f"- **Preserved (covered).** {spans(covered)} "
+                     f"{'hold' if len(covered) > 1 else 'holds'} under covering.")
+    else:
+        lines.append("- **Preserved (covered).** none.")
+    lines.append(f"- **Not covered.** {spans(not_covered) if not_covered else 'none'}.")
+    return lines
+
+
+def covering_text_of(name, config, named, bounds, reports, must=None):
+    """The text of `out/<name>.covering.md`, without the line of its own hash."""
+    cover = reports["cover"]
+    cert = cover.get("certificate", "not run")
+    cert_line = (f"- Certificate: verified ({float(cover['verify seconds']):.3f} s)"
+                 if cert == "verified" and "verify seconds" in cover
+                 else f"- Certificate: {cert}")
+    compare_lines = (
+        [f"- Compare: {number(cover['compare states'])} full, "
+         f"{number(cover['compare uncovered'])} uncovered, "
+         f"{number(cover['compare unreachable'])} unreachable"]
+        if "compare states" in cover else [])
+    lines = [
+        f"# Covering exploration of `{name}`", "",
+        "Written by `scripts/example-explore.py --cover --record` from the report of "
+        f"`{name}_check`, after the run passed; a run that fails writes no file.", "",
+        "## Model", "",
+        f"- Configuration: `{config}`, root module `{config.removesuffix('.cfg')}`",
+        f"- Bounds: {bounds}", "",
+        "## Claims", "",
+        "Each preserved claim holds within the bounds above under covering.", "",
+        *_covering_claims(cover, must), "",
+        "## Not claimed", "",
+        "- Anything outside the bounds.",
+        "- A model check of the specification: `tla-rs` did not search the model.",
+        "- Equal successors: the successor sets were not compared.",
+        "- Liveness or fairness properties: covering checks `always` properties only.",
+        "- `edges` against `tla-rs`.",
+        "- Shortest counterexamples: covering does not guarantee minimal trace length.",
+        "- Full reachable state count: `kept` and `visited` are covering counts, not full "
+        "reachability.", "",
+        "## Sources", "",
+        "The claims depend on the specification, the core, and the errors covering checks refuse, "
+        "each by its SHA-256, and on `tla-rs`, by its commit:", "",
+        *(line(*thing) for thing in named), "",
+        "A file of the specification counts whole, comments included; the core counts by the code "
+        "below the headers of its files.", "",
+        "## Run", "",
+        f"- Threads: {cover['threads']}",
+        f"- Symmetry: {cover['symmetry']}",
+        cert_line,
+        *compare_lines,
+        f"- cover: {float(cover['seconds']):.1f} s"]
+    return "\n".join(lines) + "\n\n"
 
 
 def text_of(name, config, named, bounds, claims, reports, must=None):

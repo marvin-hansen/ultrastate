@@ -32,4 +32,4 @@ pub mod sweep_exhaustive_tests;
 #[cfg(test)]
 pub mod sweep_tests;
 #[cfg(test)]
-mod verify_certificate_tests;
+pub mod verify_certificate_tests;

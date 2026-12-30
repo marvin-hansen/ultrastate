@@ -1,0 +1,49 @@
+# The errors that the covering search, eligibility analysis, certificate verifier, and generated
+# covering checks must refuse.
+#
+# Tab-separated; blank lines and lines that start with `#` are skipped.
+#
+# crate  the crate whose tests plant the error
+# check  the check that refuses it
+# error  the error
+#
+# Kept separate from conformance/refused/checks.txt so adding covering checks does not invalidate
+# committed full-exploration receipts. The tests of each crate hold its lines to the errors they
+# plant.
+
+ultrastate_sweep	the covering search	a broken covering condition (step reads messages, order ignores messages, control leaves out history, or preserved is wrong)
+ultrastate_sweep	the covering search	a property that is not always
+ultrastate_sweep	the covering search	a model with fairness
+ultrastate_sweep	the covering search	a preserved property name the model lacks
+ultrastate_sweep	the covering search	a state bound with states left
+ultrastate_sweep	the covering search	a time bound that expires
+ultrastate_sweep	the covering search	a parallel state bound with states left
+ultrastate_sweep	the covering search	a parallel time bound that expires
+ultrastate_sweep	the covering search	a panic on a worker thread
+ultrastate_sweep	the covering search	a panic in covers or actions on a worker thread
+ultrastate_sweep	the covering search	a non-still state in single- or multi-threaded search
+ultrastate_sweep	the covering search	symmetry with fairness or a non-always property
+ultrastate_sweep	the covering certificate verifier	a certificate missing an initial state
+ultrastate_sweep	the covering certificate verifier	a certificate missing a successor
+ultrastate_sweep	the covering certificate verifier	a kept state violating a preserved property
+ultrastate_sweep	the covering certificate verifier	a kept state that is not still
+ultrastate_sweep	the covering certificate verifier	a kept state that is not canonical or not mutually covering with its representative
+ultrastate_sweep	the covering certificate verifier	a kept state outside the boundary
+ultrastate_sweep	the covering certificate verifier	a model with fairness or a non-always covered property
+ultrastate_sweep	the covering certificate verifier	a symmetric certificate missing an initial state or successor
+ultrastate_sweep	the covering certificate verifier	an unknown covered property name
+ultrastate_sweep	the covering certificate verifier	a preserved property violated even when another claim fails
+ultrastate_tla	covering eligibility	a non-monotonic net update
+ultrastate_tla	covering eligibility	an initial net other than {}
+ultrastate_tla	covering eligibility	Step reading net directly or indirectly
+ultrastate_tla	covering eligibility	a history variable reading net directly or indirectly
+ultrastate_tla	covering eligibility	a history variable reading the event parameter, r.out, or bare r
+ultrastate_tla	covering eligibility	a history variable with a deceptive guard or nested LET reading event or r.out
+ultrastate_tla	covering eligibility	a missing or parameterized claim
+ultrastate_codegen	generated covering check	a wrong MessageSet::is_superset caught by --compare
+ultrastate_codegen	generated covering check	a missing history field in Control caught by --compare
+ultrastate_codegen	generated covering check	a broken is_still on a stuttering history flip caught by --compare
+ultrastate_codegen	generated covering check	an unsafe history failing is_still at runtime
+ultrastate_codegen	generated covering check	an ineligible cluster refusing cover mode
+ultrastate_codegen	generated covering check	a configuration overriding Step refusing cover mode
+ultrastate_codegen	generated covering check	a single state machine refusing cover mode

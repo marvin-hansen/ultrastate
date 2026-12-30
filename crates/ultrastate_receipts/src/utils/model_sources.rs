@@ -11,7 +11,7 @@ use crate::utils::hash::{core_sha256, sha256_of};
 use crate::utils::modules::modules;
 use crate::utils::paths::join;
 use crate::utils::pins::tla_rs_pin;
-use crate::{Key, Kind, ReceiptError, SpecPaths, CHECKS};
+use crate::{Key, Kind, ReceiptError, SpecPaths, CHECKS, COVERING};
 
 /// The value in the checkout of each thing the receipt of the model with this `configuration`
 /// must name, in order: the configuration, each module the model reaches, the `core` by its name
@@ -23,6 +23,28 @@ pub fn model_sources(
     configuration: &str,
     core: Option<(&str, &Path)>,
     root: &Path,
+) -> Result<Vec<(Key, Option<String>)>, ReceiptError> {
+    model_sources_for(paths, configuration, core, root, CHECKS)
+}
+
+/// The value in the checkout of each thing a covering exploration record of the model with this
+/// `configuration` must name, using [`COVERING`] as its list of refused errors.
+pub fn covering_sources(
+    paths: &SpecPaths,
+    configuration: &str,
+    core: Option<(&str, &Path)>,
+    root: &Path,
+) -> Result<Vec<(Key, Option<String>)>, ReceiptError> {
+    model_sources_for(paths, configuration, core, root, COVERING)
+}
+
+/// Shared implementation of [`model_sources`] and [`covering_sources`].
+fn model_sources_for(
+    paths: &SpecPaths,
+    configuration: &str,
+    core: Option<(&str, &Path)>,
+    root: &Path,
+    refused: &str,
 ) -> Result<Vec<(Key, Option<String>)>, ReceiptError> {
     let config = join(paths.config(), configuration);
     let model = with_tla_suffix(&config);
@@ -46,8 +68,8 @@ pub fn model_sources(
         Some(tla_rs_pin(root)?),
     ));
     found.push((
-        (Kind::RefusedErrors, CHECKS.to_owned()),
-        sha256_of(&root.join(CHECKS))?,
+        (Kind::RefusedErrors, refused.to_owned()),
+        sha256_of(&root.join(refused))?,
     ));
     Ok(found)
 }

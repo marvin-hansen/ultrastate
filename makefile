@@ -51,6 +51,10 @@ help:
 	@echo '                     	fails otherwise.'
 	@echo '    make check-vsr-views	Explores Viewstamped Replication over two view changes after a recovery;'
 	@echo '                     	writes out/vsr_views.exploration.md if it passes.'
+	@echo '    make cover-election, cover-election-bug, cover-synod, cover-synod-larger,'
+	@echo '         cover-multi-paxos, cover-multi-paxos-ballots, cover-vsr, cover-vsr-views,'
+	@echo '         cover-vsr-paper	Runs covering search with --verify-certificate on that model;'
+	@echo '                     	THREADS=<n> sets the threads, every core without it.'
 	@echo '    make ci-multi-paxos, ci-vsr	The example as each push runs it (ci.yml): its crates'
 	@echo '                     	checked, alpha, and step agreement and equal successor sets on the'
 	@echo '                     	first 300,000 states.'
@@ -125,6 +129,42 @@ check-vsr-paper:
 .PHONY: check-vsr-views
 check-vsr-views:
 	@scripts/examples.sh check vsr-views
+
+.PHONY: cover-election
+cover-election:
+	@scripts/examples.sh cover election
+
+.PHONY: cover-election-bug
+cover-election-bug:
+	@scripts/examples.sh cover election-bug
+
+.PHONY: cover-synod
+cover-synod:
+	@scripts/examples.sh cover synod
+
+.PHONY: cover-synod-larger
+cover-synod-larger:
+	@scripts/examples.sh cover synod-larger
+
+.PHONY: cover-multi-paxos
+cover-multi-paxos:
+	@scripts/examples.sh cover multi-paxos
+
+.PHONY: cover-multi-paxos-ballots
+cover-multi-paxos-ballots:
+	@scripts/examples.sh cover multi-paxos-ballots
+
+.PHONY: cover-vsr
+cover-vsr:
+	@scripts/examples.sh cover vsr
+
+.PHONY: cover-vsr-views
+cover-vsr-views:
+	@scripts/examples.sh cover vsr-views
+
+.PHONY: cover-vsr-paper
+cover-vsr-paper:
+	@scripts/examples.sh cover vsr-paper
 
 .PHONY: receipt-election
 receipt-election:

@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(test)]
+mod crate_receipt_covering_tests;
+#[cfg(test)]
 mod crate_receipt_proof_tests;
 #[cfg(test)]
 mod crate_receipt_tests;

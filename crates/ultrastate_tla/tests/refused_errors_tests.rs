@@ -8,6 +8,7 @@
 //! here too.
 
 use crate::types::admission::admission_records_tests as admission;
+use crate::types::covering_eligibility::covering_eligibility_refused_tests as covering;
 use crate::types::model_check::{
     model_check_observed_tests as search, model_check_tests as model_check,
 };
@@ -35,7 +36,9 @@ use crate::utils::{
     bounded_seq_tests as bounded_seq, except_guard_tests as except_guard,
     step_capacity_tests as step_capacity,
 };
-use crate::utils_tests::refused_errors::{Planted, assert_listed_and_refused};
+use crate::utils_tests::refused_errors::{
+    Planted, assert_listed_and_refused, assert_listed_in_and_refused,
+};
 
 /// Each error a check must refuse, with the test that plants it.
 const PLANTED: &[Planted] = &[
@@ -369,4 +372,48 @@ const PLANTED: &[Planted] = &[
 #[test]
 fn every_listed_error_is_planted_and_refused() {
     assert_listed_and_refused(PLANTED);
+}
+
+/// Each covering eligibility error that must be refused, with the test that plants it.
+const COVERING_PLANTED: &[Planted] = &[
+    (
+        "covering eligibility",
+        "a non-monotonic net update",
+        covering::non_monotonic_net_update_is_refused_by_cluster_shape,
+    ),
+    (
+        "covering eligibility",
+        "an initial net other than {}",
+        covering::non_empty_initial_net_is_refused,
+    ),
+    (
+        "covering eligibility",
+        "Step reading net directly or indirectly",
+        covering::step_reading_net_directly_and_indirectly_is_refused,
+    ),
+    (
+        "covering eligibility",
+        "a history variable reading net directly or indirectly",
+        covering::history_reading_net_directly_and_indirectly_is_refused,
+    ),
+    (
+        "covering eligibility",
+        "a history variable reading the event parameter, r.out, or bare r",
+        covering::history_reading_event_or_result_out_is_refused,
+    ),
+    (
+        "covering eligibility",
+        "a history variable with a deceptive guard or nested LET reading event or r.out",
+        covering::history_with_deceptive_guard_or_nested_let_is_refused,
+    ),
+    (
+        "covering eligibility",
+        "a missing or parameterized claim",
+        covering::missing_or_parameterized_claim_is_refused,
+    ),
+];
+
+#[test]
+fn every_listed_covering_error_is_planted_and_refused() {
+    assert_listed_in_and_refused("covering.txt", COVERING_PLANTED);
 }

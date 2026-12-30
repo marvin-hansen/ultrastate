@@ -21,6 +21,7 @@ fn files_that_it_does_not_name() {
     for name in [
         "examples/toy/out/more.receipt.md",
         "examples/toy/out/more.exploration.md",
+        "examples/toy/out/more.covering.md",
         "examples/plain/more/proof.receipt.md",
     ] {
         let checkout = ToyCheckout::new();

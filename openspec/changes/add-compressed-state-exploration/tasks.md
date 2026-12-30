@@ -37,14 +37,14 @@
 
 ## 4. Refusal list, covering records, and scripts (`ultrastate_receipts`, `scripts`)
 
-- [ ] 4.1 Add `conformance/refused/covering.txt` (D9) mapping every planted error from tasks 1.5, 2.2, and 3.4; keep
+- [x] 4.1 Add `conformance/refused/covering.txt` (D9) mapping every planted error from tasks 1.5, 2.2, and 3.4; keep
   `conformance/refused/checks.txt` unchanged and add a test pinning the list against the planted tests.
-- [ ] 4.2 Add `"covered"` exploration record support in `ultrastate_receipts` (D9) reporting `kept`, `visited`,
+- [x] 4.2 Add `"covered"` exploration record support in `ultrastate_receipts` (D9) reporting `kept`, `visited`,
   `expanded`, `controls`, `depth`, `preserved`, `not_covered`, `threads`, `symmetry`, `certificate`, and SHA-256 of
   `conformance/refused/covering.txt` (never labeling counts as full reachable `"states"`).
-- [ ] 4.3 Wire covering targets into `scripts/examples.sh`, `scripts/example-explore.py`, and `makefile`; retire
+- [x] 4.3 Wire covering targets into `scripts/examples.sh`, `scripts/example-explore.py`, and `makefile`; retire
   `scripts/example-cover.py` and update `scripts/tests/`.
-- [ ] 4.4 Confirm `make check-receipts` keeps all existing full-exploration receipts valid.
+- [x] 4.4 Confirm `make check-receipts` keeps all existing full-exploration receipts valid.
 
 ## 5. Before/after equivalence & performance table, mutation testing, and finish
 

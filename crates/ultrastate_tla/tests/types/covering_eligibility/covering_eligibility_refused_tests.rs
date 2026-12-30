@@ -37,7 +37,7 @@ fn assert_covering_refusal(error: &SubsetError, needle: &str, line: usize) {
 }
 
 #[test]
-fn non_monotonic_net_update_is_refused_by_cluster_shape() {
+pub fn non_monotonic_net_update_is_refused_by_cluster_shape() {
     let module = derived(
         "non_monotonic_net",
         "      /\\ net' = net \\cup Range(r.out)",
@@ -52,7 +52,7 @@ fn non_monotonic_net_update_is_refused_by_cluster_shape() {
 }
 
 #[test]
-fn non_empty_initial_net_is_refused() {
+pub fn non_empty_initial_net_is_refused() {
     let error = refused(
         "non_empty_init_net",
         "        /\\ net = {}",
@@ -63,7 +63,7 @@ fn non_empty_initial_net_is_refused() {
 }
 
 #[test]
-fn step_reading_net_directly_and_indirectly_is_refused() {
+pub fn step_reading_net_directly_and_indirectly_is_refused() {
     let direct = refused(
         "step_direct_net",
         "  CASE e.tag = \"Bump\" -> Quiet(Helper([s EXCEPT !.v = 1]))",
@@ -82,7 +82,7 @@ fn step_reading_net_directly_and_indirectly_is_refused() {
 }
 
 #[test]
-fn history_reading_net_directly_and_indirectly_is_refused() {
+pub fn history_reading_net_directly_and_indirectly_is_refused() {
     let orig = "      /\\ hist' = IF r.node.v = nodes[p].v THEN hist ELSE [hist EXCEPT ![p] = @ \\cup {r.node.v}]";
     let direct = refused(
         "hist_direct_net",
@@ -120,7 +120,7 @@ fn check_refused_hist_cases(cases: &[(&str, &str, &str)]) {
 }
 
 #[test]
-fn history_reading_event_or_result_out_is_refused() {
+pub fn history_reading_event_or_result_out_is_refused() {
     check_refused_hist_cases(&[
         (
             "hist_direct_e",
@@ -161,7 +161,7 @@ fn history_reading_event_or_result_out_is_refused() {
 }
 
 #[test]
-fn history_with_deceptive_guard_or_nested_let_is_refused() {
+pub fn history_with_deceptive_guard_or_nested_let_is_refused() {
     check_refused_hist_cases(&[
         (
             "hist_deceptive_conjunct_e",
@@ -202,7 +202,7 @@ fn history_with_deceptive_guard_or_nested_let_is_refused() {
 }
 
 #[test]
-fn missing_or_parameterized_claim_is_refused() {
+pub fn missing_or_parameterized_claim_is_refused() {
     let module = TlaModule::read(&fixture("covering/CoverCluster.tla")).unwrap();
     let shape = ClusterShape::read(&module).unwrap();
 

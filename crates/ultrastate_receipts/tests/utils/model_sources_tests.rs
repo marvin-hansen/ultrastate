@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use ultrastate_receipts::{model_sources, Kind, SpecPaths, CHECKS};
+use ultrastate_receipts::{covering_sources, model_sources, Kind, SpecPaths, CHECKS, COVERING};
 
 use crate::utils_tests::ToyCheckout;
 
@@ -49,4 +49,17 @@ fn a_model_without_its_module_or_a_checkout_without_the_pin() {
     );
     let _file = checkout.put("Cargo.toml", "[workspace]\n");
     assert!(model_sources(&paths, "MCToy.cfg", None, checkout.root()).is_err());
+}
+
+#[test]
+fn covering_sources_names_covering_txt_instead_of_checks_txt() {
+    let checkout = ToyCheckout::new();
+    let _cov = checkout.put(COVERING, "crate\tcheck\terror\n");
+    let paths = SpecPaths::read(&checkout.root().join("examples/toy")).unwrap();
+    let found = covering_sources(&paths, "MCToy.cfg", None, checkout.root()).unwrap();
+    assert_eq!(
+        found.last().unwrap().0,
+        (Kind::RefusedErrors, COVERING.to_owned())
+    );
+    assert!(found.last().unwrap().1.is_some());
 }

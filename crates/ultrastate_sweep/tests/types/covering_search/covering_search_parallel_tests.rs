@@ -240,7 +240,7 @@ fn parallel_exact_fit_max_states_completes() {
 }
 
 #[test]
-fn worker_panic_returns_panicked_error() {
+pub fn worker_panic_returns_panicked_error() {
     let model = Fanout {
         panic_at: Some(2),
         ..Fanout::plain(8, 3)
@@ -299,7 +299,7 @@ impl Covering for CallbackPanic {
 }
 
 #[test]
-fn worker_panic_in_covers_and_actions_returns_panicked() {
+pub fn worker_panic_in_covers_and_actions_returns_panicked() {
     for (panic_in_covers, expected) in [(true, "covers boom"), (false, "actions boom")] {
         let Err(SweepError::Panicked { message }) =
             CoveringSearch::new(CallbackPanic { panic_in_covers })
@@ -473,7 +473,7 @@ fn duplicate_property_names_are_deduplicated() {
 }
 
 #[test]
-fn parallel_max_states_returns_bounded() {
+pub fn parallel_max_states_returns_bounded() {
     let model = Fanout::plain(8, 4);
     let Err(SweepError::Bounded { bound, receipt }) =
         CoveringSearch::new(model).threads(4).max_states(5).run()
@@ -485,7 +485,7 @@ fn parallel_max_states_returns_bounded() {
 }
 
 #[test]
-fn parallel_timeout_returns_bounded() {
+pub fn parallel_timeout_returns_bounded() {
     let model = Fanout::plain(8, 4);
     let Err(SweepError::Bounded { bound, .. }) = CoveringSearch::new(model)
         .threads(4)
@@ -498,7 +498,7 @@ fn parallel_timeout_returns_bounded() {
 }
 
 #[test]
-fn non_still_state_is_refused_single_and_parallel() {
+pub fn non_still_state_is_refused_single_and_parallel() {
     for threads in [1, 4] {
         let model = Fanout {
             not_still_at: Some(3),

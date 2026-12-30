@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use ultrastate_receipts::{Command, ReceiptError, CHECKS};
+use ultrastate_receipts::{Command, ReceiptError, CHECKS, COVERING};
 
 use crate::utils_tests::toy_checkout::{SPEC, TOY};
 use crate::utils_tests::ToyCheckout;
@@ -61,4 +61,12 @@ fn a_model_without_its_module_or_a_checkout_without_a_file() {
         lacking.to_string(),
         format!("the checkout has no MCToy.cfg, {CHECKS}")
     );
+    let _cov = checkout.put(COVERING, "crate\tcheck\terror\n");
+    let _cfg = checkout.put(&format!("{SPEC}/config/MCToy.cfg"), "CONSTANT N = 3\n");
+    let cov = names(&checkout, "examples/toy MCToy.cfg --covering").unwrap();
+    assert!(
+        cov.contains(&format!("Refused errors `{COVERING}`")),
+        "{cov}"
+    );
+    assert!(!cov.contains(CHECKS), "{cov}");
 }

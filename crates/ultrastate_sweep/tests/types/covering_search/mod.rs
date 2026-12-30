@@ -6,10 +6,10 @@
 //! Tests of the covering search.
 
 #[cfg(test)]
-mod covering_search_bounds_tests;
+pub mod covering_search_bounds_tests;
 #[cfg(test)]
-mod covering_search_parallel_tests;
+pub mod covering_search_parallel_tests;
 #[cfg(test)]
-mod covering_search_symmetry_tests;
+pub mod covering_search_symmetry_tests;
 #[cfg(test)]
-mod covering_search_tests;
+pub mod covering_search_tests;

@@ -3,23 +3,31 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-//! The receipt or exploration file of a generated crate, `out/<name>.receipt.md` or
-//! `out/<name>.exploration.md`, and whether it is current.
+//! The receipt, exploration file, or covering exploration file of a generated crate:
+//! `out/<name>.receipt.md`, `out/<name>.exploration.md`, or `out/<name>.covering.md`, and whether
+//! it is current.
 //!
 //! A receipt is current when its text has the SHA-256 its last line holds, every thing it names
 //! has the value of the checkout, and it names its configuration, each module the model reaches,
 //! its core, the version of tla-rs and the list of refused errors. A core that is not committed
-//! is not compared.
+//! is not compared. A covering record additionally checks its required fields, forbids
+//! reachable-state mislabeling (`every reachable state`, bare `states:`, and `<N> states`), and
+//! requires covering limitations in `## Not claimed`.
 
+mod crate_receipt_covering;
 mod crate_receipt_proof;
 
 use std::path::{Path, PathBuf};
 
-use crate::utils::model_sources::model_sources;
+use self::crate_receipt_covering::covering_problems;
+use crate::utils::model_sources::{covering_sources, model_sources};
 use crate::{Comparison, Kind, ReceiptError, Record, SpecPaths, Status};
 
 /// The list of the errors the checks behind a receipt refuse, from the root.
 pub const CHECKS: &str = "conformance/refused/checks.txt";
+
+/// The list of the errors covering checks refuse, from the root.
+pub const COVERING: &str = "conformance/refused/covering.txt";
 
 /// A thing a record names, by kind and name.
 pub type Key = (Kind, String);
@@ -31,8 +39,9 @@ pub struct CrateReceipt {
 }
 
 impl CrateReceipt {
-    /// What the name of a receipt ends in: a crate's receipt, and an exploration's file.
-    pub const KINDS: [&'static str; 2] = [".receipt.md", ".exploration.md"];
+    /// What the name of a receipt ends in: a crate's receipt, a full exploration's file, and a
+    /// covering exploration's file.
+    pub const KINDS: [&'static str; 3] = [".receipt.md", ".exploration.md", ".covering.md"];
 
     /// The receipt in `file`, present or not.
     #[must_use]
@@ -52,6 +61,12 @@ impl CrateReceipt {
     pub fn crate_folder(&self) -> PathBuf {
         let name = self.file.file_name().unwrap_or_default().to_string_lossy();
         self.file.with_file_name(without_two_suffixes(&name))
+    }
+
+    /// Whether this file is a covering exploration record (`.covering.md`).
+    #[must_use]
+    pub fn is_covering(&self) -> bool {
+        self.file.to_string_lossy().ends_with(Self::KINDS[2])
     }
 
     /// Whether the checkout holds the crate the receipt describes.
@@ -79,7 +94,11 @@ impl CrateReceipt {
             .file_name()
             .unwrap_or_default()
             .to_string_lossy();
-        model_sources(&paths, configuration, Some((&name, &crate_folder)), root)
+        if self.is_covering() {
+            covering_sources(&paths, configuration, Some((&name, &crate_folder)), root)
+        } else {
+            model_sources(&paths, configuration, Some((&name, &crate_folder)), root)
+        }
     }
 
     /// The status of the receipt and one sentence for each problem: missing without the file,
@@ -135,6 +154,9 @@ impl CrateReceipt {
                 None => lookup_value(&values, &key),
             }
         }));
+        if self.is_covering() {
+            problems.extend(covering_problems(&record));
+        }
         let status = if problems.is_empty() {
             Status::Current
         } else {

@@ -16,7 +16,7 @@ mod cluster_shape;
 #[cfg(test)]
 mod cluster_types_tests;
 #[cfg(test)]
-mod covering_eligibility;
+pub mod covering_eligibility;
 #[cfg(test)]
 mod int_domain_tests;
 #[cfg(test)]
