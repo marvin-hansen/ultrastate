@@ -11,3 +11,5 @@ mod disk_error;
 mod net_error;
 #[cfg(test)]
 mod packet_error;
+#[cfg(test)]
+mod queue_error;

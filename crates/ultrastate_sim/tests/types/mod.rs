@@ -28,6 +28,8 @@ mod end;
 #[cfg(test)]
 mod fault;
 #[cfg(test)]
+mod io_queue;
+#[cfg(test)]
 mod machine;
 #[cfg(test)]
 mod net_addr;
@@ -49,6 +51,8 @@ mod packet_link;
 mod packet_sizes;
 #[cfg(test)]
 mod prng;
+#[cfg(test)]
+mod queue_config;
 #[cfg(test)]
 mod script;
 #[cfg(test)]

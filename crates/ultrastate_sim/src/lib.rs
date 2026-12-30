@@ -24,6 +24,13 @@
 //! packet-boundary marks, placed faults, and two-phase hooks for external
 //! zero-copy receive engines.
 //!
+//! [`Clock`], [`Machine`], and [`Cluster`] combine independent disks, drifted
+//! and jumpable local clocks, shared sockets, asymmetric partitions, and
+//! duplicate-process slots for multi-machine runs. [`ScriptedPeer`] steps
+//! passively on raw bytes against [`Sockets`] or [`PacketLink`], and
+//! [`IoQueue`] adds an opt-in split start-and-poll queue with canonical
+//! digests and crash-in-flight settlement.
+//!
 //! The design follows TigerBeetle's deterministic simulation testing
 //! (<https://github.com/tigerbeetle/tigerbeetle>): one seed decides every
 //! random choice, so a run replays exactly, and simulated storage injects
@@ -35,12 +42,12 @@ mod errors;
 mod traits;
 mod types;
 
-pub use errors::{DiskError, NetError, PacketError};
+pub use errors::{DiskError, NetError, PacketError, QueueError};
 pub use traits::{Digest, Gather};
 pub use types::{
     Asked, Branch, Chooser, Clock, Cluster, ClusterConfig, ConnectOutcome, Contents, Decision,
-    Digester, Disk, DiskConfig, DiskFaultCounters, DiskFaults, End, Fault, Kind, Machine, NetAddr,
-    NetConfig, NetFaultCounters, NetFaults, OpenFlags, PacketCounts, PacketFaults, PacketLink,
-    PacketSizes, PeerAction, PeerStep, PlacedFault, PlacedNetFault, Prng, RecvState, Script,
-    ScriptedPeer, SendOutcome, Shut, Sockets, Status,
+    Digester, Disk, DiskConfig, DiskFaultCounters, DiskFaults, End, Fault, IoOp, IoQueue, IoResult,
+    Kind, Machine, NetAddr, NetConfig, NetFaultCounters, NetFaults, OpId, OpenFlags, PacketCounts,
+    PacketFaults, PacketLink, PacketSizes, PeerAction, PeerStep, PlacedFault, PlacedNetFault, Prng,
+    QueueConfig, RecvState, Script, ScriptedPeer, SendOutcome, Shut, Sockets, Status,
 };
