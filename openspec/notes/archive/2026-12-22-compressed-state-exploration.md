@@ -180,7 +180,7 @@ distinct controls: the full count divided by it bounds what **any** compression 
 ᵃ From the README of the specification; not explored again here.
 
 Peak memory of the reduced search was 41 MB for `MCVsrCluster` and 175 MB for `MCVsrClusterViews`; the full explorations
-recorded in the [README](../../examples/vsr/spec/README.md#the-generated-cluster) took 1.2 GB and 6.8 GB, with
+recorded in the [README](../../../examples/vsr/spec/README.md#the-generated-cluster) took 1.2 GB and 6.8 GB, with
 fingerprints and ten threads.
 
 **Why the gain differs.** Where the control determines `net`, nothing is left to compress. In Raft's reads the histories
@@ -266,7 +266,7 @@ must not count one voter twice, which the set prevents.
    says "covered", never "states".
 2. **Let `gen` decide whether the mode applies.** It already analyses which fields an arm reads. It would check that no
    claim and no history variable reads `net`, and otherwise not offer the mode. Plant a violation of each condition and
-   list it under `conformance/refused/`.
+   list it under `../../../conformance/refused`.
 3. **Decide what to do about Raft's `committed`.** Changing the specification makes its proof and receipts stale. The
    alternative is a proof that the present form is safe under the order.
 4. **Let the result carry its own check.** The kept states are a certificate: the initial state is covered, each successor
@@ -346,6 +346,6 @@ Steps 1, 2 and 5 are one change. Step 3 is a decision to take first, because it 
 - O. Padon and others. *Paxos Made EPR.* 2017. [arXiv:1710.07191](https://arxiv.org/abs/1710.07191). Represents the state of
   the protocol by the set of messages sent.
 
-**In this repository:** [`PROOF_TRANSFER.md`](../../docs/PROOF_TRANSFER.md) (Lemma 2 and the two fillings are a data
-compression of the same family, already in use), [the VSR models](../../examples/vsr/spec/README.md), [the Raft
-models](../../examples/raft/raft_core/spec/README.md), [`ultrastate_sweep`](../../crates/ultrastate_sweep/README.md).
+**In this repository:** [`PROOF_TRANSFER.md`](../../../docs/PROOF_TRANSFER.md) (Lemma 2 and the two fillings are a data
+compression of the same family, already in use), [the VSR models](../../../examples/vsr/spec/README.md), [the Raft
+models](../../examples/raft/raft_core/spec/README.md), [`ultrastate_sweep`](../../../crates/ultrastate_sweep/README.md).
