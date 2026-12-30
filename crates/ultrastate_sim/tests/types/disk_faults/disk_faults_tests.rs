@@ -21,6 +21,8 @@ fn each_rate_is_set_and_read() {
         .with_sync_fail(9)
         .with_reserve_refused(10)
         .with_punch_refused(11)
+        .with_byte_short_write(12)
+        .with_short_read(13)
         .with_any_sectors(true);
     let rates = [
         f.short_write(),
@@ -34,8 +36,10 @@ fn each_rate_is_set_and_read() {
         f.sync_fail(),
         f.reserve_refused(),
         f.punch_refused(),
+        f.byte_short_write(),
+        f.short_read(),
     ];
-    assert_eq!(rates, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    assert_eq!(rates, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     assert!(f.any_sectors());
     assert_eq!(DiskFaults::NONE, DiskFaults::default());
     assert!(!DiskFaults::NONE.any_sectors());

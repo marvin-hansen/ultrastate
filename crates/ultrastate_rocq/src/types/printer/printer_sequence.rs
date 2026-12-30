@@ -26,6 +26,32 @@ impl Printer<'_> {
         self.sequences.get()
     }
 
+    /// `tabulate a b f` of the library's `Tables.v` (rule R24).
+    pub(crate) fn tabulate(&self, a: &Term, b: &Term, f: &Term) -> Piece {
+        self.tables.set(true);
+        let args = vec![self.program(a), self.program(b), self.program(f)];
+        applied(Doc::text("tabulate"), args)
+    }
+
+    /// `look d a l` of the library's `Tables.v` (rule R24).
+    pub(crate) fn look(&self, ty: &Ty, a: &Term, list: &Term) -> Piece {
+        self.tables.set(true);
+        let args = vec![self.default(ty), self.program(a), self.program(list)];
+        applied(Doc::text("look"), args)
+    }
+
+    /// `is_table a b l` of the library's `Tables.v` (rule R24).
+    pub(crate) fn is_table(&self, a: &Term, b: &Term, list: &Term) -> Piece {
+        self.tables.set(true);
+        let args = vec![self.program(a), self.program(b), self.program(list)];
+        applied(Doc::text("is_table"), args)
+    }
+
+    /// Whether the text uses `Tables.v`.
+    pub(crate) fn uses_tables(&self) -> bool {
+        self.tables.get()
+    }
+
     /// A value of the type `ty`, of which TLA+ says nothing where it stands.
     fn default(&self, ty: &Ty) -> Piece {
         if let Ty::Record(name) = ty

@@ -17,7 +17,7 @@ pub(crate) const PROOF_TEXT: &str = "proof.txt";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProofText {
     module: String,
-    invariant: String,
+    invariant: Option<String>,
     properties: Vec<String>,
     configurations: Vec<String>,
 }
@@ -27,7 +27,8 @@ impl ProofText {
     ///
     /// # Errors
     /// A [`RocqError`] when the file cannot be read, has another line than those above, has not
-    /// exactly one `module` and one `invariant`, or has no `property` or no `configuration`.
+    /// exactly one `module` and at most one `invariant`, or has no `property` or no
+    /// `configuration`.
     pub fn read(path: &Path) -> Result<Self, RocqError> {
         let refuse = |what: &str| RocqError::new(&format!("{}: {what}", path.display()), None);
         let text = std::fs::read_to_string(path).map_err(|error| refuse(&error.to_string()))?;
@@ -58,15 +59,15 @@ impl ProofText {
             }
             place.push((*value).to_owned());
         }
-        let ([module], [invariant]) = (modules.as_slice(), invariants.as_slice()) else {
-            return Err("not exactly one module and one invariant".to_owned());
+        let ([module], true) = (modules.as_slice(), invariants.len() <= 1) else {
+            return Err("not one module and at most one invariant".to_owned());
         };
         if properties.is_empty() || configurations.is_empty() {
             return Err("no property or no configuration".to_owned());
         }
         Ok(Self {
             module: module.clone(),
-            invariant: invariant.clone(),
+            invariant: invariants.into_iter().next(),
             properties,
             configurations,
         })
@@ -78,10 +79,10 @@ impl ProofText {
         &self.module
     }
 
-    /// The definition of the invariant.
+    /// The definition of the invariant, if the file asks for a proof.
     #[must_use]
-    pub fn invariant(&self) -> &str {
-        &self.invariant
+    pub fn invariant(&self) -> Option<&str> {
+        self.invariant.as_deref()
     }
 
     /// The definitions to prove invariant.

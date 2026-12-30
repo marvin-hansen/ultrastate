@@ -8,7 +8,9 @@
 
 //! Read, sync, reserve and punch.
 
-use super::disk_faults::{misdirect_slot_count, pick_misdirected_off};
+use super::disk_faults::{
+    check_direct_range, check_direct_slice, misdirect_slot_count, pick_misdirected_off,
+};
 use super::log_kind::LogKind;
 use super::Disk;
 use crate::{Chooser, DiskError, Fault, Kind, PlacedFault};
@@ -41,6 +43,10 @@ impl Disk {
         if !open.flags.read() && open.flags.write() {
             return Err(DiskError::BadHandle);
         }
+        if open.flags.direct() {
+            check_direct_range(self.sector_size, at, 0)?;
+            check_direct_slice(self.sector_size, into)?;
+        }
         let live = self.live_size(ii);
         let n = if at >= live {
             0
@@ -48,24 +54,63 @@ impl Disk {
             into.len().min((live - at) as usize)
         };
         let dst = &mut into[..n];
-        match placed {
-            Some(PlacedFault::FailAfter) => {
-                self.read_overlay(ii, dst, at);
-                self.counters.placed_fail_after.one();
-                return Err(DiskError::Io);
-            }
-            Some(PlacedFault::MisdirectedRead) => {
-                return Ok(self.read_elsewhere(ii, dst, at, chooser));
-            }
-            Some(_) => {
-                self.counters.placed_fail.one();
-                return Err(DiskError::Io);
-            }
-            None => {}
+        if let Some(fault) = placed {
+            return self.read_placed(ii, at, dst, fault, chooser);
         }
         if n == 0 {
             return Ok(0);
         }
+        self.read_rolled(ii, at, dst, chooser)
+    }
+
+    fn read_placed(
+        &mut self,
+        ii: usize,
+        at: u64,
+        dst: &mut [u8],
+        fault: PlacedFault,
+        chooser: &mut Chooser,
+    ) -> Result<usize, DiskError> {
+        match fault {
+            PlacedFault::FailAfter => {
+                self.read_overlay(ii, dst, at);
+                self.counters.placed_fail_after.one();
+                Err(DiskError::Io)
+            }
+            PlacedFault::MisdirectedRead => Ok(self.read_elsewhere(ii, dst, at, chooser)),
+            PlacedFault::ShortRead => {
+                let n = dst.len();
+                let take = if n >= 2 {
+                    self.counters.short_read.one();
+                    1 + chooser.below(Kind::Size, (n - 1) as u64) as usize
+                } else {
+                    n
+                };
+                self.read_overlay(ii, &mut dst[..take], at);
+                Ok(take)
+            }
+            PlacedFault::Fail
+            | PlacedFault::ShortWrite
+            | PlacedFault::ByteShortWrite
+            | PlacedFault::TornReported
+            | PlacedFault::TornSilent
+            | PlacedFault::LostReported
+            | PlacedFault::LostSilent
+            | PlacedFault::MisdirectedWrite => {
+                self.counters.placed_fail.one();
+                Err(DiskError::Io)
+            }
+        }
+    }
+
+    fn read_rolled(
+        &mut self,
+        ii: usize,
+        at: u64,
+        dst: &mut [u8],
+        chooser: &mut Chooser,
+    ) -> Result<usize, DiskError> {
+        let mut n = dst.len();
         let s = u64::from(self.sector_size);
         let first_sec = at / s;
         let last_sec = (at + n as u64 - 1) / s;
@@ -79,6 +124,11 @@ impl Disk {
             self.counters.read_error.one();
             return Err(DiskError::Io);
         }
+        if n >= 2 && chooser.chance(Fault::SHORT_READ, self.faults.short_read()) {
+            n = 1 + chooser.below(Kind::Size, (n - 1) as u64) as usize;
+            self.counters.short_read.one();
+        }
+        let dst = &mut dst[..n];
         self.read_overlay(ii, dst, at);
         if chooser.chance(Fault::BIT_FLIP, self.faults.bit_flip()) {
             let byte = chooser.below(Kind::Size, n as u64) as usize;
@@ -166,6 +216,53 @@ impl Disk {
         }
     }
 
+    /// Data-only sync (`fdatasync(2)`) for the regular file open under
+    /// `handle`, as operation `op`.
+    ///
+    /// Refuses directory handles with [`DiskError::Invalid`], distinguishing
+    /// this call from [`sync`](Self::sync). Because this model tracks no
+    /// non-retrieval file metadata (timestamps, permissions, or extended
+    /// attributes), on regular files it produces the same durable state and
+    /// fails under [`Fault::SYNC_FAIL`] and placed faults identically to
+    /// [`sync`](Self::sync).
+    ///
+    /// # Errors
+    ///
+    /// [`DiskError::BadHandle`]; [`DiskError::Invalid`] on a directory handle;
+    /// [`DiskError::Io`] on a failed sync or placed fault.
+    pub fn datasync(
+        &mut self,
+        handle: u32,
+        op: u64,
+        chooser: &mut Chooser,
+    ) -> Result<(), DiskError> {
+        let placed = self.take_placed(op);
+        let ii = self.open_file(handle)?.inode as usize;
+        if self.inodes[ii].is_dir {
+            return Err(DiskError::Invalid);
+        }
+        match placed {
+            Some(PlacedFault::FailAfter) => {
+                self.sync_file(ii);
+                self.counters.placed_fail_after.one();
+                return Err(DiskError::Io);
+            }
+            Some(_) => {
+                self.poison_file(ii);
+                self.counters.placed_fail.one();
+                return Err(DiskError::Io);
+            }
+            None => {}
+        }
+        if chooser.chance(Fault::SYNC_FAIL, self.faults.sync_fail()) {
+            self.poison_file(ii);
+            self.counters.sync_fail.one();
+            return Err(DiskError::Io);
+        }
+        self.sync_file(ii);
+        Ok(())
+    }
+
     /// Reserve `len` bytes at `at` of the file open under `handle`, as
     /// operation `op`, as `fallocate(2)`: unless `keep_size`, the file
     /// grows to cover them, as an unsynced change.
@@ -232,6 +329,9 @@ impl Disk {
     ) -> Result<(), DiskError> {
         let placed = self.take_placed(op);
         let ii = self.writable(handle, len)?;
+        if self.open_file(handle)?.flags.direct() {
+            check_direct_range(self.sector_size, at, len)?;
+        }
         match placed {
             Some(PlacedFault::FailAfter) => {
                 self.apply_punch(ii, at, len);

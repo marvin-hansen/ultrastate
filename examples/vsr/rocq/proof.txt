@@ -1,0 +1,8 @@
+# Translation comparison only (no invariant).
+module VsrSpec
+property CommitInLog
+property CommittedAgree
+property CommittedKept
+property CommittedSurvives
+configuration config/Three.cfg
+configuration config/TwoBuggy.cfg

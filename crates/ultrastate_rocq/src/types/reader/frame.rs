@@ -44,6 +44,15 @@ impl Frame {
         Self(Rc::new(inner))
     }
 
+    /// This frame with nothing bound in `slot`.
+    pub(crate) fn without(&self, slot: usize) -> Self {
+        let mut inner = (*self.0).clone();
+        if slot < inner.slots.len() {
+            inner.slots[slot] = None;
+        }
+        Self(Rc::new(inner))
+    }
+
     /// This frame with `value` in `slot` of the frame `hops` frames up.
     pub(crate) fn with_up(&self, hops: usize, slot: usize, value: Value) -> Self {
         if hops == 0 {

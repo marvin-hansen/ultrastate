@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use ultrastate_receipts::{ClaimName, Outcome};
+use ultrastate_receipts::{ClaimName, Outcome, Status};
 
 use crate::utils_tests::toy_gate::{claim_of, lemma_of, ToyGate, CLUSTER, COUNTER};
 
@@ -236,4 +236,60 @@ fn nothing_is_written_beside_a_source() {
         .collect();
     assert_eq!(after, examples);
     assert_eq!(files("rocq"), library);
+}
+
+#[test]
+fn a_translation_without_an_invariant_is_compared_alone() {
+    let toy = ToyGate::new();
+    toy.put(
+        "examples/cluster/rocq/proof.txt",
+        "module ToyInvariant\nproperty Safe\nconfiguration config/2-One.cfg\n",
+    );
+    toy.compute_cases();
+    let gate = toy.gate().with_only(vec!["theorem".to_owned()]);
+    let error = toy.try_prove(&gate, CLUSTER).unwrap_err().to_string();
+    assert_eq!(error, "--only: the proof has no theorem");
+
+    let (proved, report) = toy.prove(CLUSTER, &[]);
+    assert!(proved.is_proved(), "{report}");
+    assert_eq!(toy.known(CLUSTER), ["comparison"]);
+    assert!(
+        report.contains(
+            "  compared, nothing is proved: the translation agrees with the TLA+ specification on 12 cases\n"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("no Safety.v"), "{report}");
+    assert_eq!(
+        toy.proof(CLUSTER).compare().unwrap().status(),
+        Status::Current
+    );
+    assert_eq!(
+        toy.proof(CLUSTER).summary().unwrap(),
+        "compared, nothing is proved: the translation agrees with the TLA+ specification on 12 cases"
+    );
+
+    let (again, second) = toy.prove(CLUSTER, &[]);
+    assert!(again.is_proved(), "{second}");
+    assert!(second.contains("  the comparison was known\n"), "{second}");
+    assert_eq!(toy.calls(), Vec::<String>::new());
+
+    let broken = ToyGate::new();
+    broken.put(
+        "examples/cluster/rocq/proof.txt",
+        "module ToyInvariant\nproperty Safe\nconfiguration config/2-One.cfg\n",
+    );
+    broken.compute_cases();
+    broken.put(
+        "cases/C2_One_steps_1.v",
+        "(*! echo 'Error: These cases disagree'; exit 1 *)\n",
+    );
+    let (failed, failed_report) = broken.prove(CLUSTER, &[]);
+    assert!(!failed.is_proved(), "{failed_report}");
+    assert!(
+        failed_report.contains(
+            "  not compared, nothing is proved: no comparison with the TLA+ specification\n"
+        ),
+        "{failed_report}"
+    );
 }

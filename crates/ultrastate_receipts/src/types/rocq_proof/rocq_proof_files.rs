@@ -101,6 +101,31 @@ impl RocqProof {
         }
         Ok(source)
     }
+
+    /// Whether `proof.txt` asks for a proof: always for a specification written in Rocq or
+    /// without a `proof.txt`, and for a translated one when it names an `invariant`.
+    pub(crate) fn has_invariant(&self) -> Result<bool, ReceiptError> {
+        if self.source()? == RocqSource::Rocq {
+            return Ok(true);
+        }
+        let list = self.folder().join(Self::LIST);
+        if !list.is_file() {
+            return Ok(true);
+        }
+        Ok(has_invariant_line(&read_text(&list)?))
+    }
+}
+
+/// Whether any line of `text` begins with the word `invariant`.
+fn has_invariant_line(text: &str) -> bool {
+    text.lines().any(|line| {
+        line.split('#')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace()
+            .next()
+            == Some("invariant")
+    })
 }
 
 /// The path from `folder` of each file below it whose name ends in `suffix`, in order, without

@@ -139,3 +139,23 @@ fn each_placed_fault_counts_alone() {
         assert_eq!(DiskFaultCounters::default().placed_fail(), 0);
     }
 }
+
+#[test]
+fn byte_short_write_and_short_read_count_alone() {
+    let mut d = file();
+    d.set_faults(DiskFaults::NONE.with_byte_short_write(ALWAYS));
+    let mut c = Chooser::seeded(9);
+    let n1 = d.write(0, 0, &[5; 10], 0, &mut c).expect("byte short");
+    assert!((1..10).contains(&n1));
+    assert_eq!(d.counters().byte_short_write(), 1);
+    assert_eq!(d.counters().short_read(), 0);
+
+    d.set_faults(DiskFaults::NONE.with_short_read(ALWAYS));
+    let mut buf = [0u8; 10];
+    let r1 = d.read(0, 0, &mut buf, 0, &mut c).expect("short read");
+    assert!((1..10).contains(&r1));
+    assert_eq!(d.counters().byte_short_write(), 1);
+    assert_eq!(d.counters().short_read(), 1);
+    assert_eq!(DiskFaultCounters::default().byte_short_write(), 0);
+    assert_eq!(DiskFaultCounters::default().short_read(), 0);
+}

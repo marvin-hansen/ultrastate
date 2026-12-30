@@ -36,7 +36,14 @@
 # byte or a flipped condition yields a record that looks current rather
 # than an error: the hashes, the record's format, the modules a model
 # reaches, the pins, and each kind of record's comparison and the report.
-# Also the Rocq gate, where one yields a claim that nothing proved.
+# Also the gate caps, Rocq record skipping, and the Rocq gate, where one
+# yields a claim that nothing proved. `gate/group.rs` is omitted because
+# mutating `Group::id` to `1` executes `kill -s KILL -- -1`, sending
+# `SIGKILL` to all processes owned by the user.
+#
+# In ultrastate_rocq: the translation rules, the invariant splitter, the
+# case selection and coverage checks, and the case writer, where a wrong
+# condition or dropped check yields a bad translation or weak comparison.
 examine_globs = [
     "crates/ultrastate_statechart/src/types/graph/graph_check.rs",
     "crates/ultrastate_statechart/src/types/graph/graph_rules.rs",
@@ -44,11 +51,21 @@ examine_globs = [
     "crates/ultrastate_sim/src/**/*.rs",
     "crates/ultrastate_receipts/src/types/checkout/*.rs",
     "crates/ultrastate_receipts/src/types/crate_receipt/*.rs",
+    "crates/ultrastate_receipts/src/types/gate/caps.rs",
+    "crates/ultrastate_receipts/src/types/gate/job.rs",
+    "crates/ultrastate_receipts/src/types/gate/job_report.rs",
+    "crates/ultrastate_receipts/src/types/gate/runner.rs",
+    "crates/ultrastate_receipts/src/types/gate/sample.rs",
     "crates/ultrastate_receipts/src/types/proof_record/*.rs",
     "crates/ultrastate_receipts/src/types/receipt_list/*.rs",
     "crates/ultrastate_receipts/src/types/record/*.rs",
-    "crates/ultrastate_receipts/src/types/scheduled_receipt/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_claim/*.rs",
     "crates/ultrastate_receipts/src/types/rocq_gate/**/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_proof/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_record/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_text/*.rs",
+    "crates/ultrastate_receipts/src/types/rocq_values/*.rs",
+    "crates/ultrastate_receipts/src/types/scheduled_receipt/*.rs",
     "crates/ultrastate_receipts/src/types/list_row.rs",
     "crates/ultrastate_receipts/src/utils/hash.rs",
     "crates/ultrastate_receipts/src/utils/model_sources.rs",
@@ -57,6 +74,16 @@ examine_globs = [
     "crates/ultrastate_receipts/src/utils/pins.rs",
     "crates/ultrastate_receipts/src/utils/text_files.rs",
     "crates/ultrastate_receipts/src/utils/tla_scan.rs",
+    "crates/ultrastate_rocq/src/types/cases/*.rs",
+    "crates/ultrastate_rocq/src/types/cases/text/*.rs",
+    "crates/ultrastate_rocq/src/types/exec_file/*.rs",
+    "crates/ultrastate_rocq/src/types/invariant/*.rs",
+    "crates/ultrastate_rocq/src/types/printer/*.rs",
+    "crates/ultrastate_rocq/src/types/proof_text.rs",
+    "crates/ultrastate_rocq/src/types/reader/*.rs",
+    "crates/ultrastate_rocq/src/types/schema/*.rs",
+    "crates/ultrastate_rocq/src/types/spec_file/*.rs",
+    "crates/ultrastate_rocq/src/types/translation/*.rs",
     "crates/ultrastate_sweep/src/traits/consistency_tester.rs",
     "crates/ultrastate_sweep/src/traits/model.rs",
     "crates/ultrastate_sweep/src/traits/sequential_spec.rs",
@@ -168,6 +195,14 @@ build_timeout_multiplier = 50.0
 #       's|^ *"\(crates/ultrastate_receipts/[^"]*\)",$|--file=\1|p' \
 #       .cargo/mutants.toml) | sort > all.txt
 #   comm -13 kept.txt all.txt
+#
+# and for ultrastate_rocq, its globs above:
+#
+#   cargo mutants --list -p ultrastate_rocq | sort > kept.txt
+#   cargo mutants --list -p ultrastate_rocq --no-config $(sed -n \
+#       's|^ *"\(crates/ultrastate_rocq/[^"]*\)",$|--file=\1|p' \
+#       .cargo/mutants.toml) | sort > all.txt
+#   comm -13 kept.txt all.txt
 exclude_re = [
     # `j = up + 1` as `j = up * 1` starts the scan for states between a
     # parent and its child at the parent's own row, which `within` accepts
@@ -184,6 +219,47 @@ exclude_re = [
     # and the second its high 64 bits zero, and on disjoint bits `|` and `^`
     # agree.
     'replace \| with \^ in Digester::digest$',
+    # `if cut_len > 0` as `>=`: `commit` returns immediately when `left == 0`,
+    # and `sector_cut_bounds.is_some()` implies `cut_len >= 1`.
+    'types/disk/disk_faults\.rs:179:20: replace > with >= in Disk::inject_short_write$',
+    # `next_order` increments monotonically on every `launch`, so `(due, order)`
+    # keys in `flight` are strictly unique; `k` never equals `bk`.
+    'types/packet_link/digest\.rs:51:59: replace < with <= in PacketLink::digest_flight$',
+    # `flight[flight_len]` holds the element just copied to `flight[0]`; on
+    # every sift-down iteration `key(flight[least]) <= key(flight[at]) ==
+    # key(flight[flight_len])`, so reading `child == flight_len` never wins.
+    'types/packet_link/flight\.rs:66:36: replace < with <= in PacketLink::flight_pop$',
+    # Unique `(due, order)` keys and `child != least`, so `key(child)` never
+    # equals `key(least)`.
+    'types/packet_link/flight\.rs:67:53: replace < with <= in PacketLink::flight_pop$',
+    # `Cuts::insert` deduplicates exact 4-tuple entries via `contains` before
+    # scanning, so `e.key()` never equals `k`.
+    'types/sockets/cuts\.rs:71:35: replace > with >= in Cuts::insert$',
+    # Reversing `>` to `<` in `Cuts::insert` produces descending instead of
+    # ascending canonical order identically for all insertion sequences;
+    # `Cuts` is private and only read by full scans and `Digest`.
+    'types/sockets/cuts\.rs:71:35: replace > with < in Cuts::insert$',
+    # `Routes::insert` updates and returns early on `r.addr == addr` before
+    # scanning, so `addr_key(r.addr)` never equals `key`.
+    'types/sockets/routes\.rs:74:44: replace > with >= in Routes::insert$',
+    # Reversing `>` to `<` in `Routes::insert` produces descending instead of
+    # ascending canonical order identically for all insertion sequences;
+    # `Routes` is private and only read by `find` and `Digest`.
+    'types/sockets/routes\.rs:74:44: replace > with < in Routes::insert$',
+    # `rx_head` is only ever consumed modulo `rx_buf_bytes` across `udp_send`,
+    # `udp_recv`, and `Sockets::digest`, so adding `cap` leaves every ring
+    # index unchanged (barring `usize` overflow).
+    'types/sockets/datagram\.rs:168:36: replace % with \+ in Sockets::udp_recv$',
+    # Same: `rx_head` is only ever consumed modulo `rx_buf_bytes` across
+    # `push_rx_bytes`, `copy_out_rx`, and `Sockets::digest`.
+    'types/sockets/stream_io\.rs:258:52: replace % with \+ in Sockets::copy_out_rx$',
+    # `FIRM = 1 << 63` and cumulative byte offset `at < 2^63` have disjoint
+    # bits, where `|` and `^` agree.
+    'types/sockets/packet_marks\.rs:77:53: replace \| with \^ in PacketMarks::sent$',
+    # Inverting the `firm` boolean uniformly across every mark is a bijection
+    # on `(at - read, bool)` and preserves `Digest` equality/inequality for
+    # every pair of socket states.
+    'types/sockets/packet_marks\.rs:126:51: replace != with == in PacketMarks::digest$',
     # ultrastate_sweep.
     #
     # `self.broken | later.broken` as `^`: at every call `self` has broken

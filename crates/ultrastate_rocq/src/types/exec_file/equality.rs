@@ -94,8 +94,9 @@ fn messages(translation: &Translation, printer: &Printer<'_>) -> String {
         };
         let (left, right) = (names("a"), names("b"));
         let pairs = message.fields.iter().zip(left.iter().zip(&right));
-        let equal =
-            pairs.map(|((_, set), (a, b))| Term::eq(set.element(), Term::name(a), Term::name(b)));
+        let equal = pairs.map(|((_, set), (a, b))| {
+            Term::eq(message.field_ty(set), Term::name(a), Term::name(b))
+        });
         let equal: Vec<Term> = equal.collect();
         let body = if equal.is_empty() {
             Doc::text("true")

@@ -9,8 +9,10 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::io::Write;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use ultrastate_sim::{
-    Chooser, Contents, Digest, Digester, Disk, DiskConfig, DiskFaults, OpenFlags, PlacedFault,
+    Chooser, Contents, Digest, Digester, Disk, DiskConfig, DiskFaults, End, NetConfig, NetFaults,
+    OpenFlags, PacketFaults, PacketLink, PacketSizes, PlacedFault, PlacedNetFault, Shut, Sockets,
 };
 
 thread_local! {
@@ -219,4 +221,128 @@ fn a_sealed_run() {
     assert!(n.misdirected_read() > 0 && n.placed_fail_after() > 0 && n.bit_flip() > 0);
     assert!(d.forced_writes() > 0 && d.forced_dir_changes() > 0);
     assert!(out.len() <= 6);
+}
+
+#[repr(align(4096))]
+struct AlignedPage([u8; 4096]);
+
+#[test]
+fn packet_link_sealed_run() {
+    let faults = PacketFaults::NONE
+        .with_loss(100_000)
+        .with_duplicate(100_000)
+        .with_reorder(100_000)
+        .with_delay(100_000, 50_000);
+    let mut link = PacketLink::new(17, faults, PacketSizes::new(16, 64));
+    let mut buf = [0u8; 64];
+    let mut digests = 0u128;
+    sealed(|| {
+        for i in 0..100u64 {
+            let _res = link.send(End::A, &[i as u8; 16]);
+            link.turn(i * 10_000);
+            while link.recv(End::B, &mut buf).is_some() {}
+            let _due = link.next_due(i * 10_000);
+            let _counts = link.counts();
+            let _trace = link.trace_hash();
+            let mut d = Digester::new();
+            link.digest(&mut d);
+            digests ^= d.digest();
+        }
+    });
+    assert_ne!(digests, 0);
+}
+
+#[test]
+fn sockets_sealed_run() {
+    let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1)), 7777);
+    let alias = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(198, 51, 100, 1)), 7777);
+    let mut s = Sockets::new(
+        NetConfig::BASE
+            .with_sockets_max(6)
+            .with_rx_buf_bytes(256)
+            .with_max_routes(4)
+            .with_max_cuts(4)
+            .with_placed_faults(4),
+    );
+    s.set_faults(
+        NetFaults::NONE
+            .with_short_send(200_000)
+            .with_partial_recv(200_000)
+            .with_bit_flip(100_000)
+            .with_udp_drop(200_000),
+    );
+    let mut c = Chooser::seeded(99);
+    let mut rx = [0u8; 64];
+    let mut lens = [0u32; 8];
+    let mut digests = 0u128;
+    sealed(|| {
+        assert!(s.route(alias, addr, 1280).is_ok());
+        assert!(s.listen(0, addr, false).is_ok());
+        let _w = s.connect(2, alias, 0, &mut c);
+        assert!(s.accept_into_range(0, 1, 1).is_ok());
+        assert!(s.place(1, PlacedNetFault::ShortSend).is_ok());
+        let _so = s.send(2, b"abcdef", 1, &mut c);
+        let _rs = s.recv_state(1);
+        let _pm = s.packet_marks_ahead(1);
+        let _tr = s.take_rx(1, &mut rx, &mut c, true);
+        let _mr = s.maybe_reset(1, &mut c);
+        let _lp = s.last_packets(&mut lens);
+        let _sh = s.shutdown(2, Shut::Both);
+        let _cl = s.close(1);
+        let _cl2 = s.close(2);
+        assert!(s.bind_udp(3, addr).is_ok());
+        assert!(s.connect_udp(4, addr).is_ok());
+        let _us = s.udp_send(4, b"ping", 0, &mut c);
+        let _ur = s.udp_recv(3, &mut rx, 0);
+        assert!(s.cut_silent(4..5, addr).is_ok());
+        let _us2 = s.udp_send(4, b"drop", 0, &mut c);
+        s.heal();
+        assert!(s.cut_reset(4..5, addr).is_ok());
+        s.heal();
+        let mut dg = Digester::new();
+        s.digest(&mut dg);
+        digests ^= dg.digest();
+        s.drop_process();
+    });
+    assert_ne!(digests, 0);
+}
+
+#[test]
+fn disk_extensions_sealed_run() {
+    let mut d = Disk::new(
+        DiskConfig::BASE
+            .with_max_files(2)
+            .with_max_dirs(1)
+            .with_max_bytes_per_file(8192)
+            .with_max_name_len(32)
+            .with_handles(2)
+            .with_placed_faults(4),
+    );
+    d.set_faults(
+        DiskFaults::NONE
+            .with_byte_short_write(250_000)
+            .with_short_read(250_000),
+    );
+    let mut c = Chooser::seeded(99);
+    let mut page = AlignedPage([0x42; 4096]);
+    let mut rx = [0u8; 64];
+    sealed(|| {
+        let direct = OpenFlags::NONE
+            .with_read(true)
+            .with_write(true)
+            .with_create(true)
+            .with_direct(true);
+        assert!(d.open(0, b"/dir", direct, 0).is_ok());
+        assert!(d.write(0, 0, &page.0[..512], 0, &mut c).is_ok());
+        assert!(d.read(0, 0, &mut page.0[..512], 0, &mut c).is_ok());
+        assert!(d.datasync(0, 0, &mut c).is_ok());
+        let plain = OpenFlags::NONE
+            .with_read(true)
+            .with_write(true)
+            .with_create(true);
+        assert!(d.open(1, b"/plain", plain, 0).is_ok());
+        assert!(d.write(1, 0, b"hello world", 0, &mut c).is_ok());
+        assert!(d.read(1, 0, &mut rx[..11], 0, &mut c).is_ok());
+        assert!(d.datasync(1, 0, &mut c).is_ok());
+    });
 }

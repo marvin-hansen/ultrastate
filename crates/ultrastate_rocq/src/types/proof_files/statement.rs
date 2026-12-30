@@ -13,7 +13,7 @@ use crate::types::spec_file::{defined, kept_folded, listed, machine};
 /// uses. A step of a single machine has no guard.
 pub(super) fn terms(proof: &Proof<'_>) -> String {
     let translation = proof.translation;
-    let own: Vec<&Definition> = translation.invariant.definitions.iter().collect();
+    let own: Vec<&Definition> = proof.invariant.definitions.iter().collect();
     let mut out = head(&["Spec"]);
     out.push_str("Section Terms.\nContext {C : Constants}.\n");
     if let Some(cluster) = &translation.cluster {

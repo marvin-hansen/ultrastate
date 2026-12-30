@@ -88,6 +88,20 @@ impl DiskFaults {
         self
     }
 
+    /// This value with [`byte_short_write`](Self::byte_short_write) set, in parts per million.
+    #[must_use]
+    pub const fn with_byte_short_write(mut self, per_million: u32) -> Self {
+        self.byte_short_write = per_million;
+        self
+    }
+
+    /// This value with [`short_read`](Self::short_read) set, in parts per million.
+    #[must_use]
+    pub const fn with_short_read(mut self, per_million: u32) -> Self {
+        self.short_read = per_million;
+        self
+    }
+
     /// This value with [`any_sectors`](Self::any_sectors) set.
     #[must_use]
     pub const fn with_any_sectors(mut self, any_sectors: bool) -> Self {

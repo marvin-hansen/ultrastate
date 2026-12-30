@@ -56,6 +56,6 @@ impl RocqProof {
             let why = format!("no record {}", self.file().display());
             return Err(ReceiptError::invalid(why));
         };
-        Ok(RocqText::parse(&record)?.summary(self.source()?))
+        Ok(RocqText::parse(&record)?.summary(self.source()?, self.has_invariant()?))
     }
 }

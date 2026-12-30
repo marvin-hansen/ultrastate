@@ -522,7 +522,7 @@ a rule are:
 - `CHOOSE` from another set than a range, and a quantifier without a set or over the parts of a tuple;
 - a state variable that holds a set of functions or of sets;
 - a field of a message that holds a function or a set inside another value, as `[S -> [S -> T]]`, `[S -> SUBSET T]` or
-  `(SUBSET S) \X T`, or on something else than a range;
+  `(SUBSET S) \X T`, on something else than a range, or whose values have no default (such as a string or a message);
 - `@` in `[f EXCEPT ![k] = v]` where `f[k]` is a function that gives sets;
 - `s[i]` of a sequence of strings, functions, sets, messages or events, or of records or tuples that hold one: they have no
   value to stand outside the sequence;

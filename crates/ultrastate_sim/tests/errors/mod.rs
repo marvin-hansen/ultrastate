@@ -7,3 +7,7 @@
 
 #[cfg(test)]
 mod disk_error;
+#[cfg(test)]
+mod net_error;
+#[cfg(test)]
+mod packet_error;

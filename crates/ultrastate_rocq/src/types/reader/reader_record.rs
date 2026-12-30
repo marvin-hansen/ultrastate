@@ -8,6 +8,7 @@ use tla_tools_resolve::{Expr, ExprKind};
 
 use super::{Frame, Read, Reader, Value};
 use crate::types::ir::{Term, Ty, UnionTy};
+use crate::types::schema::Constructor;
 
 impl Reader<'_> {
     /// `[f |-> a, ...]`: a message where a field is `tag`, a step's result, or a record.
@@ -95,7 +96,14 @@ impl Reader<'_> {
         for (name, set) in &constructor.fields {
             let value = written(fields, name)
                 .ok_or_else(|| self.refuse(frame, expr, &format!("a message without {name}")))?;
-            terms.push(self.typed(value, frame, &set.element())?);
+            let term = self.typed(value, frame, &set.element())?;
+            if constructor.is_table_holder()
+                && let Some((lo, hi, _)) = Constructor::table_of(set)
+            {
+                terms.push(Term::Tabulate(Box::new(lo), Box::new(hi), Box::new(term)));
+            } else {
+                terms.push(term);
+            }
         }
         let term = Term::Tagged(constructor.name, terms);
         Ok(Value::Term(term, Ty::Union(union)))
@@ -152,6 +160,14 @@ impl Reader<'_> {
         let found = fields.find(|((known, _), _)| known == field);
         let ((_, set), value) = found
             .ok_or_else(|| self.refuse(frame, expr, &format!("no field {field} in {name}")))?;
+        if constructor.is_table_holder()
+            && let Some((lo, _, elem)) = Constructor::table_of(set)
+        {
+            return Ok(Value::of(
+                Term::Look(elem.element(), Box::new(lo), Box::new(value.clone())),
+                set.element(),
+            ));
+        }
         Ok(Value::of(value.clone(), set.element()))
     }
 }

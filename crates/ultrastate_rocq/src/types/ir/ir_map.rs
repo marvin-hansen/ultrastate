@@ -44,6 +44,8 @@ impl Term {
             Self::Tuple(items) => Self::Tuple(all(items, f)),
             Self::If(c, a, b) => Self::If(boxed(c, f), boxed(a, f), boxed(b, f)),
             Self::Update(g, k, v) => Self::Update(boxed(g, f), boxed(k, f), boxed(v, f)),
+            Self::Tabulate(a, b, g) => Self::Tabulate(boxed(a, f), boxed(b, f), boxed(g, f)),
+            Self::Look(ty, a, l) => Self::Look(ty.map(f), boxed(a, f), boxed(l, f)),
             Self::Match(on, arms, other) => {
                 let on = boxed(on, f);
                 let arms = arms.iter().map(|arm| arm.map(&mut *f)).collect();

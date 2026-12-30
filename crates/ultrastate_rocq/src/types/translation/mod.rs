@@ -59,7 +59,7 @@ pub struct Translation {
     pub(crate) assumptions: Vec<Term>,
     /// The Rocq names of the properties, in the order of `proof.txt`.
     pub(crate) properties: Vec<String>,
-    pub(crate) invariant: Invariant,
+    pub(crate) invariant: Option<Invariant>,
     /// Whether `Facts.v` stands beside `proof.txt`.
     has_facts: bool,
     /// The names of the lemmas that files of `hand/` prove.

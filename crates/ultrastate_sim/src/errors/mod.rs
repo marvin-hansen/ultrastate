@@ -6,5 +6,9 @@
 //! The errors.
 
 mod disk_error;
+mod net_error;
+mod packet_error;
 
 pub use disk_error::DiskError;
+pub use net_error::NetError;
+pub use packet_error::PacketError;

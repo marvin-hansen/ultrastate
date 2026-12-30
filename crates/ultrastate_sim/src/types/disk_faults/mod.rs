@@ -30,6 +30,8 @@ pub struct DiskFaults {
     sync_fail: u32,
     reserve_refused: u32,
     punch_refused: u32,
+    byte_short_write: u32,
+    short_read: u32,
     any_sectors: bool,
 }
 
@@ -47,6 +49,8 @@ impl DiskFaults {
         sync_fail: 0,
         reserve_refused: 0,
         punch_refused: 0,
+        byte_short_write: 0,
+        short_read: 0,
         any_sectors: false,
     };
 
@@ -130,6 +134,21 @@ impl DiskFaults {
     #[must_use]
     pub const fn punch_refused(self) -> u32 {
         self.punch_refused
+    }
+
+    /// A write on a non-direct handle writes fewer bytes than asked, cut at
+    /// any byte offset in `1..len` when `len >= 2`. Disabled inside sectors on
+    /// [`OpenFlags::direct`](crate::OpenFlags::direct) handles.
+    #[must_use]
+    pub const fn byte_short_write(self) -> u32 {
+        self.byte_short_write
+    }
+
+    /// A read returns fewer bytes than available, cut at any byte offset in
+    /// `1..avail` when `avail >= 2`, even before EOF.
+    #[must_use]
+    pub const fn short_read(self) -> u32 {
+        self.short_read
     }
 
     /// Whether a power loss keeps any of the sectors of a write that no

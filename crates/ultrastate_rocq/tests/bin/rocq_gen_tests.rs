@@ -188,3 +188,34 @@ fn rocq_gen_does_not_write_into_a_folder_by_hand() {
     assert!(text(&output.stderr).contains("a folder of files by hand, as output"));
     assert!(!rocq.join("Spec.v").exists());
 }
+
+#[test]
+fn rocq_gen_without_an_invariant_writes_only_spec_and_exec() {
+    let scratch = scratch("rocq_gen_translation_only");
+    let rocq = copied_timers(&scratch);
+    replace_in(&rocq.join("proof.txt"), "invariant Inv\n", "");
+    let output = rocq_gen(&[&rocq]);
+    assert!(output.status.success(), "{}", text(&output.stderr));
+    let out = rocq.join("out");
+    assert!(out.join("Spec.v").is_file());
+    assert!(out.join("Exec.v").is_file());
+    assert!(!out.join("Safety.v").exists());
+    assert!(!out.join("Inv.v").exists());
+    assert!(!out.join("inv").exists());
+    assert!(rocq_gen(&[Path::new("--check"), &rocq]).status.success());
+
+    let cases = scratch.join("cases");
+    let cases_output = rocq_gen(&[Path::new("--cases"), &cases, &rocq]);
+    assert!(
+        cases_output.status.success(),
+        "{}",
+        text(&cases_output.stderr)
+    );
+    assert!(cases.join("cases.txt").is_file());
+
+    std::fs::create_dir_all(rocq.join("hand")).unwrap();
+    std::fs::write(rocq.join("hand/L_Old.v"), "").unwrap();
+    let refused = rocq_gen(&[&rocq]);
+    assert!(!refused.status.success());
+    assert!(text(&refused.stderr).contains("hand/L_Old.v, the name of no lemma"));
+}

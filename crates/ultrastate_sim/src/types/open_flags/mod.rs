@@ -17,6 +17,10 @@
 /// a write also makes durable whatever else of the file was written and not
 /// yet synced, where a kernel syncs only the range written, and it is never
 /// torn, where real media can keep a part of it.
+/// A file opened [`direct`](Self::direct) enforces `sector_size` alignment
+/// on file offsets, lengths, and buffer pointers for reads and writes, on
+/// every individual piece of a gathered write, and on offsets and lengths of
+/// hole punches.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct OpenFlags {
     read: bool,
@@ -26,6 +30,7 @@ pub struct OpenFlags {
     truncate: bool,
     directory: bool,
     durable: bool,
+    direct: bool,
 }
 
 impl OpenFlags {
@@ -38,6 +43,7 @@ impl OpenFlags {
         truncate: false,
         directory: false,
         durable: false,
+        direct: false,
     };
 
     /// Reads are allowed.
@@ -128,6 +134,19 @@ impl OpenFlags {
     #[must_use]
     pub const fn with_durable(mut self, durable: bool) -> Self {
         self.durable = durable;
+        self
+    }
+
+    /// Transfers require `sector_size` alignment, as with `O_DIRECT`.
+    #[must_use]
+    pub const fn direct(self) -> bool {
+        self.direct
+    }
+
+    /// This value with [`direct`](Self::direct) set.
+    #[must_use]
+    pub const fn with_direct(mut self, direct: bool) -> Self {
+        self.direct = direct;
         self
     }
 }

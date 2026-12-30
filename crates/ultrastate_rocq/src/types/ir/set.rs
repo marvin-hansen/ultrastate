@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use super::{Arm, Term, Ty, UnionTy};
+use super::{Arith, Arm, Term, Ty, UnionTy};
 
 /// A set, as the domain of a type or a quantifier, or as the value of a state variable.
 #[derive(Clone, Debug, PartialEq)]
@@ -78,6 +78,39 @@ impl Set {
     /// Whether this is `{}`.
     pub(crate) fn is_empty(&self) -> bool {
         matches!(self, Self::Values(values, _) if values.is_empty())
+    }
+
+    /// The inclusive bounds `(a, b)` if this is a range `a..b` or `0..(k - 1)`.
+    pub(crate) fn range_bounds(&self) -> Option<(Term, Term)> {
+        match self {
+            Self::Range(a, b) => Some(((**a).clone(), (**b).clone())),
+            Self::Members(_, k) => Some((
+                Term::Int(0),
+                Term::Arith(Arith::Sub, k.clone(), Box::new(Term::Int(1))),
+            )),
+            Self::Nat
+            | Self::Int
+            | Self::Booleans
+            | Self::Enum(_)
+            | Self::Values(..)
+            | Self::Union(..)
+            | Self::Intersection(..)
+            | Self::Minus(..)
+            | Self::Filter(..)
+            | Self::Image(..)
+            | Self::Data(..)
+            | Self::State(..)
+            | Self::Subsets(_)
+            | Self::Product(_)
+            | Self::Record(_)
+            | Self::Cases(..)
+            | Self::Functions(..)
+            | Self::Sequences(..)
+            | Self::Elements(..)
+            | Self::If(..)
+            | Self::Match(..)
+            | Self::Defined(..) => None,
+        }
     }
 
     /// Whether both are written as the same set. The name a definition gives one does not count.

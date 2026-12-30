@@ -12,7 +12,8 @@ use super::super::changed::{apply_error, elements};
 use super::super::table::Table;
 use super::super::types_of::{TypesOf, same};
 use crate::RocqError;
-use crate::types::ir::{Ty, UnionTy};
+use crate::types::ir::{Set, Ty, UnionTy};
+use crate::types::schema::Constructor;
 use crate::types::translation::Translation;
 
 /// Writes the values of one configuration as Rocq terms: each node by its name, the names that
@@ -170,9 +171,77 @@ impl<'a> Writer<'a> {
         let mut parts = vec![constructor.name.clone()];
         for (name, set) in &constructor.fields {
             let held = apply_error(value.apply(&Value::str(name)))?;
-            parts.push(self.value(&set.element(), &held)?);
+            if constructor.is_table_holder()
+                && let Some((_, _, elem)) = Constructor::table_of(set)
+            {
+                parts.push(self.table(&constructor.tag, name, set, &elem, &held)?);
+            } else {
+                parts.push(self.value(&set.element(), &held)?);
+            }
         }
         Ok(format!("({})", parts.join(" ")))
+    }
+
+    /// A message field holding a function or a subset on a range, written as a list in ascending
+    /// key order (rule R24).
+    fn table(
+        &self,
+        tag: &str,
+        field_name: &str,
+        set: &Set,
+        elem: &Set,
+        held: &Value,
+    ) -> Result<String, RocqError> {
+        let sorted_ints = |keys: Vec<Value>| -> Result<Vec<Value>, RocqError> {
+            let mut pairs = Vec::with_capacity(keys.len());
+            for key in keys {
+                let n = key
+                    .as_int()
+                    .ok_or_else(|| RocqError::new(&format!("a non-integer key {key}"), None))?;
+                pairs.push((n, key));
+            }
+            pairs.sort_by_key(|(n, _)| *n);
+            Ok(pairs.into_iter().map(|(_, key)| key).collect())
+        };
+        if matches!(set, Set::Functions(..)) {
+            let keys = sorted_ints(elements(&apply_error(held.domain())?)?)?;
+            let mut vals = Vec::with_capacity(keys.len());
+            for key in &keys {
+                let item = apply_error(held.apply(key))?;
+                vals.push(self.value(&elem.element(), &item)?);
+            }
+            return Ok(format!("[{}]", vals.join("; ")));
+        }
+        let variant = self
+            .types
+            .messages
+            .iter()
+            .find(|variant| variant.tag() == tag)
+            .ok_or_else(|| RocqError::new(&format!("no message variant for tag {tag}"), None))?;
+        let field = variant
+            .fields()
+            .iter()
+            .find(|field| field.name() == field_name)
+            .ok_or_else(|| RocqError::new(&format!("no field {field_name} in {tag}"), None))?;
+        let ultrastate_tla::TlaType::Subset(base) = field.ty() else {
+            return Err(RocqError::new(
+                &format!("field {field_name} of {tag} is no subset"),
+                None,
+            ));
+        };
+        let keys = sorted_ints(self.types.all(base)?)?;
+        let held_items = elements(held)?;
+        let flags: Vec<&str> = keys
+            .iter()
+            .map(|key| {
+                if held_items.iter().any(|item| same(item, key)) {
+                    "true"
+                } else {
+                    "false"
+                }
+            })
+            .collect();
+        Ok(format!("[{}]", flags.join("; ")))
     }
 
     /// A function on integers: its most frequent value, and the others at their keys.

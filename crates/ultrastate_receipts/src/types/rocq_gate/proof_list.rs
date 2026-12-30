@@ -13,6 +13,7 @@ use crate::{ReceiptError, RocqSource};
 pub struct ProofList {
     source: RocqSource,
     module: Option<String>,
+    invariant: Option<String>,
     properties: Vec<String>,
     configurations: Vec<String>,
 }
@@ -26,7 +27,7 @@ impl ProofList {
     }
 
     /// What `text` names. An error for a line of other words, for a name given twice, without a
-    /// property, for a translated specification without one module, one invariant and a
+    /// property, for a translated specification without one module, at most one invariant and a
     /// configuration, and for a specification written in Rocq that names a module or a
     /// configuration.
     pub fn parse(text: &str) -> Result<Self, String> {
@@ -67,9 +68,11 @@ impl ProofList {
         }
         let counts = (modules.len(), invariants.len(), configurations.len());
         match (source, counts) {
-            (RocqSource::Tla, (1, 1, 1..)) | (RocqSource::Rocq, (0, 0 | 1, 0)) => {}
+            (RocqSource::Tla, (1, 0 | 1, 1..)) | (RocqSource::Rocq, (0, 0 | 1, 0)) => {}
             (RocqSource::Tla, _) => {
-                return Err("it does not name one module, one invariant and a configuration".into())
+                return Err(
+                    "it does not name one module, at most one invariant and a configuration".into(),
+                )
             }
             (RocqSource::Rocq, _) => {
                 let why = "a specification written in Rocq has no module, no configuration and at \
@@ -80,6 +83,7 @@ impl ProofList {
         Ok(Self {
             source,
             module: modules.into_iter().next(),
+            invariant: invariants.into_iter().next(),
             properties,
             configurations,
         })
@@ -95,6 +99,12 @@ impl ProofList {
     #[must_use]
     pub fn module(&self) -> Option<&str> {
         self.module.as_deref()
+    }
+
+    /// The invariant to prove, if `proof.txt` names one.
+    #[must_use]
+    pub fn invariant(&self) -> Option<&str> {
+        self.invariant.as_deref()
     }
 
     /// The properties to prove, by name.

@@ -13,7 +13,7 @@ mod statement;
 
 use crate::RocqError;
 use crate::types::generated_file::GeneratedFile;
-use crate::types::invariant::Conjunct;
+use crate::types::invariant::{Conjunct, Invariant};
 use crate::types::printer::Printer;
 use crate::types::spec_file::LICENCE;
 use crate::types::translation::Translation;
@@ -22,13 +22,14 @@ use kind::Kind;
 /// What the texts of the proof speak of.
 struct Proof<'t> {
     translation: &'t Translation,
+    invariant: &'t Invariant,
     printer: &'t Printer<'t>,
     kinds: Vec<Kind>,
 }
 
 impl Proof<'_> {
     fn conjuncts(&self) -> &[Conjunct] {
-        &self.translation.invariant.conjuncts
+        &self.invariant.conjuncts
     }
 
     /// The names of the conjuncts.
@@ -40,10 +41,14 @@ impl Proof<'_> {
 
 /// The files that prove the properties of `translation`, without the attempts at the lemmas
 /// that `hand/` proves.
-pub(crate) fn files(translation: &Translation) -> Result<Vec<GeneratedFile>, RocqError> {
-    let printer = Printer::new(&translation.invariant.schema, &translation.types());
+pub(crate) fn files(
+    translation: &Translation,
+    invariant: &Invariant,
+) -> Result<Vec<GeneratedFile>, RocqError> {
+    let printer = Printer::new(&invariant.schema, &translation.types());
     let proof = Proof {
         translation,
+        invariant,
         printer: &printer,
         kinds: kind::all(translation, &printer),
     };

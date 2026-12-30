@@ -179,8 +179,14 @@ impl Reader<'_> {
                 let set = self.set(expr, frame)?;
                 self.check_elements(&set, expr, frame)?;
                 if union == UnionTy::Message && self.schema.has_function(&set.element()) {
-                    let what = "a message with a field that holds a function or a set";
-                    return Err(self.refuse(frame, expr, what));
+                    let ok = Constructor::table_of(&set).is_some_and(|(_, _, elem)| {
+                        let ty = elem.element();
+                        !self.schema.has_function(&ty) && self.schema.has_default(&ty)
+                    });
+                    if !ok {
+                        let what = "a message with a field that holds a function or a set inside another value, or on no range";
+                        return Err(self.refuse(frame, expr, what));
+                    }
                 }
                 fields.push(((*name).to_owned(), set));
             }

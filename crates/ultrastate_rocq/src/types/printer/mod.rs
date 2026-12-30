@@ -113,6 +113,8 @@ pub(crate) struct Printer<'s> {
     place: RefCell<Option<Location>>,
     /// Whether the text uses the library's `Sequences.v`.
     sequences: Cell<bool>,
+    /// Whether the text uses the library's `Tables.v`.
+    tables: Cell<bool>,
 }
 
 impl<'s> Printer<'s> {
@@ -131,6 +133,7 @@ impl<'s> Printer<'s> {
             refused: RefCell::default(),
             place: RefCell::default(),
             sequences: Cell::default(),
+            tables: Cell::default(),
         }
     }
 

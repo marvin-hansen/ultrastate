@@ -20,6 +20,8 @@ mod disk_dirs_reclaim_tests;
 #[cfg(test)]
 mod disk_dirs_tests;
 #[cfg(test)]
+mod disk_extensions_tests;
+#[cfg(test)]
 mod disk_isolation_tests;
 #[cfg(test)]
 mod disk_log_read_tests;

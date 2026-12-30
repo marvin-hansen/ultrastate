@@ -16,7 +16,8 @@ fn each_flag_is_set_and_read() {
         .with_exclusive(true)
         .with_truncate(true)
         .with_directory(true)
-        .with_durable(true);
+        .with_durable(true)
+        .with_direct(true);
     let set = [
         all.read(),
         all.write(),
@@ -25,8 +26,9 @@ fn each_flag_is_set_and_read() {
         all.truncate(),
         all.directory(),
         all.durable(),
+        all.direct(),
     ];
-    assert_eq!(set, [true; 7]);
+    assert_eq!(set, [true; 8]);
     let none = OpenFlags::NONE;
     let unset = [
         none.read(),
@@ -36,8 +38,10 @@ fn each_flag_is_set_and_read() {
         none.truncate(),
         none.directory(),
         none.durable(),
+        none.direct(),
     ];
-    assert_eq!(unset, [false; 7]);
+    assert_eq!(unset, [false; 8]);
     assert_eq!(OpenFlags::default(), none);
     assert!(!all.with_durable(false).durable());
+    assert!(!all.with_direct(false).direct());
 }

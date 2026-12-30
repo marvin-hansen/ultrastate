@@ -82,6 +82,10 @@ pub(crate) enum Term {
     Concat(Box<Term>, Box<Term>),
     /// The element at an index from 1, and the sequence's element type.
     At(Ty, Box<Term>, Box<Term>),
+    /// The list of values of a function on a range `a..b` (rule R24).
+    Tabulate(Box<Term>, Box<Term>, Box<Term>),
+    /// The function of a table starting at `a`, with default of the given element type (rule R24).
+    Look(Ty, Box<Term>, Box<Term>),
     /// `[x \in 1..k |-> body]`.
     SequenceOf(String, Box<Term>, Box<Term>),
     Tuple(Vec<Term>),
