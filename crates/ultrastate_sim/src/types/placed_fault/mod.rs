@@ -53,4 +53,13 @@ pub enum PlacedFault {
     /// elsewhere. On an operation that is no read it is
     /// [`PlacedFault::Fail`].
     MisdirectedRead,
+    /// Cut a write on a non-direct handle at a byte offset in `1..len` when
+    /// `len >= 2`, and report how much was written. A 1-byte write or a write
+    /// on an [`OpenFlags::direct`](crate::OpenFlags::direct) handle is written
+    /// whole.
+    ByteShortWrite,
+    /// Cut a read at a byte offset in `1..avail` when `avail >= 2`, and report
+    /// how much was read. A 1-byte read is read whole; on an operation that is
+    /// no read it is [`PlacedFault::Fail`].
+    ShortRead,
 }

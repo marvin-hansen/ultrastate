@@ -59,7 +59,7 @@ Option A wins for four reasons:
 | C7 | Staged | [`rocq/step/`](../../rocq/step/) (`Step.v`, `Cover.v`) staged; `core.txt` format documented in [`rocq/README.md`](../../rocq/README.md) | Emit core check harness and implement `--core` gate, `Step_reads`/`Step_closed`/`Domain_read`/`Step_index`/`Cover`, and `same-but-constants` |
 | C8 | Partial / Staged | `ultrastate_sweep` implements full BFS, rank-ordered covering search, symmetry, certificates, and `*.covering.md`; [`rocq/cluster/`](../../rocq/cluster/) staged | Wire Rocq-proved `Next_covers`/`Still`/`<Property>_covered`, `Text.v`/`Start.v`/`States_<k>.v`, and `--covering`/`--states`/`--cluster` gates |
 | C9 | Not Started | Restart preservation argued in prose in [`docs/PROOF_TRANSFER.md`](../../docs/PROOF_TRANSFER.md); contract designed in [`rocq/README.md`](../../rocq/README.md) | Generate `<name>_node`, emit `Restart_stored`/`Number_kept`/`Number_set`/`Restart_agrees`, and implement `--program` gate |
-| C10 | Partial | `ultrastate_sim` holds seeded chooser, RNG, digest, and simulated disk | Move sockets, datagrams, `PacketLink`, scripted peers, multi-machine worlds, drifting clocks, silent partitions, and disk fault extensions (see [`2026-12-28-longshore-needs.md`](2026-12-28-longshore-needs.md)) |
+| C10 | Partial | `ultrastate_sim` holds seeded chooser, RNG, digest, and simulated disk; `PacketLink`, 11 shared `Fault` constants, `Sockets` + `PacketMarks` + 2-phase hooks, and 4 `Disk` extensions are implemented and verified on branch `relocate-network-simulator` (pending merge to `main`) | Merge `relocate-network-simulator`; add scripted peers, multi-machine worlds, drifting clocks, and opt-in `IoQueue` in `add-cluster-sim-and-io-queue` (see [`2026-12-28-longshore-needs.md`](2026-12-28-longshore-needs.md)) |
 | C11 | Not Started | Fixture `timers` covers a single machine in `Spec.v`, without a caller contract or side-by-side runner | Define single-machine caller contract and side-by-side core/caller exploration harness |
 | C12 | Partial | `rocq.receipt.md` implemented (`check`, `stale`, offline SHA-256 chain); legacy `*.receipt.md`, `*.covering.md`, `proof.receipt.md` still active | Implement `core.receipt.md`, `cluster.receipt.md`, `program.receipt.md`; retire legacy generator, `ultrastate_reads`, and TLAPS |
 
@@ -131,15 +131,17 @@ Addresses Longshore follow-up 3 and
 split into three decoupled pieces so simulator relocation advances without waiting on `rust_gen`,
 and Longshore deduplication advances without waiting on greenfield multi-machine APIs:
 
-1. **Relocate network simulator (drafted in
-   [`relocate-network-simulator`](../changes/relocate-network-simulator/proposal.md)):** keep
-   everything inside `crates/ultrastate_sim` (zero dependencies, `#![deny(unsafe_code)]`,
+1. **Relocate network simulator (implemented and verified on branch `relocate-network-simulator`,
+   pending merge to `main`; [`relocate-network-simulator`](../changes/relocate-network-simulator/proposal.md)):**
+   keep everything inside `crates/ultrastate_sim` (zero dependencies, `#![deny(unsafe_code)]`,
    `publish = false`, `rust-version = "1.89"`), moving `PacketLink`, 11 shared `Fault` constants,
    and plain-call `Sockets` (with `PacketMarks`, routes, `cut_reset`, TCP-safe `cut_silent`, and
    two-phase hooks for external zero-copy engines), plus the four `Disk` extensions (byte-granular
    short writes, mid-file short reads, `OpenFlags::direct` alignment enforcement, and
-   `Disk::datasync` refusing directories). Longshore's complementary change
-   `move-network-simulator-to-ultrastate` depends only on this change landing on `main`.
+   `Disk::datasync` refusing directories). Verified with 291 unit + 4 sealed tests (default and
+   Rust `1.89`), 1,172/1,172 mutants passing (`1,106 caught, 66 unviable`), and full Longshore
+   scratch parity across all 19 `longshore_sim` targets. Longshore's complementary change
+   `move-network-simulator-to-ultrastate` depends only on this branch merging to `main`.
 2. **Multi-machine cluster sim and opt-in `IoQueue` (drafted in
    [`add-cluster-sim-and-io-queue`](../changes/add-cluster-sim-and-io-queue/proposal.md)):** add
    global-vs-local `Clock`, `Machine`, `Cluster` (over shared `Sockets`, with untimed digest mode

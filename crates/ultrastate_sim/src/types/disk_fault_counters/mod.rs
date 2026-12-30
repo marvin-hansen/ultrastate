@@ -27,6 +27,8 @@ pub struct DiskFaultCounters {
     pub(crate) sync_fail: Count,
     pub(crate) reserve_refused: Count,
     pub(crate) punch_refused: Count,
+    pub(crate) byte_short_write: Count,
+    pub(crate) short_read: Count,
     pub(crate) placed_fail: Count,
     pub(crate) placed_fail_after: Count,
 }
@@ -102,6 +104,18 @@ impl DiskFaultCounters {
     #[must_use]
     pub const fn punch_refused(self) -> u64 {
         self.punch_refused.get()
+    }
+
+    /// Writes cut short at a byte offset strictly inside the transfer.
+    #[must_use]
+    pub const fn byte_short_write(self) -> u64 {
+        self.byte_short_write.get()
+    }
+
+    /// Reads cut short at a byte offset strictly inside available bytes.
+    #[must_use]
+    pub const fn short_read(self) -> u64 {
+        self.short_read.get()
     }
 
     /// Operations failed by a placed [`PlacedFault::Fail`](crate::PlacedFault::Fail),

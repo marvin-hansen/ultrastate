@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The types: the chooser, its script and its random numbers, the digest,
-//! and the disk.
+//! the disk, the packet link, and simulated sockets.
 
 mod asked;
 mod chooser;
@@ -16,12 +16,24 @@ mod disk;
 mod disk_config;
 mod disk_fault_counters;
 mod disk_faults;
+mod end;
 mod fault;
 mod kind;
+mod net_addr;
+mod net_config;
+mod net_fault_counters;
+mod net_faults;
 mod open_flags;
+mod packet_counts;
+mod packet_faults;
+mod packet_link;
+mod packet_sizes;
 mod placed_fault;
+mod placed_net_fault;
 mod prng;
 mod script;
+mod shut;
+mod sockets;
 mod status;
 
 pub use asked::Asked;
@@ -33,10 +45,22 @@ pub use disk::Disk;
 pub use disk_config::DiskConfig;
 pub use disk_fault_counters::DiskFaultCounters;
 pub use disk_faults::DiskFaults;
+pub use end::End;
 pub use fault::Fault;
 pub use kind::Kind;
+pub use net_addr::NetAddr;
+pub use net_config::NetConfig;
+pub use net_fault_counters::NetFaultCounters;
+pub use net_faults::NetFaults;
 pub use open_flags::OpenFlags;
+pub use packet_counts::PacketCounts;
+pub use packet_faults::PacketFaults;
+pub use packet_link::PacketLink;
+pub use packet_sizes::PacketSizes;
 pub use placed_fault::PlacedFault;
+pub use placed_net_fault::PlacedNetFault;
 pub use prng::Prng;
 pub use script::{Branch, Script};
+pub use shut::Shut;
+pub use sockets::{ConnectOutcome, RecvState, SendOutcome, Sockets};
 pub use status::Status;

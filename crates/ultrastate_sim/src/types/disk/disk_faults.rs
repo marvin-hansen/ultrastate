@@ -14,6 +14,43 @@ use super::read_error_sector::ReadErrorSector;
 use super::Disk;
 use crate::{Chooser, DiskError, Gather, Kind};
 
+/// Check that `file_off` and `len` are multiples of `sector_size`.
+pub(super) fn check_direct_range(
+    sector_size: u32,
+    file_off: u64,
+    len: u64,
+) -> Result<(), DiskError> {
+    let s = u64::from(sector_size);
+    if !file_off.is_multiple_of(s) || !len.is_multiple_of(s) {
+        return Err(DiskError::Invalid);
+    }
+    Ok(())
+}
+
+/// Check that `slice`'s pointer address and length are multiples of
+/// `sector_size`.
+pub(super) fn check_direct_slice(sector_size: u32, slice: &[u8]) -> Result<(), DiskError> {
+    let s = sector_size as usize;
+    if !slice.len().is_multiple_of(s) || !(slice.as_ptr() as usize).is_multiple_of(s) {
+        return Err(DiskError::Invalid);
+    }
+    Ok(())
+}
+
+/// Check alignment for a gathered write on a direct handle: file offset and
+/// every individual piece's length and pointer address.
+pub(super) fn check_direct_gather<G: Gather + ?Sized>(
+    sector_size: u32,
+    file_off: u64,
+    data: &G,
+) -> Result<(), DiskError> {
+    check_direct_range(sector_size, file_off, 0)?;
+    for i in 0..data.pieces() {
+        check_direct_slice(sector_size, data.piece(i))?;
+    }
+    Ok(())
+}
+
 /// Where a write of `len` bytes at `file_off` can be cut at a sector
 /// boundary inside it: the first boundary, and how many there are; none
 /// for a write within one sector.
@@ -143,6 +180,22 @@ impl Disk {
             commit(self, ii, file_off, cut_len, data);
         }
         self.counters.short_write.one();
+        cut_len
+    }
+
+    /// A write cut at a byte offset in `1..len` (`len >= 2`), reporting how
+    /// much was written.
+    pub(super) fn inject_byte_short_write<G: Gather + ?Sized>(
+        &mut self,
+        ii: usize,
+        file_off: u64,
+        data: &G,
+        chooser: &mut Chooser,
+    ) -> usize {
+        let len = total(data);
+        let cut_len = 1 + chooser.below(Kind::Size, (len - 1) as u64) as usize;
+        commit(self, ii, file_off, cut_len, data);
+        self.counters.byte_short_write.one();
         cut_len
     }
 

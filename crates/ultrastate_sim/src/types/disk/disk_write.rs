@@ -10,7 +10,9 @@
 //! meets one fault, placed or drawn, and is synced once for a file opened
 //! for durable writes.
 
-use super::disk_faults::{misdirect_slot_count, pick_misdirected_off, sector_cut_bounds};
+use super::disk_faults::{
+    check_direct_gather, misdirect_slot_count, pick_misdirected_off, sector_cut_bounds,
+};
 use super::Disk;
 use crate::{Chooser, DiskError, Fault, Gather, PlacedFault};
 
@@ -87,15 +89,19 @@ impl Disk {
         if !open.flags.write() {
             return Err(DiskError::BadHandle);
         }
+        if open.flags.direct() {
+            check_direct_gather(self.sector_size, at, data)?;
+        }
         let end = at
             .checked_add(total(data) as u64)
             .ok_or(DiskError::NoSpace)?;
         if end > self.max_bytes_per_file as u64 {
             return Err(DiskError::NoSpace);
         }
+        let direct = open.flags.direct();
         let res = match placed {
-            Some(fault) => self.write_placed(ii, at, data, fault, chooser),
-            None => self.write_rolled(ii, at, data, chooser),
+            Some(fault) => self.write_placed(ii, at, data, fault, direct, chooser),
+            None => self.write_rolled(ii, at, data, direct, chooser),
         };
         match res {
             Ok(n) if open.flags.durable() && n > 0 => self.settle_durable_write(ii, n, chooser),
@@ -109,6 +115,7 @@ impl Disk {
         ii: usize,
         file_off: u64,
         data: &G,
+        direct: bool,
         chooser: &mut Chooser,
     ) -> Result<usize, DiskError> {
         let len = total(data);
@@ -128,6 +135,9 @@ impl Disk {
         let cuts = sector_cut_bounds(file_off, len, s);
         if cuts.is_some() && chooser.chance(Fault::SHORT_WRITE, f.short_write()) {
             return Ok(self.inject_short_write(ii, file_off, data, chooser));
+        }
+        if !direct && len >= 2 && chooser.chance(Fault::BYTE_SHORT_WRITE, f.byte_short_write()) {
+            return Ok(self.inject_byte_short_write(ii, file_off, data, chooser));
         }
         if chooser.chance(Fault::TORN_REPORTED, f.torn_reported()) {
             return self.inject_torn_write(ii, file_off, data, true, chooser);
@@ -152,12 +162,13 @@ impl Disk {
         file_off: u64,
         data: &G,
         fault: PlacedFault,
+        direct: bool,
         chooser: &mut Chooser,
     ) -> Result<usize, DiskError> {
         let len = total(data);
         let s = u64::from(self.sector_size);
         match fault {
-            PlacedFault::Fail | PlacedFault::MisdirectedRead => {
+            PlacedFault::Fail | PlacedFault::MisdirectedRead | PlacedFault::ShortRead => {
                 self.counters.placed_fail.one();
                 Err(DiskError::Io)
             }
@@ -177,6 +188,14 @@ impl Disk {
             PlacedFault::ShortWrite => {
                 if sector_cut_bounds(file_off, len, s).is_some() {
                     Ok(self.inject_short_write(ii, file_off, data, chooser))
+                } else {
+                    commit(self, ii, file_off, len, data);
+                    Ok(len)
+                }
+            }
+            PlacedFault::ByteShortWrite => {
+                if !direct && len >= 2 {
+                    Ok(self.inject_byte_short_write(ii, file_off, data, chooser))
                 } else {
                     commit(self, ii, file_off, len, data);
                     Ok(len)

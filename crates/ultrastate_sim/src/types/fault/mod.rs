@@ -43,6 +43,32 @@ impl Fault {
     pub const RESERVE_REFUSED: Self = Self::new("ReserveRefused");
     /// A hole punch is refused.
     pub const PUNCH_REFUSED: Self = Self::new("PunchRefused");
+    /// A write stops at a byte offset strictly inside the transfer.
+    pub const BYTE_SHORT_WRITE: Self = Self::new("ByteShortWrite");
+    /// A read stops at a byte offset strictly inside the available data.
+    pub const SHORT_READ: Self = Self::new("ShortRead");
+    /// A connect is refused.
+    pub const CONNECT_REFUSED: Self = Self::new("ConnectRefused");
+    /// A connection is reset.
+    pub const RESET: Self = Self::new("Reset");
+    /// A send moves fewer bytes than asked.
+    pub const SHORT_SEND: Self = Self::new("ShortSend");
+    /// A receive returns fewer bytes than are waiting.
+    pub const PARTIAL_RECV: Self = Self::new("PartialRecv");
+    /// An operation or packet is held back.
+    pub const DELAY: Self = Self::new("Delay");
+    /// A datagram is dropped.
+    pub const UDP_DROP: Self = Self::new("UdpDrop");
+    /// A completion or packet arrives after later ones.
+    pub const REORDER: Self = Self::new("Reorder");
+    /// A packet on a link is lost.
+    pub const LOSS: Self = Self::new("Loss");
+    /// A packet on a link arrives twice.
+    pub const DUPLICATE: Self = Self::new("Duplicate");
+    /// The machine loses power: what was not synced may be gone.
+    pub const POWER_LOSS: Self = Self::new("PowerLoss");
+    /// A fault is placed on an operation by number.
+    pub const PLACED: Self = Self::new("Placed");
 
     /// The fault called `name`.
     #[must_use]

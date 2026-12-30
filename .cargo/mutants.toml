@@ -219,6 +219,47 @@ exclude_re = [
     # and the second its high 64 bits zero, and on disjoint bits `|` and `^`
     # agree.
     'replace \| with \^ in Digester::digest$',
+    # `if cut_len > 0` as `>=`: `commit` returns immediately when `left == 0`,
+    # and `sector_cut_bounds.is_some()` implies `cut_len >= 1`.
+    'types/disk/disk_faults\.rs:179:20: replace > with >= in Disk::inject_short_write$',
+    # `next_order` increments monotonically on every `launch`, so `(due, order)`
+    # keys in `flight` are strictly unique; `k` never equals `bk`.
+    'types/packet_link/digest\.rs:51:59: replace < with <= in PacketLink::digest_flight$',
+    # `flight[flight_len]` holds the element just copied to `flight[0]`; on
+    # every sift-down iteration `key(flight[least]) <= key(flight[at]) ==
+    # key(flight[flight_len])`, so reading `child == flight_len` never wins.
+    'types/packet_link/flight\.rs:66:36: replace < with <= in PacketLink::flight_pop$',
+    # Unique `(due, order)` keys and `child != least`, so `key(child)` never
+    # equals `key(least)`.
+    'types/packet_link/flight\.rs:67:53: replace < with <= in PacketLink::flight_pop$',
+    # `Cuts::insert` deduplicates exact 4-tuple entries via `contains` before
+    # scanning, so `e.key()` never equals `k`.
+    'types/sockets/cuts\.rs:71:35: replace > with >= in Cuts::insert$',
+    # Reversing `>` to `<` in `Cuts::insert` produces descending instead of
+    # ascending canonical order identically for all insertion sequences;
+    # `Cuts` is private and only read by full scans and `Digest`.
+    'types/sockets/cuts\.rs:71:35: replace > with < in Cuts::insert$',
+    # `Routes::insert` updates and returns early on `r.addr == addr` before
+    # scanning, so `addr_key(r.addr)` never equals `key`.
+    'types/sockets/routes\.rs:74:44: replace > with >= in Routes::insert$',
+    # Reversing `>` to `<` in `Routes::insert` produces descending instead of
+    # ascending canonical order identically for all insertion sequences;
+    # `Routes` is private and only read by `find` and `Digest`.
+    'types/sockets/routes\.rs:74:44: replace > with < in Routes::insert$',
+    # `rx_head` is only ever consumed modulo `rx_buf_bytes` across `udp_send`,
+    # `udp_recv`, and `Sockets::digest`, so adding `cap` leaves every ring
+    # index unchanged (barring `usize` overflow).
+    'types/sockets/datagram\.rs:168:36: replace % with \+ in Sockets::udp_recv$',
+    # Same: `rx_head` is only ever consumed modulo `rx_buf_bytes` across
+    # `push_rx_bytes`, `copy_out_rx`, and `Sockets::digest`.
+    'types/sockets/stream_io\.rs:258:52: replace % with \+ in Sockets::copy_out_rx$',
+    # `FIRM = 1 << 63` and cumulative byte offset `at < 2^63` have disjoint
+    # bits, where `|` and `^` agree.
+    'types/sockets/packet_marks\.rs:77:53: replace \| with \^ in PacketMarks::sent$',
+    # Inverting the `firm` boolean uniformly across every mark is a bijection
+    # on `(at - read, bool)` and preserves `Digest` equality/inequality for
+    # every pair of socket states.
+    'types/sockets/packet_marks\.rs:126:51: replace != with == in PacketMarks::digest$',
     # ultrastate_sweep.
     #
     # `self.broken | later.broken` as `^`: at every call `self` has broken
