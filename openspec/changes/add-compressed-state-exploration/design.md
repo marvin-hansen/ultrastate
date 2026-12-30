@@ -53,7 +53,7 @@ In the current codebase:
 - Changes to TLAPS proofs or full-exploration `receipt` targets.
 - Liveness, `sometimes`, `eventually`, or fairness under covering.
 - Replacing `edges` agreement checks against `tla-rs` or shortest-path counterexamples.
-- Z3/SMT integration in cluster search.
+- Z3/SMT integration in cluster search (D11).
 
 ## Decisions
 
@@ -232,6 +232,29 @@ Record one comparison table with:
 - Covering (1 thread and N threads, plus symmetry where valid): kept states, visited states, expanded states,
   controls, reduction factor, wall time, speedup vs. 1t and Nt full BFS, peak RSS, certificate verification time, and
   `--compare` equivalence result (0 uncovered, 0 unreachable, matching verdicts and planted bugs).
+
+### D11 Why Z3/SMT is excluded from cluster search
+
+Z3/SMT solves single-step questions over wide data domains, not the multi-step network explosion in UltraState's clusters:
+
+1. **Native bitset operations beat solver calls.** Generated `MessageSet` values are fixed-size `[u64; W]` bitsets
+   (`[u64; 8]` for VSR). Checking `M ⊆ M'` takes `W` bitwise `AND`/`CMP` instructions in registers—nanoseconds, with no
+   encoding or solver overhead and no loss of compression.
+2. **Graph search hits known SMT bottlenecks.**
+   - *State comparison (SymDIVINE):* explicit-control/symbolic-data search moved most runtime into quantified
+     bit-vector equivalence queries asking whether a symbolic state was already seen.
+   - *Unrolling depth (Apalache):* bounded SMT unrolling slows sharply past 10–15 steps on consensus protocols, while
+     UltraState's models reach depths of 36–59 (`MCParliamentCluster`: 36, `MCVsrCluster`: 41, `MCSynodCluster`: 59).
+   - *Spurious counterexamples:* abstractions that drop control–data correlations (such as merging per-control networks
+     by union) report unreachable violations that need replay/refinement loops. Exact antichain covering never invents
+     unreachable states.
+3. **Smaller TCB and no C++ solver dependency.** Translating Rust `step` or TLA+ `Step` into SMT formulas adds a
+   translator to the trusted computing base and pulls a C++ solver into `ultrastate_sweep`. Covering executes the
+   generated Rust directly and pairs with the ~50-line certificate verifier (D6).
+4. **Where Z3/SMT belongs instead.** Outside `CoveringSearch`, SMT fits one-step problems over large domains: TLAPS
+   already invokes Z3 for inductive proofs at arbitrary size; future work can test SMT/Kani-style checks on single-step
+   `step == Step` equivalence (`obligation_steps`, e.g., `StartPolling` at `154³` combinations or 64-bit Longshore
+   timestamps/offsets) and on one-step checks of candidate inductive invariants before proving them.
 
 ## Critical Thinking Evaluation (Paul and Elder)
 
