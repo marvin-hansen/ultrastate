@@ -17,6 +17,7 @@ pub use peer_action::{PeerAction, PeerStep};
 /// Steps deterministically against a [`Sockets`](crate::Sockets) slot or a
 /// [`PacketLink`](crate::PacketLink) end using caller-supplied raw bytes, with
 /// no awareness of application headers or cluster tags.
+#[derive(Clone)]
 pub struct ScriptedPeer {
     actions: Box<[PeerAction]>,
     action_len: usize,

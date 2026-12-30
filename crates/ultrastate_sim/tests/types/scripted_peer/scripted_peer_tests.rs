@@ -264,10 +264,12 @@ fn sockets_peer_errors_and_eof() {
         eof_peer.step_sockets(&mut sockets, client, &mut chooser),
         Ok(PeerStep::Received(0))
     );
+    assert_eq!(eof_peer.cursor(), 1);
     assert_eq!(
         eof_peer.step_sockets(&mut sockets, client, &mut chooser),
         Ok(PeerStep::Received(0))
     );
+    assert_eq!(eof_peer.cursor(), 2);
 }
 
 #[test]

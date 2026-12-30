@@ -19,6 +19,7 @@ const FIRM: u64 = 1 << 63;
 
 /// Tracks where stream sends begin relative to bytes read, plus optional
 /// diagnostic lengths of the last packets sent.
+#[derive(Clone)]
 pub(super) struct PacketMarks {
     stride: usize,
     marks: Box<[u64]>,
@@ -136,6 +137,7 @@ impl PacketMarks {
     }
 }
 
+#[derive(Clone)]
 struct Log {
     #[cfg(not(ultrastate_explore))]
     lens: Box<[u32]>,

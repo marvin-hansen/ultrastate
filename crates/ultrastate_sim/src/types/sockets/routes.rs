@@ -40,6 +40,7 @@ pub(super) fn addr_key(addr: SocketAddr) -> (u8, [u8; 16], u16) {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Routes {
     entries: Box<[RouteEntry]>,
     len: usize,

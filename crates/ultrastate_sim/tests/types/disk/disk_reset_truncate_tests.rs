@@ -104,6 +104,9 @@ fn reset_matches_fresh_disk_digest_after_dir_history() {
     assert!(dirty.contents().is_empty());
     assert!(dirty.is_durable());
     assert_eq!(disk_digest(&dirty), disk_digest(&fresh));
+    let mut nameless = Disk::new(DiskConfig::BASE);
+    nameless.reset();
+    assert!(nameless.contents().is_empty());
 }
 
 #[test]

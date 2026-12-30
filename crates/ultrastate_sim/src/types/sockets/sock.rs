@@ -21,6 +21,7 @@ pub(super) enum SockState {
     UdpConnected,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct SockSlot {
     pub(super) state: SockState,
     pub(super) addr: Option<NetAddr>,

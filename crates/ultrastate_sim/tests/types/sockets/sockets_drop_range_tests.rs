@@ -103,3 +103,47 @@ fn peer_range_cuts_block_acceptor_to_initiator_and_clear_for_range() {
         Err(NetError::ConnectionReset)
     );
 }
+
+#[test]
+fn cut_reset_between_ignores_non_open_and_unmatched_and_clear_for_range_is_exact() {
+    let mut sockets = Sockets::new(
+        NetConfig::BASE
+            .with_sockets_max(8)
+            .with_rx_buf_bytes(64)
+            .with_max_cuts(4),
+    );
+    let mut chooser = Chooser::seeded(9);
+    let target = addr(7100);
+    // Unmatched open stream (0 <-> 1) and a UdpBound socket at `target`.
+    sockets.listen(0, addr(7101), false).unwrap();
+    let _c = sockets.connect(2, addr(7101), 0, &mut chooser);
+    sockets.accept(0, 1).unwrap();
+    sockets.bind_udp(3, target).unwrap();
+    sockets.cut_reset_between(1..4, target, 6..8).unwrap();
+    // Neither stream 1 nor UdpBound socket 3 should have been reset.
+    assert_eq!(sockets.send(1, b"ok", 0, &mut chooser).unwrap().bytes(), 2);
+    assert_eq!(sockets.udp_send(3, b"u", 0, &mut chooser).unwrap(), 1);
+    sockets.heal();
+
+    // Test exact matching in `clear_for_range`: src/dst boundaries and skipping non-matches.
+    let target2 = addr(7102);
+    sockets.cut_silent_between(0..1, target2, 4..5).unwrap();
+    sockets.cut_silent_between(0..2, target2, 6..7).unwrap();
+    sockets.cut_silent_between(2..3, target2, 4..6).unwrap();
+    sockets.clear_cuts_for(0..2);
+    // Only 0..2 removed; 0..1 (matches start, not end) and 2..3 (peer 4..6) remain.
+    sockets.bind_udp(4, target2).unwrap();
+    sockets.connect_udp(0, target2).unwrap();
+    sockets.connect_udp(2, target2).unwrap();
+    assert_eq!(sockets.udp_send(0, b"d", 0, &mut chooser).unwrap(), 1);
+    let mut rx = [0u8; 4];
+    assert_eq!(sockets.udp_recv(4, &mut rx, 0), Err(NetError::WouldBlock));
+    assert_eq!(sockets.udp_send(2, b"d", 0, &mut chooser).unwrap(), 1);
+    assert_eq!(sockets.udp_recv(4, &mut rx, 0), Err(NetError::WouldBlock));
+    // Now clear by matching peer_range (4..6), leaving 0..1 untouched.
+    sockets.clear_cuts_for(4..6);
+    assert_eq!(sockets.udp_send(2, b"ok", 0, &mut chooser).unwrap(), 2);
+    assert_eq!(sockets.udp_recv(4, &mut rx, 0), Ok(2));
+    assert_eq!(sockets.udp_send(0, b"d", 0, &mut chooser).unwrap(), 1);
+    assert_eq!(sockets.udp_recv(4, &mut rx, 0), Err(NetError::WouldBlock));
+}

@@ -32,6 +32,7 @@ use std::net::SocketAddr;
 /// Pre-allocated pool of simulated IP/Unix stream sockets and UDP datagrams
 /// with routes, reset and TCP-safe silent cuts, packet-boundary marks, and
 /// faults by rate and placement.
+#[derive(Clone)]
 pub struct Sockets {
     config: NetConfig,
     faults: NetFaults,

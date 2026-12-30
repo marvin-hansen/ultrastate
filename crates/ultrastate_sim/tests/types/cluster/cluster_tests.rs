@@ -44,7 +44,12 @@ fn config_getters_and_exact_port_boundary() {
         .with_max_processes(2)
         .with_base_port(u16::MAX - 1);
     let cluster = Cluster::new(max_port);
+    assert_eq!(cluster.machine_count(), 2);
+    assert_eq!(cluster.process_capacity(), 2);
     assert_eq!(cluster.machine(1).unwrap().addr().port(), u16::MAX);
+    let cluster2 = Cluster::new(c);
+    assert_eq!(cluster2.machine_count(), 3);
+    assert_eq!(cluster2.process_capacity(), 4);
 }
 
 #[test]

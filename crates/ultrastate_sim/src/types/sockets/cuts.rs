@@ -43,6 +43,7 @@ impl CutEntry {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Cuts {
     entries: Box<[CutEntry]>,
     len: usize,

@@ -10,4 +10,6 @@ mod io_queue_crash_tests;
 #[cfg(test)]
 mod io_queue_limits_tests;
 #[cfg(test)]
+mod io_queue_mutants_tests;
+#[cfg(test)]
 mod io_queue_tests;

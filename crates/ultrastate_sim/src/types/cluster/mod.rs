@@ -18,6 +18,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 /// Unlike two-ended [`PacketLink`](crate::PacketLink), `Cluster` models
 /// multi-node IP/Unix stream and UDP networking with asymmetric partition cuts.
 /// All storage and socket slots are allocated once at construction.
+#[derive(Clone)]
 pub struct Cluster {
     config: ClusterConfig,
     global_now_ns: u64,

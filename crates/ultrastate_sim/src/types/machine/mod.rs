@@ -14,6 +14,7 @@ use std::net::SocketAddr;
 /// One simulated machine (or process slot inside a [`Cluster`](crate::Cluster))
 /// owning an independent [`Disk`], [`Clock`], and slice of socket slots inside
 /// a shared [`Sockets`] pool.
+#[derive(Clone)]
 pub struct Machine {
     node_id: u32,
     addr: SocketAddr,

@@ -4,4 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(test)]
+mod scripted_peer_cursor_tests;
+#[cfg(test)]
 mod scripted_peer_tests;
