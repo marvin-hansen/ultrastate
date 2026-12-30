@@ -7,7 +7,8 @@
 
 mod covering_search_run;
 
-use crate::Covering;
+use crate::utils::plan::Representation;
+use crate::{Covering, Representative};
 use std::time::Duration;
 
 /// A search of a [`Covering`] model that keeps, of the states of equal control, only those that no
@@ -18,22 +19,28 @@ use std::time::Duration;
 /// states holds in all. Every kept state is reachable, so a violation found is one of the model,
 /// whatever the property.
 ///
-/// The search expands a state of the largest [`Covering::rank`] first, on the calling thread. It compares controls whole, never by a
-/// fingerprint, so no collision drops a state. A panic in the model unwinds to the caller.
+/// The search expands a state of the largest [`Covering::rank`] first. With one thread it runs on
+/// the calling thread; with more than one it shards controls across worker threads. It compares
+/// controls whole, never by a fingerprint, so no collision drops a state. Worker panics are
+/// reported as [`SweepError::Panicked`](crate::SweepError::Panicked).
 #[must_use = "a search starts with run()"]
 pub struct CoveringSearch<M: Covering> {
     model: M,
     max_states: Option<usize>,
     timeout: Option<Duration>,
+    threads: usize,
+    symmetry: Option<Representation<M::State>>,
 }
 
 impl<M: Covering> CoveringSearch<M> {
-    /// A search of `model` without bounds.
+    /// A search of `model` on one thread, without bounds or symmetry.
     pub fn new(model: M) -> Self {
         Self {
             model,
             max_states: None,
             timeout: None,
+            threads: 1,
+            symmetry: None,
         }
     }
 
@@ -49,6 +56,33 @@ impl<M: Covering> CoveringSearch<M> {
     /// ends at [`Bound::Time`](crate::Bound::Time).
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.timeout = Some(timeout);
+        self
+    }
+
+    /// Runs on `threads` worker threads, at least one. Controls are sharded across workers by
+    /// hashing [`Covering::Control`].
+    pub fn threads(mut self, threads: usize) -> Self {
+        self.threads = threads.max(1);
+        self
+    }
+
+    /// Canonicalizes every in-bounds initial state and successor with [`Representative`].
+    ///
+    /// See [`Covering`] for the soundness conditions required when combining symmetry with
+    /// covering search.
+    pub fn symmetry(self) -> Self
+    where
+        M::State: Representative,
+    {
+        self.symmetry_fn(Representative::representative)
+    }
+
+    /// Canonicalizes every in-bounds initial state and successor with `representative`.
+    ///
+    /// See [`Covering`] for the soundness conditions required when combining symmetry with
+    /// covering search.
+    pub fn symmetry_fn(mut self, representative: fn(&M::State) -> M::State) -> Self {
+        self.symmetry = Some(representative);
         self
     }
 }

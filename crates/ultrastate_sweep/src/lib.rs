@@ -62,4 +62,5 @@ pub use types::{
 pub use utils::explore::{explore, explore_cloned, explore_replayed};
 pub use utils::replay::replay;
 pub use utils::side_by_side::{side_by_side, side_by_side_on};
+pub use utils::verify_certificate::verify_covering_certificate;
 pub use utils::world_fns::{NO_CYCLE, PANICKED, SETTLED};

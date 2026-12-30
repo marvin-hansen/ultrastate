@@ -6,7 +6,9 @@
 //! What a covering search found.
 
 mod covering_report_display;
+mod covering_report_verify;
 
+use crate::utils::plan::Representation;
 use crate::{Path, Receipt};
 
 /// The result of a [`CoveringSearch`](crate::CoveringSearch) that ran to its end.
@@ -17,18 +19,23 @@ pub struct CoveringReport<State, Action> {
     kept: Vec<State>,
     receipt: Receipt,
     expanded: usize,
+    controls: usize,
+    symmetry: Option<Representation<State>>,
     covered: Vec<&'static str>,
     not_covered: Vec<&'static str>,
     violations: Vec<(&'static str, Path<State, Action>)>,
 }
 
 impl<State, Action> CoveringReport<State, Action> {
-    /// The report of a search that kept `kept`, counted `receipt`, expanded `expanded` states and
-    /// found `violations`; `covered` and `not_covered` are the properties no kept state violated.
+    /// The report of a search that kept `kept`, counted `receipt`, expanded `expanded` states,
+    /// tracked `controls` distinct non-empty controls, optionally used `symmetry`, and found
+    /// `violations`; `covered` and `not_covered` are the properties no kept state violated.
     pub(crate) fn new(
         kept: Vec<State>,
         receipt: Receipt,
         expanded: usize,
+        controls: usize,
+        symmetry: Option<Representation<State>>,
         (covered, not_covered): (Vec<&'static str>, Vec<&'static str>),
         violations: Vec<(&'static str, Path<State, Action>)>,
     ) -> Self {
@@ -36,6 +43,8 @@ impl<State, Action> CoveringReport<State, Action> {
             kept,
             receipt,
             expanded,
+            controls,
+            symmetry,
             covered,
             not_covered,
             violations,
@@ -61,6 +70,18 @@ impl<State, Action> CoveringReport<State, Action> {
         self.expanded
     }
 
+    /// The number of distinct non-empty controls represented in [`CoveringReport::kept`].
+    #[must_use]
+    pub const fn controls(&self) -> usize {
+        self.controls
+    }
+
+    /// Whether the search canonicalized states with a symmetry representative.
+    #[must_use]
+    pub fn uses_symmetry(&self) -> bool {
+        self.symmetry.is_some()
+    }
+
     /// The counts of the search: its states are those visited, its events the actions the
     /// expanded states offered, its steps those that led to a state within the boundary, covered
     /// or not, and its depth the length of the longest path it followed.
@@ -84,7 +105,9 @@ impl<State, Action> CoveringReport<State, Action> {
     }
 
     /// Each property violated in a visited state, with a path from an initial state to the first
-    /// such state. The path need not be a shortest one.
+    /// such state. The path need not be a shortest one. When symmetry is enabled, the path starts
+    /// at the canonical representative of an initial state and each step moves to the canonical
+    /// representative of the action's next state.
     #[must_use]
     pub fn violations(&self) -> &[(&'static str, Path<State, Action>)] {
         &self.violations

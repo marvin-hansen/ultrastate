@@ -19,10 +19,13 @@ fn report(end: u32, preserved: Vec<&'static str>) -> CoveringReport<u32, u32> {
 
 #[test]
 fn a_preserved_property_is_covered() {
-    let text = report(2, vec!["below 3"]).to_string();
+    let report = report(2, vec!["below 3"]);
+    assert_eq!(report.controls(), 3);
+    assert!(!report.uses_symmetry());
+    let text = report.to_string();
     assert_eq!(
         text,
-        "kept=3, visited=3, expanded=3, events=6, steps=2, depth=2, sec=0\n\
+        "kept=3, visited=3, expanded=3, controls=3, events=6, steps=2, depth=2, sec=0\n\
          covered: below 3\nnot covered: none\nviolated: none"
     );
 }

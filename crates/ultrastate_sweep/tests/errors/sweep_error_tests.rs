@@ -82,3 +82,25 @@ fn each_error_says_what_failed() {
         assert!(error.source().is_none());
     }
 }
+
+#[test]
+fn covering_errors_say_what_failed() {
+    let cases = [
+        (
+            SweepError::InvalidCertificate {
+                reason: "uncovered initial state 0".to_owned(),
+            },
+            "invalid covering certificate: uncovered initial state 0",
+        ),
+        (
+            SweepError::NotStill {
+                state: "0".to_owned(),
+            },
+            "state is not still under covering: 0",
+        ),
+    ];
+    for (error, text) in cases {
+        assert_eq!(error.to_string(), text);
+        assert!(error.source().is_none());
+    }
+}

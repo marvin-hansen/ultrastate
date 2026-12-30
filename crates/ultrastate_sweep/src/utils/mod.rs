@@ -40,6 +40,7 @@ pub(crate) mod sweep;
 pub(crate) mod tally;
 pub(crate) mod trail;
 pub(crate) mod unwind_guard;
+pub(crate) mod verify_certificate;
 pub(crate) mod walk;
 pub(crate) mod watch;
 pub(crate) mod world_fns;

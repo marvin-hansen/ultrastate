@@ -26,6 +26,21 @@ use std::hash::Hash;
 /// 2. **Step.** For each next state `a'` of `a` within the boundary, `b` has a next state within
 ///    the boundary that covers `a'`, or `b` covers `a'` itself.
 /// 3. **Preserved.** Each property named by [`Covering::preserved`] that holds in `b` holds in `a`.
+/// 4. **Still.** Every stuttering step from a state (one that leaves the node unchanged while
+///    adding only already-present messages) leaves all history fields unchanged
+///    ([`Covering::is_still`]).
+///
+/// When composed with symmetry ([`CoveringSearch::symmetry`](crate::CoveringSearch::symmetry) or
+/// [`CoveringSearch::symmetry_fn`](crate::CoveringSearch::symmetry_fn)), the representative
+/// function `rep` must additionally satisfy:
+///
+/// 1. **Order preservation.** If `b` covers `a`, then `rep(b)` covers `rep(a)`.
+/// 2. **Property preservation.** For every preserved property `P`, `P(s) <=> P(rep(s))`.
+/// 3. **Transition commutation.** Transitions commute with `rep` up to covering.
+/// 4. **Canonical idempotence.** `rep(s)` has the same control as `rep(rep(s))` and the two
+///    mutually cover each other.
+///
+/// Symmetry is opt-in and must only canonicalize genuinely interchangeable domains.
 pub trait Covering: Model {
     /// The part of a state that a covering state shares with those it covers.
     type Control: Eq + Hash;
@@ -37,14 +52,20 @@ pub trait Covering: Model {
     /// control.
     fn covers(&self, covering: &Self::State, covered: &Self::State) -> bool;
 
-    /// The rank of `state`: the search expands a state of the largest rank first. By default every
-    /// state has the same.
+    /// The rank of `state`: the search expands a state of the largest rank first and keeps each
+    /// control's antichain bucket sorted by descending rank.
     ///
-    /// It decides how fast the search is, not what it finds. A state covered before its turn is
-    /// never expanded, so a state should have a larger rank than those it covers, as the number of
-    /// messages in the network gives.
+    /// Rank must be monotone with respect to [`Covering::covers`]: whenever `a` covers `b` (of
+    /// equal control), `rank(a) >= rank(b)` must hold so rank-ordered skipping is sound. The
+    /// default `0` and message-set cardinality both satisfy this.
     fn rank(&self, _state: &Self::State) -> usize {
         0
+    }
+
+    /// Whether every stuttering step from `state` (one that leaves the node unchanged while
+    /// adding only already-present messages) leaves all history fields unchanged.
+    fn is_still(&self, _state: &Self::State) -> bool {
+        true
     }
 
     /// The names of the `always` properties that hold in a state whenever they hold in one that

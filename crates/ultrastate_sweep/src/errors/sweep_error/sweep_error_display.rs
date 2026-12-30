@@ -29,6 +29,12 @@ impl fmt::Display for SweepError {
             SweepError::FairnessUnderCovering => {
                 f.write_str("the model declares fairness, which a covering search does not check")
             }
+            SweepError::InvalidCertificate { reason } => {
+                write!(f, "invalid covering certificate: {reason}")
+            }
+            SweepError::NotStill { state } => {
+                write!(f, "state is not still under covering: {state}")
+            }
             SweepError::Running => f.write_str("the run has not been joined"),
             SweepError::Panicked { message } => write!(f, "a thread of the run panicked: {message}"),
             SweepError::Replay { message } => write!(f, "a path did not replay: {message}"),

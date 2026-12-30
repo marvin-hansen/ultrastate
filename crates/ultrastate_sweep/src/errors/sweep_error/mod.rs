@@ -43,6 +43,17 @@ pub enum SweepError {
     /// The model of a [`CoveringSearch`](crate::CoveringSearch) declares fairness, which speaks of
     /// loops the search does not keep.
     FairnessUnderCovering,
+    /// A covering certificate failed independent verification.
+    InvalidCertificate {
+        /// The failed check and offending state.
+        reason: String,
+    },
+    /// A state reached during a covering search failed
+    /// [`Covering::is_still`](crate::Covering::is_still).
+    NotStill {
+        /// The offending state formatted with `Debug`.
+        state: String,
+    },
     /// The outcome was asked of a run not joined yet.
     Running,
     /// A thread of the run panicked, most likely in the model's code. Only

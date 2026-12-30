@@ -8,4 +8,8 @@
 #[cfg(test)]
 mod covering_search_bounds_tests;
 #[cfg(test)]
+mod covering_search_parallel_tests;
+#[cfg(test)]
+mod covering_search_symmetry_tests;
+#[cfg(test)]
 mod covering_search_tests;

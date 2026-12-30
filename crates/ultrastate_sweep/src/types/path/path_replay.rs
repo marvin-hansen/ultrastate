@@ -6,6 +6,7 @@
 //! A path replayed through a model from indices or actions, and written as indices.
 
 use crate::utils::fingerprint::fingerprint;
+use crate::utils::plan::Representation;
 use crate::{Model, Path, SweepError};
 use std::hash::Hash;
 
@@ -32,11 +33,33 @@ impl<State, Action> Path<State, Action> {
         State: Clone,
         Action: Clone,
     {
+        Self::from_action_indices_with_symmetry(model, indices, None)
+    }
+
+    /// Replays `indices` in `model`, canonicalizing the initial state and each next state with
+    /// `symmetry` when provided. Each step in the returned path goes from a canonical state via
+    /// an action to the canonical representative of its next state.
+    pub(crate) fn from_action_indices_with_symmetry<M>(
+        model: &M,
+        indices: &[usize],
+        symmetry: Option<Representation<State>>,
+    ) -> Result<Self, SweepError>
+    where
+        M: Model<State = State, Action = Action>,
+        State: Clone,
+        Action: Clone,
+    {
+        let canon = |state: State| match symmetry {
+            Some(rep) => rep(&state),
+            None => state,
+        };
         let (&first, rest) = (indices.split_first())
             .ok_or_else(|| replay_error("no index, so no initial state".to_owned()))?;
-        let mut state = (model.init_states().into_iter().nth(first)).ok_or_else(|| {
-            replay_error(format!("no initial state of index {first}; {UNSTABLE}"))
-        })?;
+        let mut state = (model.init_states().into_iter().nth(first))
+            .map(canon)
+            .ok_or_else(|| {
+                replay_error(format!("no initial state of index {first}; {UNSTABLE}"))
+            })?;
         let mut taken = Vec::with_capacity(rest.len());
         let mut offered = Vec::new();
         for (step, &index) in rest.iter().enumerate() {
@@ -51,6 +74,7 @@ impl<State, Action> Path<State, Action> {
             };
             let next = model
                 .next_state(&state, action.clone())
+                .map(canon)
                 .unwrap_or_else(|| state.clone());
             taken.push((std::mem::replace(&mut state, next), action));
         }

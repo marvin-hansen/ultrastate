@@ -21,17 +21,22 @@ fn list(names: impl Iterator<Item = &'static str>) -> String {
 impl<State, Action> fmt::Display for CoveringReport<State, Action> {
     /// The counts, then the properties covered, not covered and violated, each on a line.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(
+        write!(
             f,
-            "kept={}, visited={}, expanded={}, events={}, steps={}, depth={}, sec={}",
+            "kept={}, visited={}, expanded={}, controls={}, events={}, steps={}, depth={}, sec={}",
             self.kept().len(),
             self.visited(),
             self.expanded(),
+            self.controls(),
             self.receipt().events(),
             self.receipt().steps(),
             self.receipt().depth(),
             self.receipt().elapsed().as_secs()
         )?;
+        if self.uses_symmetry() {
+            f.write_str(", symmetry=yes")?;
+        }
+        writeln!(f)?;
         writeln!(f, "covered: {}", list(self.covered().iter().copied()))?;
         writeln!(
             f,

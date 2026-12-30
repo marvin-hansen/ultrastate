@@ -31,3 +31,5 @@ mod side_by_side_tests;
 pub mod sweep_exhaustive_tests;
 #[cfg(test)]
 pub mod sweep_tests;
+#[cfg(test)]
+mod verify_certificate_tests;
