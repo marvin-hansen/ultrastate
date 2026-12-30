@@ -166,7 +166,7 @@ quorums intersect.
 
 Read the assumptions before the theorem; they mark where it ends.
 
-Raft and Multi-Paxos have no such restriction. Their quorums are strict majorities, so with four servers they require
+Multi-Paxos has no such restriction. Its quorums are strict majorities, so with four servers they require
 three. That is safe, but the fourth server buys nothing: as with three, only one may fail.
 
 ## When a proof only looks like one
@@ -200,7 +200,7 @@ conjuncts show where the work lies:
 | Write the list to disk as well | A conjunct already says that a returning server rejoins only with everything it ever confirmed. It stays; only the way the server gets there is new. |
 | Shorten the list | Every conjunct about a line counts from the start of the list. Each must instead speak of a checkpoint and the lines after it. This is the most work. |
 | Change the group | "Two majorities share a server" no longer holds by itself once two groups exist. A new conjunct must say what the old group hands to the new one. |
-| Repeated requests, safe reads | Nothing. They stand beside the list and have proofs of their own, as with Raft. |
+| Repeated requests, safe reads | Nothing. They stand beside the list and can have proofs of their own. |
 
 So before building anything, you can tell which change is cheap and which is expensive. That alone repays writing the
 invariant down.

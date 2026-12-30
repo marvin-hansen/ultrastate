@@ -1,12 +1,12 @@
 # When the Paper Is Wrong: Viewstamped Replication
 
-Raft became simpler than Paxos because it left something out: the gaps, and the leaders who know too little. How much
-further can we go? Two things are still left to question. Do the servers need elections, with candidates and votes? And
-do they need a disk?
+In Multi-Paxos, a new leader still has to ask about every line it lacks, adopt the latest votes, and fill any gaps.
+Two things are still left to question. Do the servers need open proposals and competing leaders? And do they need a
+disk?
 
 The disk is the more pressing question. Tonight the theater sells the tickets for its most popular show, and thousands
-of people are waiting. Once a server leads, each sale needs only three messages, in Multi-Paxos as in Raft. But before a
-server confirms a line, it writes it to the disk, and everyone in the queue waits until the disk is done.
+of people are waiting. Once a server leads in Multi-Paxos, each sale needs only three messages. But before a server
+confirms a line, it writes it to the disk, and everyone in the queue waits until the disk is done.
 
 Why did we want that disk in the first place? Because a crash empties a server's memory, and a server that forgets what
 it confirmed is dangerous. Yet look at what the group holds together. The same list is in the memory of three servers.
@@ -53,8 +53,7 @@ Such a number is called a *nonce*.
 
 ## Take turns at leading
 
-Now for the other question. In Paxos, anyone can start a round and lead it. In Raft, anyone can stand, and the servers
-vote. *Viewstamped Replication* has neither candidates nor votes. The servers take turns. Server 0 leads round 0, server
+Now for the other question. In Paxos, anyone can start a round and lead it. *Viewstamped Replication* has neither candidates nor votes. The servers take turns. Server 0 leads round 0, server
 1 leads round 1, server 2 leads round 2, and then it is server 0's turn again. Nobody has to find out who leads: whoever
 knows the round knows the leader.
 
@@ -70,11 +69,10 @@ When the leader falls silent, the others move on to the next round in three step
 Which list is the best? The one from the latest round in which its sender still worked normally, and among those the
 longest. This is your rule *Adopt*, only that a server now reports its entire list instead of a vote for each line.
 
-Compare this with Raft. There, a server may only lead if its list is good enough. Here, the leader is whoever's turn it
-is, and the best list comes to it by letter. And the trap with the four rounds is gone. In Raft, every line has a round
-of its own, so a line that a majority had copied could still be too old to win. Here, the list as a whole has a single
-round: the latest one in which its owner worked normally. Whoever takes over the leader's list takes over its round as
-well. So Ann's line is no longer old once a majority has it, and no extra rule is needed.
+Compare this with Multi-Paxos. There, a new leader asks about every line separately, because each vote carries its own
+round number. Here, the leader is whoever's turn it is, and the best list comes to it by letter. The list as a whole has
+a single round: the latest one in which its owner worked normally. Whoever takes over the leader's list takes over its
+round as well.
 
 And where is the rule *Promise*? Look at step 1. A server that has entered round 1 ignores every message of round 0. So
 by writing its letter it promises: "I will never again confirm a sale in round 0." The new leader relies on that. It
@@ -156,8 +154,8 @@ You found this story with a hint: you knew that there was a mistake. Normally no
 argument by experts and implement it. How would the mistake have come to light?
 
 Open the specification in [`examples/vsr`](https://github.com/ultragraphdb/ultrastate/tree/main/examples/vsr). As always,
-begin with what a replica remembers and what of it survives a crash. In Paxos, that was the whole ledger, and in Raft
-the round, the vote and the list. Here, the answer is in the arm for `Crash`:
+begin with what a replica remembers and what of it survives a crash. In Paxos, that was the whole ledger. Here, the
+answer is in the arm for `Crash`:
 
 ```tla
          THEN [node |-> [Settled(s) EXCEPT !.nonce = @ + 1,
@@ -173,7 +171,7 @@ moment. With `DiskView = FALSE` it sets the view to 0, and you have the paper's 
 
 Now we need a claim. "No purchase that was decided ever disappears" sounds simple, but who can say what was decided?
 Here the servers forget, and after a few crashes perhaps none of them remembers the sale. We need a witness who never
-crashes. So the cluster keeps a record for the claim, as it did for Raft. In `committed`, every decided request is noted
+crashes. So the cluster keeps a record for the claim. In `committed`, every decided request is noted
 together with its view, and no replica can read it:
 
 ```tla

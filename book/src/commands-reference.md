@@ -167,15 +167,15 @@ the targets follow a few patterns.
 | `make ci-<example>` | runs an example as each push does: regenerates its crates and compares them, then runs `alpha`, step agreement and the successor sets on the first 300,000 states |
 | `make receipt-<example>` | runs every check of an example in full and writes its receipt if all pass |
 | `make verify-receipt-<example>` | runs the same checks and fails unless the committed receipt agrees above *Run* |
-| `make check-<model>` | explores a further model of an example, such as `check-raft-terms`, and writes its record `out/<model>.exploration.md` if it passes |
+| `make check-<model>` | explores a further model of an example, such as `check-vsr-views`, and writes its record `out/<model>.exploration.md` if it passes |
 | `make check-<example>-bug`, `make check-vsr-paper` | explore a model that must fail, and fail unless it does |
 | `make check-proofs` | checks the TLAPS proofs whose record `proof/proof.receipt.md` is missing or no longer current, and writes the record |
 | `make check-generated` | compares every generated file with the SHA-256 in its header; with `ULTRASTATE_GENERATOR` naming the `gen` binary, also regenerates each crate and compares the code |
 | `make check-receipts` | compares every receipt and proof record with the files it names, and prints the target that writes a stale one again |
 | `make conformance` | holds `tla-rs` to TLC's recorded results on the models of `conformance/expected.tsv` |
 
-The examples are `election`, `synod` (single-decree Paxos), `multi-paxos`, `vsr` and `raft`, with variants such as
-`synod-larger`, `vsr-log`, `raft-sessions`, `raft-reads` and `raft-transfer`. A `receipt-` target takes from seconds,
+The examples are `election`, `synod` (single-decree Paxos), `multi-paxos` and `vsr`, with variants `synod-larger` and
+`vsr-log`. A `receipt-` target takes from seconds,
 for the election, to about 25 minutes, for Multi-Paxos, as the *Run* section of each receipt records, and
 `THREADS=<n>` limits the threads it uses.
 

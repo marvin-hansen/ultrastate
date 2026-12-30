@@ -171,14 +171,14 @@ runs its explorations.
 The papers use different words for the same ideas. The book uses one word for each, and the table maps it onto the
 papers'.
 
-| The book | Single-decree Paxos | Multi-Paxos | Raft | VSR |
-|---|---|---|---|---|
-| server | priest | legislator | server | replica |
-| round | ballot | ballot | term | view |
-| leader | | president | leader | primary |
-| list | | | log | log |
-| line of the list | | decree number | entry, at an index | operation, at an op-number |
-| decided | chosen | passed | committed | committed |
+| The book | Single-decree Paxos | Multi-Paxos | VSR |
+|---|---|---|---|
+| server | priest | legislator | replica |
+| round | ballot | ballot | view |
+| leader | | president | primary |
+| list | | | log |
+| line of the list | | decree number | operation, at an op-number |
+| decided | chosen | passed | committed |
 
 VSR adds three words for the messages of a view change: a *call* is `StartViewChange`, a *letter* is `DoViewChange`,
 in which a server sends its whole list to the new leader, and *start* is `StartView`. A server *confirms* a line with

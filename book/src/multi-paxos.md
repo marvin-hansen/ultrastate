@@ -340,8 +340,7 @@ leads, and after an hour without a network it probably does not.
 
 Asking once for all lines was a simple idea. Yet look at what a new leader has to do by now: ask for the votes on every
 line it does not know, adopt the latest ones, and fill the gaps. Each of these steps held a trap, and after all of them
-it still cannot be sure that it leads.
+it still cannot be sure that it leads. And every confirmation still waits for the disk.
 
-You are not alone if you find this hard to keep in your head. Two researchers struggled so much with Paxos that they
-designed a protocol of their own, with one goal above all others: that people can understand it. The next chapter turns
-to Raft, and asks how simple a protocol can become.
+Can we avoid elections and disk writes altogether? The next chapter turns to Viewstamped Replication, which tries to do
+without both — and runs into a subtle flaw in its published paper.

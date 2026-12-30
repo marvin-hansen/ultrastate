@@ -11,7 +11,7 @@ anything, while a change is still cheap.
 
 Much of this chapter comes from the
 [design note](https://github.com/ultragraphdb/ultrastate/blob/main/openspec/notes/2026-12-16-production-vsr-recovery.md)
-for a production version of VSR. A theater that chose Raft or Multi-Paxos meets the same gaps, with a few exceptions.
+for a production version of VSR. A theater that chose Multi-Paxos meets the same gaps, with a few exceptions.
 
 The chapter goes from gap to gap and asks how each can be closed. It offers a design, nothing more. Apart from the
 proof, which has a chapter of its own, none of these solutions has been specified or checked yet.
@@ -227,7 +227,7 @@ the gap.
 | Nobody knows why a disk is empty | a server with a lost disk starts as new, and a sale is lost | specification, and the service |
 | The group cannot change | three never become five, and a lost machine is never replaced | specification |
 | Two versions in one group | each is proved, the mixture is not | specification |
-| A request comes twice, or only asks | Ann pays twice, Ben gets an old answer | beside the core, as with Raft |
+| A request comes twice, or only asks | Ann pays twice, Ben gets an old answer | beside the core |
 | Only small crates can be compared | nobody has checked the crate that you use | UltraState |
 | Sending, storing, waiting | every guarantee is lost, and no check notices | your program |
 

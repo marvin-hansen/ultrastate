@@ -12,8 +12,8 @@ The book proceeds in four parts, each building on the one before:
   it as a program on three nodes.
 - **[Concepts](how-the-comparison-works.md)** explains what those steps rest on: how the comparison decides that the
   Rust and the specification agree, and why a proof about the specification then holds for the Rust as well.
-- **[Protocols From Papers](why-agreement-is-hard.md)** derives consensus from first principles, then turns four
-  published protocols, Paxos, Multi-Paxos, Raft and Viewstamped Replication, into specifications and checked crates,
+- **[Protocols From Papers](why-agreement-is-hard.md)** derives consensus from first principles, then turns three
+  published protocols, Paxos, Multi-Paxos and Viewstamped Replication, into specifications and checked crates,
   and finds a flaw in the paper on Viewstamped Replication.
 - **[How Far the Guarantee Reaches](close-the-gaps.md)** examines what the models leave out on the way to production,
   and how a proof removes their bounds.
@@ -25,7 +25,7 @@ long after its sender gave up on it. Tests rarely reach such orders of events. A
 events within the bounds you set, and [a later chapter](viewstamped-replication.md) finds the flaw in Viewstamped
 Replication this way in 72 seconds, among 60 million states. A checked design is not enough, however, as long as the
 program is written by hand, because hand-written implementations of a correct design still contain subtle bugs. In
-2026, Antithesis reported bugs in every implementation of [Raft](raft.md) it had tested, although Raft was designed
+2026, Antithesis reported bugs in every implementation of Raft it had tested, although Raft was designed
 above all to be understandable. Code that a machine generates from the checked design, and then verifies against it,
 aims to remove this second source of bugs entirely, so that the program is as correct as the design it comes from.
 

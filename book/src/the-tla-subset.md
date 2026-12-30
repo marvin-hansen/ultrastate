@@ -42,7 +42,7 @@ set, so the set must be finite and built from parts that have a Rust counterpart
 TLA+'s own sequences have no length limit, so the subset adds `BSeq(S, n)`, the sequences over `S` of length at most
 `n`, defined in the library module `BoundedSeq`. A specification copies that module unchanged into its `lib` folder, and
 the generator refuses one that defines `BSeq` differently, because it recognizes `BSeq` by name and relies on its
-meaning. Raft's log is such a sequence: `log : BSeq(Entry, MaxLog)`.
+meaning. VSR's log is such a sequence: `log : BSeq(Op, MaxLog)`.
 
 A field that needs a value for "none" declares a sentinel outside its domain, since TLA+ has no `Option`:
 
