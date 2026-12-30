@@ -1,26 +1,26 @@
 ## 1. Covering engine, parallelism, symmetry, and certificate verifier (`ultrastate_sweep`)
 
-- [ ] 1.1 Refine `Cover` storage and antichain filtering (D3): store `Control` once without duplicating it in `places`,
+- [x] 1.1 Refine `Cover` storage and antichain filtering (D3): store `Control` once without duplicating it in `places`,
   avoid cloning full `M::State` on expansion, keep per-control buckets sorted by descending `rank` to skip impossible
   `covers` checks, and reuse action/scratch buffers.
-- [ ] 1.2 Implement multi-threaded sharded `CoveringSearch::threads(n)` (D4): shard `controls` by
+- [x] 1.2 Implement multi-threaded sharded `CoveringSearch::threads(n)` (D4): shard `controls` by
   `hash(Control) % n` with lock-free per-shard antichains and rank-ordered queues, batched cross-shard queues,
   quiescent termination detection, panic propagation as `SweepError::Panicked`, and `max_states`/`timeout` enforcement.
-- [ ] 1.3 Compose `Representative` symmetry with `CoveringSearch` (D5): add opt-in symmetry mode canonicalizing
+- [x] 1.3 Compose `Representative` symmetry with `CoveringSearch` (D5): add opt-in symmetry mode canonicalizing
   initial states and successors before `control()`/`covers()`/`properties()`, refuse with fairness or non-`always`
   properties, and document the commutation rules.
-- [ ] 1.4 Implement independent certificate verification `CoveringReport::verify` (D6): verify initial coverage,
+- [x] 1.4 Implement independent certificate verification `CoveringReport::verify` (D6): verify initial coverage,
   successor coverage, and `preserved` properties over `report.kept()`, handling symmetry canonicalization when enabled.
-- [ ] 1.5 Add unit, equivalence, and planted-error tests for D3–D6 (1t vs Nt equivalence, symmetry vs un-symmetrized
+- [x] 1.5 Add unit, equivalence, and planted-error tests for D3–D6 (1t vs Nt equivalence, symmetry vs un-symmetrized
   equivalence, panic propagation, bounds, missing initial state, missing successor, violated preserved property, broken
   covering condition, broken symmetry).
 
 ## 2. Static covering-eligibility analysis (`ultrastate_tla`)
 
-- [ ] 2.1 Implement the eligibility analyzer over `ClusterShape` and the resolved AST (D7): check monotonic `net`,
+- [x] 2.1 Implement the eligibility analyzer over `ClusterShape` and the resolved AST (D7): check monotonic `net`,
   `Step` independent of `net`, history updates independent of `net` and invariant under stuttering node steps, and
   per-claim `net`-read classification (`preserved` vs `not_covered`).
-- [ ] 2.2 Add planted negative tests refusing each violated condition (non-monotonic `net`, `Step` reading `net`,
+- [x] 2.2 Add planted negative tests refusing each violated condition (non-monotonic `net`, `Step` reading `net`,
   history reading `net`, history changing on stuttering step, claim reading `net` moved to `not_covered`).
 
 ## 3. Code generation and check-crate `cover` mode (`ultrastate_codegen`)

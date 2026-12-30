@@ -147,8 +147,10 @@ Add `pub fn verify(&self, model: &M) -> Result<(), SweepError>` (or a dedicated 
    control covers `s0`.
 3. **Successor coverage:** for every kept state `s` and every action `a` offered at `s` whose next state `s'` is
    within boundary, confirm some kept state of equal control covers `s'`.
-4. **Property preservation:** if `self.violations().is_empty()`, confirm every property in `self.covered()` holds on
-   every kept state `s`.
+4. **Property preservation:** confirm every property in `self.covered()` holds on every kept state `s` (violated
+   properties are already excluded from `self.covered()`).
+5. **Boundary, canonicality, and stuttering:** confirm every kept state lies within boundary, satisfies `is_still`,
+   and is canonical when symmetry is enabled; refuse models declaring fairness or non-`always` names in `covered()`.
 
 The verifier ignores `Cover`'s frontier, rank order, pruning, and threading. It runs single-threaded (with optional
 shard parallelism only if kept sets grow huge; start single-threaded so the verifier stays ~50–70 lines and easy to
@@ -166,9 +168,13 @@ Add an eligibility analyzer in `crates/ultrastate_tla` over `ClusterShape` and t
 2. **`Step` independent of `net`:** verify `Step` and all operators it calls do not reference `net`.
 3. **History independence and stuttering invariance:** for each history variable `h` in `ClusterShape`:
    - `h'` does not reference `net`;
-   - when `r.node = nodes[p]`, `h' = h` (i.e. a stuttering node step that only adds messages to `net` cannot mutate
-     `h`).
-   If (1), (2), or (3) fails, covering is **refused** with the offending variable/operator and source location.
+   - if `h'` is syntactically guaranteed to satisfy `r.node = nodes[p] => h' = h` (e.g., `SynodCluster` and
+     `ParliamentCluster`), classify it as `Stuttering::Always`;
+   - otherwise, if `h'` does not read `e` or `r.out` (e.g., `VsrCluster`'s `committed`), classify it as
+     `Stuttering::Checked`, requiring runtime `Covering::is_still` verification on every kept state;
+   - otherwise (reads `e`, `r.out`, or bare `r` without a stuttering guard), **refuse** covering with the offending
+     history variable and source location.
+   Note: `CoveringEligibility::check` inspects module-level definitions (`&TlaModule`), not `.cfg` overrides.
 4. **Per-claim classification:** for each `always` claim, check whether the claim or any operator it calls references
    `net`. Claims that do not reference `net` enter `preserved`; claims that do reference `net` are excluded and listed
    in `not_covered` (never silently assumed preserved).

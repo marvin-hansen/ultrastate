@@ -50,8 +50,8 @@ with `SweepError::Panicked`, and `max_states` and `timeout` bounds SHALL stop al
 
 #### Scenario: Multi-threaded parity with single-threaded search
 - **WHEN** a model is explored with `threads(1)` and with `threads(4)`
-- **THEN** both runs return equivalent kept sets, identical preserved/not-covered classifications, and identical
-  violated property names
+- **THEN** both runs return equivalent kept sets, identical preserved-property classifications, and identical violated
+  preserved properties (non-preserved properties stay in `not_covered` or `violations`, never `covered`)
 
 #### Scenario: A worker thread panics
 - **WHEN** a model panics inside one worker thread during a multi-threaded covering search

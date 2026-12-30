@@ -3,9 +3,11 @@
 ### Requirement: Independent covering certificate verification
 `CoveringReport::verify` SHALL verify `report.kept()` independently of `CoveringSearch`'s frontier, rank order,
 pruning, and threading. It SHALL check that:
-1. every in-bounds initial state is covered by a kept state of equal control;
-2. every in-bounds successor of every kept state is covered by a kept state of equal control;
-3. when `violations()` is empty, every property in `covered()` holds on every kept state.
+1. every kept state lies within the model's boundary and satisfies `is_still`;
+2. every in-bounds initial state is covered by a kept state of equal control;
+3. every in-bounds successor of every kept state is covered by a kept state of equal control;
+4. every property in `covered()` is an `always` property of the model and holds on every kept state (models declaring
+   fairness are refused).
 
 When symmetry is enabled, `verify` SHALL canonicalize initial states and successors with `Representative` before
 matching kept states, and SHALL verify that each kept state is already canonical. Controls SHALL be compared whole,
