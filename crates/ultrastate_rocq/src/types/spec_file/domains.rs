@@ -6,7 +6,7 @@
 use super::{conjunction, defined, used};
 use crate::types::doc::Doc;
 use crate::types::ir::{Arm, Set, Term, Ty, UnionTy};
-use crate::types::printer::{Piece, Printer, level};
+use crate::types::printer::{Piece, Printer, level, unused};
 use crate::types::schema::{Body, Constructor, Record};
 use crate::types::translation::Translation;
 
@@ -171,6 +171,8 @@ fn made<'t>(printer: &'t Printer<'_>, term: &'t Term) -> Option<&'t Vec<Term>> {
         | Term::Len(_)
         | Term::Concat(..)
         | Term::At(..)
+        | Term::Tabulate(..)
+        | Term::Look(..)
         | Term::SequenceOf(..)
         | Term::Tuple(_)
         | Term::Component(..) => None,
@@ -182,17 +184,33 @@ fn of_union(on: &str, items: &[&Constructor], other: Option<&str>, printer: &Pri
     let mut arms = Vec::new();
     for item in items {
         let binders: Vec<String> = (1..=item.fields.len()).map(|n| format!("a{n}")).collect();
-        let sets = item.fields.iter().zip(&binders);
-        let parts: Vec<Piece> = sets
-            .map(|((_, set), name)| printer.chosen(name, set))
-            .collect();
-        let parts: Vec<Piece> = parts.into_iter().filter(|part| !part.is_true()).collect();
-        let terms = item
-            .fields
-            .iter()
-            .zip(&binders)
-            .filter(|((_, set), name)| !printer.chosen(name, set).is_true());
-        let named = Term::Tuple(terms.map(|(_, name)| Term::name(name)).collect());
+        let mut parts = Vec::new();
+        let mut named = Vec::new();
+        for ((_, set), name) in item.fields.iter().zip(&binders) {
+            if item.is_table_holder()
+                && let Some((lo, hi, elem)) = Constructor::table_of(set)
+            {
+                let list = Term::name(name);
+                parts.push(printer.is_table(&lo, &hi, &list));
+                named.push(list.clone());
+                let y = unused("x", &[&list], &[&elem]);
+                if !printer.member(&Term::name(&y), &elem).is_true() {
+                    let each = Term::All(
+                        y.clone(),
+                        Box::new(Set::Elements(Box::new(list), elem.element())),
+                        Box::new(Term::is_in(Term::name(&y), elem)),
+                    );
+                    parts.push(printer.proposition(&each));
+                }
+            } else {
+                let chosen = printer.chosen(name, set);
+                if !chosen.is_true() {
+                    parts.push(chosen);
+                    named.push(Term::name(name));
+                }
+            }
+        }
+        let named = Term::Tuple(named);
         let binders = used(&binders, &named);
         let arm = Arm {
             constructor: item.name.clone(),

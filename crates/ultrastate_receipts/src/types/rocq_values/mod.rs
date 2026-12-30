@@ -20,6 +20,7 @@ use crate::{Kind, ReceiptError, RocqProof, RocqSource, SpecPaths, ROCQ};
 #[derive(Clone, Debug)]
 pub(crate) struct RocqValues {
     source: RocqSource,
+    has_invariant: bool,
     folder: PathBuf,
     configurations: Option<PathBuf>,
     modules: Vec<PathBuf>,
@@ -33,7 +34,12 @@ impl RocqValues {
     /// checkout lacks one of them or `proof`'s files cannot be told apart by name.
     pub(crate) fn read(proof: &RocqProof) -> Result<Self, ReceiptError> {
         proof.check_names()?;
-        let (source, folder, root) = (proof.source()?, proof.folder(), proof.root());
+        let (source, has_invariant, folder, root) = (
+            proof.source()?,
+            proof.has_invariant()?,
+            proof.folder(),
+            proof.root(),
+        );
         let mut files: Vec<(Key, PathBuf)> = proof
             .library_files()?
             .into_iter()
@@ -70,6 +76,7 @@ impl RocqValues {
         }
         Ok(Self {
             source,
+            has_invariant,
             folder,
             configurations,
             modules,
@@ -80,6 +87,11 @@ impl RocqValues {
     /// What the proof is about.
     pub(crate) const fn source(&self) -> RocqSource {
         self.source
+    }
+
+    /// Whether `proof.txt` asks for a proof.
+    pub(crate) const fn has_invariant(&self) -> bool {
+        self.has_invariant
     }
 
     /// The things that count whether or not a claim names them, with their values.

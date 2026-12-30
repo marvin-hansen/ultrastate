@@ -165,6 +165,11 @@ impl RocqText {
         })
     }
 
+    /// Whether the record holds a comparison with the TLA+ specification.
+    pub(crate) fn compared(&self) -> bool {
+        self.comparison().is_some()
+    }
+
     /// Whether its claims prove the specification: it holds the theorem and, for a TLA+
     /// specification, the comparison.
     pub(crate) fn proved(&self, source: RocqSource) -> bool {

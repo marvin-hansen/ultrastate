@@ -30,6 +30,9 @@ impl Cases {
         translation: &Translation,
         limits: &CaseLimits,
     ) -> Result<(), RocqError> {
+        let Some(invariant) = translation.proof().invariant() else {
+            return Ok(());
+        };
         let (root, library) = module_paths(rocq, translation.proof())?;
         let names = translation.proof().configurations();
         let configs: Vec<PathBuf> = names.iter().map(|name| rocq.join(name)).collect();
@@ -38,7 +41,7 @@ impl Cases {
         for (name, model) in names.iter().zip(&models) {
             if constants(translation, model)?.1 {
                 is_tried = true;
-                let trial = Trial::new(translation, model, name)?;
+                let trial = Trial::new(translation, invariant, model, name)?;
                 trial.run(limits)?;
             }
         }
@@ -62,13 +65,13 @@ struct Trial<'m> {
 impl<'m> Trial<'m> {
     fn new(
         translation: &Translation,
+        invariant: &str,
         model: &'m TlaModel,
         configuration: &'m str,
     ) -> Result<Self, RocqError> {
-        let invariant = translation.proof().invariant().to_owned();
         let variables = translation.variables.iter();
         Ok(Self {
-            subject: Subject::read(model, &[invariant])?,
+            subject: Subject::read(model, &[invariant.to_owned()])?,
             variables: variables.map(|variable| variable.name.clone()).collect(),
             configuration,
         })

@@ -68,11 +68,34 @@ impl Schema {
 
     /// Whether Rocq's `=` on `ty` tells apart what TLA+ does not.
     pub(crate) fn has_function(&self, ty: &Ty) -> bool {
-        if let Ty::Union(union) = ty {
-            let mut sets = self.of(*union).flat_map(|item| item.fields.iter());
+        if matches!(ty, Ty::Union(UnionTy::Message)) {
+            return false;
+        }
+        if let Ty::Union(UnionTy::Event) = ty {
+            let mut sets = self
+                .of(UnionTy::Event)
+                .filter(|item| !item.is_arrival)
+                .flat_map(|item| item.fields.iter());
             return sets.any(|(_, set)| self.has_function(&set.element()));
         }
         ty.has_function(&|name| self.field_types(name))
+    }
+
+    /// Whether `ty` has a default value for `elt` and `look`.
+    pub(crate) fn has_default(&self, ty: &Ty) -> bool {
+        match ty {
+            Ty::Int | Ty::Bool | Ty::Seq(_) => true,
+            Ty::Enum(name) => self
+                .enumeration(name)
+                .is_some_and(|item| !item.elements.is_empty()),
+            Ty::Record(name) => self
+                .record(name)
+                .is_some_and(|record| record.fields.iter().all(|f| self.has_default(&f.ty))),
+            Ty::Tuple(parts) => parts.iter().all(|part| self.has_default(part)),
+            Ty::Str | Ty::Union(_) | Ty::Out | Ty::Fun(..) | Ty::Subset(_) | Ty::SetOf(_) | Ty::Empty => {
+                false
+            }
+        }
     }
 
     /// The constructors that the elements of `set` have, if it is a set of messages or events.

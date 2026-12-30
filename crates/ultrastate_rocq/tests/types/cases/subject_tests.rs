@@ -81,6 +81,25 @@ fn test_the_trial_names_the_event_that_breaks_a_conjunct() {
     assert!(refusal.contains("table.first > 0"), "{refusal}");
 }
 
+#[test]
+fn test_split_conjunct_evaluation_error_does_not_fail_cases() {
+    let scratch = scratch("split_conjunct_partial");
+    let rocq = copied_timers(&scratch);
+    replace_in(
+        &rocq.join("TimersInvariant.tla"),
+        "NoneEarlier ==",
+        "Guarded == (table.first # Never) => (table.first > MaxTime /\\ [t \\in 1..0 |-> 0][1] = 0)\n\nNoneEarlier ==",
+    );
+    replace_in(
+        &rocq.join("proof.txt"),
+        "property NoneEarlier\n",
+        "property NoneEarlier\nproperty Guarded\n",
+    );
+    let (out, printed) = cases(&scratch, &rocq);
+    assert!(out.join("cases.txt").is_file(), "{printed}");
+    assert!(printed.contains("undefined 0"), "{printed}");
+}
+
 /// The table of timers with two more events, one without fields and one of the tag of a message,
 /// in the folder `scratch`; returns its `rocq` folder.
 fn with_more_events(scratch: &Path) -> PathBuf {

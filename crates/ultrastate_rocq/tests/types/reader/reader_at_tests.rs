@@ -63,3 +63,42 @@ fn test_a_history_of_sets_of_functions_is_refused() {
         "a state variable that holds a set of functions or of sets"
     );
 }
+
+#[test]
+fn test_a_partial_path_except_updates_a_nested_history_variable() {
+    let case = cell("at_partial_except")
+        .with(
+            r"/\ grown \in [Server -> SUBSET (Term \X Server)]",
+            r"/\ grown \in [Server -> [0..1 -> SUBSET (Term \X Server)]]",
+        )
+        .with(
+            r"/\ grown = [p \in Server |-> {}]",
+            r"/\ grown = [p \in Server |-> [k \in 0..1 |-> {}]]",
+        )
+        .with(
+            r"THEN [grown EXCEPT ![p] = @ \cup {<<r.node.term, p>>}] ELSE grown",
+            r"THEN [grown EXCEPT ![p] = [k \in 0..1 |-> grown[p][k] \cup {<<r.node.term, p>>}]] ELSE grown",
+        );
+    let spec = case.spec();
+    assert!(spec.contains("grown st' q q0 x <->"), "{spec}");
+    assert!(spec.contains("grown st p q0 x"), "{spec}");
+}
+
+#[test]
+fn test_at_inside_a_partial_path_except_is_refused() {
+    let case = cell("at_partial_except_at")
+        .with(
+            r"/\ grown \in [Server -> SUBSET (Term \X Server)]",
+            r"/\ grown \in [Server -> [0..1 -> SUBSET (Term \X Server)]]",
+        )
+        .with(
+            r"/\ grown = [p \in Server |-> {}]",
+            r"/\ grown = [p \in Server |-> [k \in 0..1 |-> {}]]",
+        )
+        .with(
+            r"THEN [grown EXCEPT ![p] = @ \cup {<<r.node.term, p>>}] ELSE grown",
+            r"THEN [grown EXCEPT ![p] = [k \in 0..1 |-> @[k] \cup {<<r.node.term, p>>}]] ELSE grown",
+        );
+    let what = case.refused_at(r"@[k]");
+    assert_eq!(what, "a variable that nothing binds here");
+}

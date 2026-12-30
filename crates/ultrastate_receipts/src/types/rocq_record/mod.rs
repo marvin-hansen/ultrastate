@@ -103,6 +103,12 @@ impl RocqRecord {
         &self.dropped
     }
 
+    /// Whether the record holds a comparison with the TLA+ specification.
+    #[must_use]
+    pub fn compared(&self) -> bool {
+        self.text.compared()
+    }
+
     /// Whether the known claims prove the specification: the theorem and, for a TLA+
     /// specification, the comparison.
     #[must_use]
@@ -113,7 +119,7 @@ impl RocqRecord {
     /// What the known claims prove, as one sentence.
     #[must_use]
     pub fn summary(&self) -> String {
-        self.text.summary(self.source())
+        self.text.summary(self.source(), self.values.has_invariant())
     }
 
     /// An error unless the library's file `name` had the SHA-256 `value` when the record was
@@ -184,7 +190,9 @@ impl RocqRecord {
             path => path,
         };
         let shared = self.values.shared();
-        let text = self.text.sealed(&title, self.source(), shared)?;
+        let text = self
+            .text
+            .sealed(&title, self.source(), self.values.has_invariant(), shared)?;
         write_whole(&self.proof.file(), text.as_bytes())
     }
 }

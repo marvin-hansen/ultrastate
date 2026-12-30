@@ -21,21 +21,28 @@ configuration ../Two.cfg
 fn what_a_list_names() {
     let list = ProofList::parse(TRANSLATED).unwrap();
     assert_eq!((list.source(), list.module()), (RocqSource::Tla, Some("M")));
+    assert_eq!(list.invariant(), Some("Inv"));
     assert_eq!(list.properties(), ["P", "Q'"]);
     assert_eq!(list.configurations(), ["config/One.cfg", "../Two.cfg"]);
-    for text in [
-        "source rocq\nproperty P\n",
-        "source rocq\ninvariant I\nproperty P\n",
+    let only = ProofList::parse("module M\nproperty P\nconfiguration c\n").unwrap();
+    assert_eq!(
+        (only.source(), only.module(), only.invariant()),
+        (RocqSource::Tla, Some("M"), None)
+    );
+    for (text, invariant) in [
+        ("source rocq\nproperty P\n", None),
+        ("source rocq\ninvariant I\nproperty P\n", Some("I")),
     ] {
         let own = ProofList::parse(text).unwrap();
         assert_eq!((own.source(), own.module()), (RocqSource::Rocq, None));
+        assert_eq!(own.invariant(), invariant);
         assert!(own.configurations().is_empty());
     }
 }
 
 #[test]
 fn a_list_that_is_refused() {
-    let one = "it does not name one module, one invariant and a configuration";
+    let one = "it does not name one module, at most one invariant and a configuration";
     let own =
         "a specification written in Rocq has no module, no configuration and at most one invariant";
     for (text, why) in [
@@ -57,8 +64,11 @@ fn a_list_that_is_refused() {
         ),
         ("source rocq\n", "it names no property"),
         ("invariant I\nproperty P\nconfiguration c\n", one),
-        ("module M\nproperty P\nconfiguration c\n", one),
         ("module M\ninvariant I\nproperty P\n", one),
+        (
+            "module M\ninvariant I\ninvariant J\nproperty P\nconfiguration c\n",
+            one,
+        ),
         (
             "module M\nmodule N\ninvariant I\nproperty P\nconfiguration c\n",
             one,

@@ -40,7 +40,8 @@ impl RocqGate {
             emit(out, &format!("  the record does not count: {problem}\n"))?;
         }
         let mut plan = Plan::read(&record)?;
-        let (mut outcomes, mut claims) = self.asked_for(&plan, &record)?;
+        let wants_proof = record.source() == RocqSource::Rocq || plan.list().invariant().is_some();
+        let (mut outcomes, mut claims) = self.asked_for(&plan, &record, wants_proof)?;
         let build = BuildFolder::new(&self.build, &title);
         if claims.contains(&ClaimName::Comparison) {
             let cases = self.cases.clone().unwrap_or_else(|| build.cases());
@@ -57,19 +58,31 @@ impl RocqGate {
         if !claims.is_empty() {
             outcomes.extend(self.decide(&mut plan, &mut record, &build, &claims, out)?);
         }
-        let proved = Proved::new(outcomes, record.proved());
-        emit(out, &report(&proved, &record, &plan))?;
+        let is_recorded = if wants_proof {
+            record.proved()
+        } else {
+            record.compared()
+        };
+        let proved = Proved::new(outcomes, is_recorded);
+        emit(out, &report(&proved, &record, &plan, wants_proof))?;
         Ok(proved)
     }
 
     /// The outcome of each claim asked for that needs no run, and the claims to decide. An error
     /// for a name of no claim.
-    fn asked_for(&self, plan: &Plan, record: &RocqRecord) -> Result<Asked, ReceiptError> {
-        let mut all: BTreeSet<ClaimName> =
-            plan.lemmas().into_iter().map(ClaimName::Lemma).collect();
-        all.extend([ClaimName::Theorem]);
+    fn asked_for(
+        &self,
+        plan: &Plan,
+        record: &RocqRecord,
+        wants_proof: bool,
+    ) -> Result<Asked, ReceiptError> {
+        let mut all = BTreeSet::new();
+        if wants_proof {
+            all.extend(plan.lemmas().into_iter().map(ClaimName::Lemma));
+            let _new = all.insert(ClaimName::Theorem);
+        }
         if record.source() == RocqSource::Tla {
-            all.extend([ClaimName::Comparison]);
+            let _new = all.insert(ClaimName::Comparison);
         }
         let only: BTreeSet<ClaimName> = self.only.iter().map(|name| ClaimName::of(name)).collect();
         if let Some(unknown) = only.iter().find(|claim| !all.contains(claim)) {
@@ -134,29 +147,49 @@ impl RocqGate {
 
 /// The last lines of a proof's report: how many lemmas are proved, the theorem and the comparison
 /// where they are not, and what the record holds.
-fn report(proved: &Proved, record: &RocqRecord, plan: &Plan) -> String {
-    let lemmas = plan.lemmas();
-    let all = lemmas.len();
-    let lemmas = lemmas.into_iter().map(ClaimName::Lemma);
-    let held = lemmas.filter(|lemma| lemma.is_known(record)).count();
+fn report(proved: &Proved, record: &RocqRecord, plan: &Plan, wants_proof: bool) -> String {
     let known = proved
         .outcomes()
         .values()
-        .filter(|each| **each == Outcome::Known);
-    let known = known.count();
-    let mut text = format!("  {held} of {all} lemmas are proved; {known} claims were known\n");
-    if !plan.holds(SAFETY) {
-        text.push_str("  there is no theorem: no Safety.v\n");
-    }
+        .filter(|each| **each == Outcome::Known)
+        .count();
+    let mut text = if wants_proof {
+        let lemmas = plan.lemmas();
+        let all = lemmas.len();
+        let held = lemmas
+            .into_iter()
+            .map(ClaimName::Lemma)
+            .filter(|lemma| lemma.is_known(record))
+            .count();
+        let mut text = format!("  {held} of {all} lemmas are proved; {known} claims were known\n");
+        if !plan.holds(SAFETY) {
+            text.push_str("  there is no theorem: no Safety.v\n");
+        }
+        text
+    } else if known > 0 {
+        "  the comparison was known\n".to_owned()
+    } else {
+        String::new()
+    };
     let summary = record.summary();
     let failed = proved
         .outcomes()
         .values()
         .filter(|each| !each.holds())
         .count();
-    if failed > 0 && record.proved() {
+    let is_recorded = if wants_proof {
+        record.proved()
+    } else {
+        record.compared()
+    };
+    if failed > 0 && is_recorded {
+        let label = if wants_proof {
+            "not proved"
+        } else {
+            "not compared"
+        };
         text.push_str(&format!(
-            "  not proved: {failed} claims failed; the record holds: {summary}\n"
+            "  {label}: {failed} claims failed; the record holds: {summary}\n"
         ));
     } else {
         text.push_str(&format!("  {summary}\n"));

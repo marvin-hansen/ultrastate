@@ -1,0 +1,19 @@
+(* Copyright (c) 2026. Marvin Hansen. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License").
+ * SPDX-License-Identifier: Apache-2.0
+ *)
+From Stdlib Require Import ZArith Lia List Bool Setoid.
+From UltraState Require Import Ranges Majority Update Finite Cluster Tactic.
+From Proof Require Import Spec Terms Crush TypeOK_nodes TypeOK_net TypeOK_votes VotedInv_1.
+Import ListNotations.
+Open Scope Z_scope.
+
+Lemma L_VotedInv_1_Succeed : forall C : Constants, Assumptions -> forall st st' p,
+  TypeOK_nodes st -> TypeOK_net st -> TypeOK_votes st -> VotedInv_1 st ->
+  Priest p -> True -> Moves p (Succeed) st st' -> VotedInv_1 st'.
+Proof.
+  intros. begin_step.
+  unfold TypeOK_nodes, TypeOK_net, TypeOK_votes, VotedInv_1 in *.
+  crush.
+Qed.

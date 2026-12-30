@@ -66,7 +66,10 @@ pub(super) fn read(rocq: &Path, proof: ProofText) -> Result<Translation, RocqErr
     let assumptions = assumptions(&mut reader)?;
     let properties = properties(&mut reader, &proof)?;
     let schema = reader.schema.clone();
-    let invariant = Invariant::read(&mut reader, proof.invariant())?;
+    let invariant = proof
+        .invariant()
+        .map(|name| Invariant::read(&mut reader, name))
+        .transpose()?;
     Ok(Translation {
         nodes: behaviour.nodes,
         cluster: behaviour.cluster,
@@ -267,6 +270,8 @@ fn undecided_term(schema: &Schema, term: &Term) -> Option<&'static str> {
         | Term::Len(_)
         | Term::Concat(..)
         | Term::At(..)
+        | Term::Tabulate(..)
+        | Term::Look(..)
         | Term::SequenceOf(..)
         | Term::Tuple(_)
         | Term::Component(..) => None,

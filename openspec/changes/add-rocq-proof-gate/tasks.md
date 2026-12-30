@@ -50,9 +50,9 @@
 ## 7. From end to end
 
 - [x] 7.1 `raft_transfer` generated, compared and proved by the gate; a second run starts no Rocq
-- [ ] 7.2 The rules for sets, majorities, sequences, functions, strings, `CHOOSE`: `raft_reads`, `raft_sessions`,
+- [x] 7.2 The rules for sets, majorities, sequences, functions, strings, `CHOOSE`: `raft_reads`, `raft_sessions`,
   `paxos_single`, `paxos_multi` and `vsr` generated and compared; what has no rule is listed in `rocq/README.md`
-- [ ] 7.3 Eight lemmas of single-decree Paxos, one for each kind of conjunct, prove from the generated text
+- [x] 7.3 Eight lemmas of single-decree Paxos, one for each kind of conjunct, prove from the generated text
 - [x] 7.4 A single machine in the shape of Longshore's deadline table, as a fixture, proved
 - [x] 7.5 A small component specified and proved in Rocq by hand, without TLA+, as a fixture (D14)
 - [x] 7.6 `--root` and `--library`, with a test on a scratch repository; the gate refuses a root

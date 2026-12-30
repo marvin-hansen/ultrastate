@@ -123,10 +123,18 @@ impl<'m> Subject<'m> {
         let mut truths = Truths::default();
         for property in &self.properties {
             truths.properties.push(property.holds(state)?);
-            let parts = property.conjuncts().iter().map(|part| part.holds(state));
-            truths
-                .conjuncts
-                .push(parts.collect::<Result<_, OracleError>>()?);
+            let mut conjuncts = Vec::new();
+            for part in property.conjuncts() {
+                let holds = match part.holds(state) {
+                    Ok(holds) => holds,
+                    // Splitting a guard from its conjunct can expose a partial expression after
+                    // the whole property already short-circuited to false.
+                    Err(OracleError::Evaluation { .. }) => false,
+                    Err(error) => return Err(error.into()),
+                };
+                conjuncts.push(holds);
+            }
+            truths.conjuncts.push(conjuncts);
         }
         Ok(truths)
     }

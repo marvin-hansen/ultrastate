@@ -73,6 +73,8 @@ impl Printer<'_> {
             | Term::Len(_)
             | Term::Concat(..)
             | Term::At(..)
+            | Term::Tabulate(..)
+            | Term::Look(..)
             | Term::SequenceOf(..)
             | Term::Tuple(_)
             | Term::Component(..) => self.collected(term),
@@ -309,6 +311,12 @@ impl Printer<'_> {
         }
         if let Term::At(ty, sequence, at) = term {
             return self.element(ty, sequence, at);
+        }
+        if let Term::Tabulate(a, b, f) = term {
+            return self.tabulate(a, b, f);
+        }
+        if let Term::Look(ty, a, list) = term {
+            return self.look(ty, a, list);
         }
         if let Term::SequenceOf(x, end, body) = term {
             let function = self.program(&Term::Lambda(x.clone(), body.clone()));

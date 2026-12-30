@@ -19,7 +19,12 @@ impl Translation {
             GeneratedFile::new("Spec.v", self.spec()?),
             GeneratedFile::new("Exec.v", self.exec()?),
         ];
-        files.extend(proof_files::files(self)?);
+        if let Some(invariant) = &self.invariant {
+            files.extend(proof_files::files(self, invariant)?);
+        } else if let Some(unknown) = self.by_hand.first() {
+            let what = format!("hand/{unknown}.v, the name of no lemma");
+            return Err(RocqError::new(&what, None));
+        }
         Ok(files)
     }
 

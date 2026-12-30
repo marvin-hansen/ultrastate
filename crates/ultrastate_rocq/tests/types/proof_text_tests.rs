@@ -31,8 +31,14 @@ fn test_read_gives_each_word() {
     let text = "# the proof\nmodule M\ninvariant Inv # the invariant\n\nproperty A\nproperty B\nconfiguration M.cfg\n";
     let proof = ProofText::read(&written("words", text)).unwrap();
     assert_eq!(proof.module(), "M");
-    assert_eq!(proof.invariant(), "Inv");
+    assert_eq!(proof.invariant(), Some("Inv"));
     assert_eq!(proof.properties(), ["A", "B"]);
+    assert_eq!(proof.configurations(), ["M.cfg"]);
+    let without = "module M\nproperty A\nconfiguration M.cfg\n";
+    let proof = ProofText::read(&written("without_invariant", without)).unwrap();
+    assert_eq!(proof.module(), "M");
+    assert_eq!(proof.invariant(), None);
+    assert_eq!(proof.properties(), ["A"]);
     assert_eq!(proof.configurations(), ["M.cfg"]);
 }
 
@@ -57,16 +63,21 @@ fn test_read_refuses_a_name_twice() {
 }
 
 #[test]
-fn test_read_refuses_two_modules_or_none() {
+fn test_read_refuses_two_modules_or_none_or_two_invariants() {
     let text = "module M\nmodule N\ninvariant I\nproperty A\nconfiguration C\n";
     assert_eq!(
         refusal("two_modules", text),
-        "not exactly one module and one invariant"
+        "not one module and at most one invariant"
     );
-    let text_2 = "module M\nproperty A\nconfiguration C\n";
+    let text_2 = "invariant I\nproperty A\nconfiguration C\n";
     assert_eq!(
-        refusal("no_invariant", text_2),
-        "not exactly one module and one invariant"
+        refusal("no_module", text_2),
+        "not one module and at most one invariant"
+    );
+    let text_3 = "module M\ninvariant I\ninvariant J\nproperty A\nconfiguration C\n";
+    assert_eq!(
+        refusal("two_invariants", text_3),
+        "not one module and at most one invariant"
     );
 }
 

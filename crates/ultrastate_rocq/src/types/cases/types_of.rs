@@ -27,6 +27,7 @@ pub(super) struct TypesOf<'m> {
     /// The fields of a node.
     pub(super) fields: Vec<Field>,
     pub(super) events: Vec<Tagged>,
+    pub(super) messages: Vec<Variant>,
     /// The type of each state variable, in declaration order.
     pub(super) variables: Vec<TlaType>,
 }
@@ -46,6 +47,7 @@ impl<'m> TypesOf<'m> {
             node: TlaType::Record(types.node().clone()),
             fields: types.node().fields().to_vec(),
             events: events.collect::<Result<_, RocqError>>()?,
+            messages: types.message().variants().to_vec(),
             variables: variables
                 .variables()
                 .iter()

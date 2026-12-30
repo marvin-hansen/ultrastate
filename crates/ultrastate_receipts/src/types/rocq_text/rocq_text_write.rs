@@ -23,12 +23,27 @@ other than an initial one is reachable.";
 
 impl RocqText {
     /// What the claims prove about `source`, as one sentence.
-    pub(crate) fn summary(&self, source: RocqSource) -> String {
+    pub(crate) fn summary(&self, source: RocqSource, has_invariant: bool) -> String {
         let lemmas = self
             .claims()
             .iter()
             .filter(|claim| matches!(claim.subject(), RocqSubject::Lemma { .. }))
             .count();
+        if source == RocqSource::Tla && !has_invariant && self.theorem().is_none() && lemmas == 0 {
+            return match self.comparison() {
+                Some(cases) => {
+                    let count: u64 = cases
+                        .iter()
+                        .fold(0, |sum, (_, each)| sum.saturating_add(*each));
+                    format!(
+                        "compared, nothing is proved: the translation agrees with the TLA+ \
+                         specification on {count} cases"
+                    )
+                }
+                None => "not compared, nothing is proved: no comparison with the TLA+ specification"
+                    .to_owned(),
+            };
+        }
         let lemmas = match lemmas {
             1 => "1 lemma".to_owned(),
             _ => format!("{lemmas} lemmas"),
@@ -63,6 +78,7 @@ impl RocqText {
         &self,
         title: &str,
         source: RocqSource,
+        has_invariant: bool,
         shared: &BTreeMap<Key, String>,
     ) -> Result<String, ReceiptError> {
         let mut sources = shared.clone();
@@ -80,7 +96,7 @@ impl RocqText {
             .iter()
             .map(|claim| format!("{claim}\n"))
             .collect();
-        let summary = self.summary(source);
+        let summary = self.summary(source, has_invariant);
         let (of_source, also) = match source {
             RocqSource::Tla => (OF_TLA, "the comparison also on the version of `tla-rs`"),
             RocqSource::Rocq => (OF_ROCQ, "the theorem also on `proof.txt`"),

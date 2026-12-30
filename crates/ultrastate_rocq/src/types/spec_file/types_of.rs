@@ -137,7 +137,7 @@ fn constructed(item: &Constructor, printer: &Printer<'_>) -> String {
         line.push_str(&format!(
             " ({} : {})",
             argument(name, &types),
-            printer.ty(&set.element(), false)
+            printer.ty(&item.field_ty(set), false)
         ));
     }
     line

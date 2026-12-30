@@ -113,7 +113,7 @@ impl Reader<'_> {
         place: (&[Term], &Ty),
     ) -> Read<Value> {
         let (indices, ty) = place;
-        if update.path.len() != indices.len() {
+        if update.path.len() > indices.len() {
             return Err(self.refuse(
                 frame,
                 expr,
@@ -131,9 +131,14 @@ impl Reader<'_> {
             conditions.push(Term::eq(Ty::Int, index.clone(), self.integer(arg, frame)?));
             to = *next;
         }
-        let inner = frame.with(update.at, old.clone());
-        let new = self.value(&update.value, &inner, Some(&to))?;
-        let new = self.of_type(new, &to, &update.value, frame)?;
+        let rest = &indices[update.path.len()..];
+        let new = if rest.is_empty() {
+            let inner = frame.with(update.at, old.clone());
+            let new = self.value(&update.value, &inner, Some(&to))?;
+            self.of_type(new, &to, &update.value, frame)?
+        } else {
+            self.at(&update.value, &frame.without(update.at), rest, &to)?
+        };
         self.branches(Term::and(conditions), new, old, expr, frame)
     }
 }

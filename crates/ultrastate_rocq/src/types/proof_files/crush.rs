@@ -104,7 +104,7 @@ fn equalities(proof: &Proof<'_>) -> String {
 
 /// The enumerations and the records that have a function `<name>_eqb`.
 fn decided(proof: &Proof<'_>) -> Vec<(String, bool)> {
-    let schema = &proof.translation.invariant.schema;
+    let schema = &proof.invariant.schema;
     let enumerations = schema.enumerations.iter();
     let mut names: Vec<(String, bool)> = enumerations
         .map(|enumeration| (enumeration.name.clone(), true))
@@ -120,7 +120,7 @@ fn decided(proof: &Proof<'_>) -> Vec<(String, bool)> {
 
 /// `norm`: takes hypotheses and variables apart.
 fn normal(proof: &Proof<'_>) -> String {
-    let schema = &proof.translation.invariant.schema;
+    let schema = &proof.invariant.schema;
     let mut out = "\
 Ltac norm_spec :=
   match goal with
@@ -251,7 +251,7 @@ fn next_state(proof: &Proof<'_>) -> String {
 /// statements on the state that have no witness to find.
 fn programs(proof: &Proof<'_>) -> Vec<String> {
     let mut names = Vec::new();
-    let definitions = &proof.translation.invariant.schema.definitions;
+    let definitions = &proof.invariant.schema.definitions;
     let mut folded: Vec<&Definition> = Vec::new();
     for definition in definitions {
         let is_folded = is_opaque(definition)
@@ -285,11 +285,11 @@ fn searches(definition: &Definition) -> bool {
 
 /// The predicates that say what the values of a type are, and the numbers they name.
 fn domains(proof: &Proof<'_>) -> Vec<String> {
-    let records = proof.translation.invariant.schema.records.iter();
+    let records = proof.invariant.schema.records.iter();
     let mut names: Vec<String> = records.map(|record| format!("{}OK", record.name)).collect();
     names.push("MessageOK".to_owned());
     names.reverse();
-    let definitions = proof.translation.invariant.schema.definitions.iter();
+    let definitions = proof.invariant.schema.definitions.iter();
     let numbers = definitions
         .filter(|item| item.parameters.is_empty() && !item.of_state && item.result == Ty::Int);
     names.extend(numbers.map(|item| item.name.clone()));

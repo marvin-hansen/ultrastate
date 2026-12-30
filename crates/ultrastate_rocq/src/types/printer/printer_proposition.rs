@@ -60,6 +60,8 @@ impl Printer<'_> {
             | Term::Component(..)
             | Term::Characteristic(_)
             | Term::At(..)
+            | Term::Tabulate(..)
+            | Term::Look(..)
             | Term::Majority(..)
             | Term::Int(_)
             | Term::Arith(..)
@@ -178,6 +180,8 @@ fn is_plain(term: &Term) -> bool {
             | Term::Index(..)
             | Term::Component(..)
             | Term::At(..)
+            | Term::Tabulate(..)
+            | Term::Look(..)
             | Term::Majority(..)
     )
 }

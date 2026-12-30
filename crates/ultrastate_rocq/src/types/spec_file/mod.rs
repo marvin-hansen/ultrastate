@@ -38,6 +38,8 @@ Open Scope Z_scope.
 
 /// What the text imports where it uses sequences; `Exec.v` and the proofs import it with `Spec`.
 const SEQUENCES: &str = "From UltraState Require Export Sequences.\n";
+/// What the text imports where a message holds a table; `Exec.v` and the proofs import it with `Spec`.
+const TABLES: &str = "From UltraState Require Export Tables.\n";
 
 /// The text of `Spec.v` for `translation`.
 pub(crate) fn text(translation: &Translation) -> Result<String, RocqError> {
@@ -70,6 +72,9 @@ pub(crate) fn text(translation: &Translation) -> Result<String, RocqError> {
     }
     if printer.uses_sequences() {
         out[0].push_str(SEQUENCES);
+    }
+    if printer.uses_tables() {
+        out[0].push_str(TABLES);
     }
     printer.finish()?;
     Ok(out.join("\n"))
