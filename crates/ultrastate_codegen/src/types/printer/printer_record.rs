@@ -150,6 +150,9 @@ impl Printer<'_> {
                     Some(ty) => ty.clone(),
                     None => self.field_type(self.table.struct_fields(name)?, field)?,
                 };
+                if let Some(local) = env.fields.get(&(r.clone(), field.to_owned())) {
+                    return Ok((ty.load(local), ty));
+                }
                 Ok((ty.load(&format!("{}.{}", paren(&r), snake(field))), ty))
             }
             RustType::Union(union, wider) => {

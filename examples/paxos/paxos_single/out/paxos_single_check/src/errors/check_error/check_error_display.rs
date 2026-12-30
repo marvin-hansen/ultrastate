@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 09:43:30 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 500b15b648b0915b048d9cd981686dc752f3ed8196fc76c7fea68e923ee883d8
+// Content:    sha256 97c94a910c0890604c48665b07ae9ea7ce18af480204c54cedf82f1655738bd5
 
 //! The message of a `CheckError`.
 
@@ -41,6 +41,9 @@ impl fmt::Display for CheckError {
                 "the checks of this crate refuse the errors of the list {REFUSED_SHA256}, and {file} \
                  is {found}: generate the crate again"
             ),
+            Self::CoveringIneligible(reason) => {
+                write!(f, "covering search is not eligible: {reason}")
+            }
         }
     }
 }

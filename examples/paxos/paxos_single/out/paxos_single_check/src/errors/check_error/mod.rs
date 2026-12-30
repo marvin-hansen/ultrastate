@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 09:43:30 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 d03c44a552236da96cf9460363db172a34d543667d1f0b27b7e4d24eb49dd1bd
+// Content:    sha256 7c0536cb5bc08f186c0d1d464a451dcb30fb9d4f3e623c3bfa12567895c8b5b8
 
 //! The type `CheckError`.
 
@@ -48,6 +48,8 @@ pub enum CheckError {
         /// Its SHA-256.
         found: String,
     },
+    /// Covering search is not eligible for this specification and configuration.
+    CoveringIneligible(String),
 }
 
 impl From<LoadError> for CheckError {

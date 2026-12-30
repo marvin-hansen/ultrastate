@@ -25,6 +25,7 @@ use crate::{
 pub fn run(args: &CheckArgs) -> Result<CheckReport, CheckError> {
     match args.mode() {
         CheckMode::Plain => Ok(CheckReport::new(args, &explore(args, NoObserver::default()))),
+        CheckMode::Cover => crate::utils::cover::run(args),
         CheckMode::Steps => {
             let oracle = oracle(args)?;
             let constants = oracle.model().constants().to_vec();

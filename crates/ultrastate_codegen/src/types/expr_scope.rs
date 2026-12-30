@@ -17,6 +17,8 @@ pub(crate) struct ExprScope {
     pub params: Vec<(String, RustType)>,
     /// The `LET` definitions bound to a local: the definition, the local and its type.
     pub lets: Vec<(DefId, String, RustType)>,
+    /// Field projections of locals substituted directly: `(record_local, field_name) -> local`.
+    pub let_fields: Vec<((String, String), String)>,
     /// The state variables, by index: the code that reads one and its type.
     pub vars: HashMap<usize, (String, RustType)>,
     /// Other locals in scope.
@@ -32,6 +34,11 @@ impl ExprScope {
     /// The `LET` definitions bound to a local.
     pub(crate) fn lets(&self) -> &[(DefId, String, RustType)] {
         &self.lets
+    }
+
+    /// Field projections substituted directly.
+    pub(crate) fn let_fields(&self) -> &[((String, String), String)] {
+        &self.let_fields
     }
 
     /// The state variables, by index.

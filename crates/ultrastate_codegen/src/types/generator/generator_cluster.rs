@@ -10,6 +10,7 @@ use ultrastate_tla::{ClusterShape, ClusterTypes, Location, SubsetCheck, TlaModel
 
 use super::Generator;
 use super::generator_cluster_code::ClusterCode;
+use super::generator_cluster_covering::analyze_covering;
 use super::generator_cluster_items::{action_item, state_code};
 use super::generator_values::values_const;
 use crate::types::expr_scope::ExprScope;
@@ -60,13 +61,15 @@ impl Generator<'_> {
         let vars: HashMap<usize, (String, RustType)> = fields
             .iter()
             .enumerate()
-            .map(|(i, (field, ty, _))| (i, (format!("self.{field}"), ty.clone())))
+            .map(|(i, (field, ty, _))| (i, (ty.load(&format!("self.{field}")), ty.clone())))
             .collect();
         printer.table_mut().set_proved(true);
         code.init = init_values(printer, &shape, &fields)?;
         code.history = history_values(printer, &shape, &fields, &code, &vars)?;
         printer.table_mut().set_proved(false);
         let (claims, left) = code.print_claims(printer, model, &vars)?;
+        let (covering, still_impl) =
+            analyze_covering(printer, model, &shape, &fields, &code, &vars, &claims)?;
         if let (_, RustType::Subset(net, _), _) = field(&fields, shape.net().index())? {
             printer.table_mut().use_set_op(net, "with");
         }
@@ -86,6 +89,9 @@ impl Generator<'_> {
         if !code.claims.is_empty() {
             impls.push(("claims".to_owned(), code.claims.clone()));
         }
+        if let Some(still) = still_impl {
+            impls.push(("still".to_owned(), still));
+        }
         Ok(Some(GeneratedCluster::new(ClusterParts {
             nodes: code.field_name(shape.nodes().index()),
             variables: fields,
@@ -97,6 +103,7 @@ impl Generator<'_> {
             impls,
             claims,
             left,
+            covering,
         })))
     }
 }
@@ -233,6 +240,7 @@ fn init_values(
         let scope = ExprScope {
             params: Vec::new(),
             lets: Vec::new(),
+            let_fields: Vec::new(),
             vars: HashMap::new(),
             locals: Vec::new(),
         };
@@ -268,6 +276,7 @@ fn history_values(
                 code.result.clone(),
                 RustType::record("NodeOut"),
             )],
+            let_fields: Vec::new(),
             vars: vars.clone(),
             locals: code.locals(),
         };
@@ -279,7 +288,7 @@ fn history_values(
 
 /// `code`, of type `got`, where a value of `want` is expected. What a set's elements, or the
 /// fields of a message or record, may hold beyond `want` is left to the type invariant.
-fn checked(code: &str, got: &RustType, want: &RustType) -> Result<String, GenError> {
+pub(super) fn checked(code: &str, got: &RustType, want: &RustType) -> Result<String, GenError> {
     let merged = got.merge(want)?;
     if merged.without_domains() != want.without_domains() {
         return Err(GenError::unsupported(

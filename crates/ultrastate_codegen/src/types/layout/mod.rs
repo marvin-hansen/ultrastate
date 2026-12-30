@@ -108,6 +108,7 @@ impl<'c> Layout<'c> {
             let impl_doc = match suffix.as_str() {
                 "actions" => format!("The actions of `{name}`."),
                 "next" => format!("The step of `{name}`."),
+                "still" => format!("The stuttering check of `{name}`."),
                 _ => format!("The claims of `{name}`."),
             };
             let module = format!("{}_{suffix}", snake(name));

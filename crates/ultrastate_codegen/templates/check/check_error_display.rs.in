@@ -23,6 +23,9 @@ impl fmt::Display for CheckError {
                 "the checks of this crate refuse the errors of the list {REFUSED_SHA256}, and {file} \
                  is {found}: generate the crate again"
             ),
+            Self::CoveringIneligible(reason) => {
+                write!(f, "covering search is not eligible: {reason}")
+            }
         }
     }
 }

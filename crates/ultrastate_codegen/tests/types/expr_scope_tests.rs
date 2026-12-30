@@ -17,11 +17,13 @@ fn every_local_in_scope_is_a_name_no_new_local_takes() {
     let scope = ExprScope {
         params: vec![("p".to_owned(), RustType::Bool)],
         lets: vec![(DefId(0), "r".to_owned(), RustType::Bool)],
+        let_fields: vec![(("r".to_owned(), "node".to_owned()), "r_node".to_owned())],
         vars: HashMap::from([(0, ("self.x".to_owned(), RustType::Bool))]),
         locals: vec!["nodes".to_owned()],
     };
     assert_eq!(scope.names().collect::<Vec<_>>(), ["p", "r", "nodes"]);
     assert_eq!(scope.params().len(), 1);
     assert_eq!(scope.lets().len(), 1);
+    assert_eq!(scope.let_fields().len(), 1);
     assert_eq!(scope.vars().len(), 1);
 }

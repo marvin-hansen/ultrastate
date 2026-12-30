@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-16 06:46:02 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,12 +14,12 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 958ae69b44e417d145c3b915450dcfb708df31d9a13e34f98d0471fb9ac5a1d2
+// Content:    sha256 aaf4849dbad4ad1e887b8597f44a74bcffb8c000c99ff89afb6e9163ea866faf
 
 //! The type `SynodClusterModel`.
 
-use paxos_single::{Action, SynodCluster};
-use ultrastate_sweep::{Model, Property};
+use paxos_single::{Action, BallotDecreeSet, Node, SynodCluster};
+use ultrastate_sweep::{Covering, Model, Property};
 
 /// The cluster of `SynodCluster.tla` as an `ultrastate_sweep` model: `SynodCluster::init`, the
 /// actions of a state and `next`, with the invariants the core translates as properties:
@@ -56,5 +56,25 @@ impl Model for SynodClusterModel {
         vec![Property::always("Consistent", |_, s: &SynodCluster| {
             s.consistent()
         })]
+    }
+}
+
+impl Covering for SynodClusterModel {
+    type Control = ([Node; 3], [BallotDecreeSet; 3]);
+
+    fn control(&self, state: &SynodCluster) -> Self::Control {
+        (*state.nodes(), *state.votes())
+    }
+
+    fn covers(&self, a: &SynodCluster, b: &SynodCluster) -> bool {
+        a.net().is_superset(b.net())
+    }
+
+    fn rank(&self, state: &SynodCluster) -> usize {
+        state.net().len()
+    }
+
+    fn preserved(&self) -> Vec<&'static str> {
+        vec!["Consistent"]
     }
 }

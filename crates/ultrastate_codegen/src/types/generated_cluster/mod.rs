@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::{RustType, TypeItem};
+use crate::{GeneratedCovering, RustType, TypeItem};
 
 /// The items of a generated cluster: its state struct with `init` and the getters, the action
 /// type and the bitset structs, and the `impl` blocks of its actions, its step `next` and its
@@ -20,6 +20,7 @@ pub struct GeneratedCluster {
     left: Vec<String>,
     variables: Vec<(String, RustType, String)>,
     nodes: String,
+    covering: Result<GeneratedCovering, String>,
 }
 
 /// The parts [`GeneratedCluster::new`] takes, by name.
@@ -44,6 +45,8 @@ pub(crate) struct ClusterParts {
     pub variables: Vec<(String, RustType, String)>,
     /// The field name of the nodes.
     pub nodes: String,
+    /// Covering eligibility metadata, or the reason covering is refused.
+    pub covering: Result<GeneratedCovering, String>,
 }
 
 impl GeneratedCluster {
@@ -59,6 +62,7 @@ impl GeneratedCluster {
             left: parts.left,
             variables: parts.variables,
             nodes: parts.nodes,
+            covering: parts.covering,
         }
     }
 
@@ -75,6 +79,7 @@ impl GeneratedCluster {
             left: self.left,
             variables: self.variables,
             nodes: self.nodes,
+            covering: self.covering,
         }
     }
 
@@ -139,5 +144,11 @@ impl GeneratedCluster {
     #[must_use]
     pub fn nodes(&self) -> &str {
         &self.nodes
+    }
+
+    /// Covering metadata when the cluster is eligible for monotonic-network covering, or the
+    /// reason covering is refused.
+    pub fn covering(&self) -> Result<&GeneratedCovering, &str> {
+        self.covering.as_ref().map_err(String::as_str)
     }
 }

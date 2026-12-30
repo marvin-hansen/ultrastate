@@ -151,6 +151,7 @@ impl ClusterCode {
             let scope = ExprScope {
                 params: Vec::new(),
                 lets: Vec::new(),
+                let_fields: Vec::new(),
                 vars: vars.clone(),
                 locals: Vec::new(),
             };

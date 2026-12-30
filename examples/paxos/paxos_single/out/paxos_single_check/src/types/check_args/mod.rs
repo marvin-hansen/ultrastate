@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 09:43:30 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 5025dbdee1d82ad7659eb209f18fbe48016217b096439aa12956ff42a0310de1
+// Content:    sha256 88a049ae4bdc503e08d1775103f4e42e2e52fa30d3b42c21b60f37a3270e26c6
 
 //! The type `CheckArgs`.
 
@@ -38,13 +38,15 @@ pub struct CheckArgs {
     control: Option<PathBuf>,
     refused: Option<PathBuf>,
     verify: bool,
+    verify_certificate: bool,
+    compare: bool,
 }
 
 impl CheckArgs {
     /// How the checks are called.
-    pub const USAGE: &'static str =
-        "usage: paxos_single_check <plain|steps|edges|obligation_steps|alpha> \
-[--threads=<n>] [--max_states=<n>] [--config=<model config>]\n       paxos_single_check receipt \
+    pub const USAGE: &'static str = "usage: paxos_single_check <plain|steps|edges|obligation_steps|alpha> \
+[--threads=<n>] [--max_states=<n>] [--config=<model config>]\n       paxos_single_check cover \
+[--threads=<n>] [--max_states=<n>] [--verify-certificate] [--compare]\n       paxos_single_check receipt \
 --refused=<list> [--threads=<n>] [--config=<model config>] [--receipt=<file>] \
 [--control=<check binary>] [--verify]";
 
@@ -72,11 +74,14 @@ impl CheckArgs {
             control: None,
             refused: None,
             verify: false,
+            verify_certificate: false,
+            compare: false,
         };
         for word in words {
             parsed.flag(word)?;
         }
         let receipt = mode == CheckMode::Receipt;
+        let cover = mode == CheckMode::Cover;
         if receipt && parsed.max_states.is_some() {
             return Err(usage(
                 "a receipt explores every reachable state: no --max_states",
@@ -94,11 +99,26 @@ impl CheckArgs {
                 "--refused, --receipt, --control and --verify go with the mode receipt",
             ));
         }
+        if !cover && (parsed.verify_certificate || parsed.compare) {
+            return Err(usage(
+                "--verify-certificate and --compare go with the mode cover",
+            ));
+        }
+        if cover && parsed.max_states.is_some() && (parsed.verify_certificate || parsed.compare) {
+            return Err(usage(
+                "--verify-certificate and --compare require a complete run: no --max_states",
+            ));
+        }
+        if cover && !parsed.config.as_os_str().is_empty() {
+            return Err(usage(
+                "--config does not go with the mode cover: cover runs the compiled-in model",
+            ));
+        }
         if receipt && parsed.receipt.is_none() {
             let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../paxos_single.receipt.md");
             parsed.receipt = Some(file);
         }
-        if parsed.config.as_os_str().is_empty() {
+        if !cover && parsed.config.as_os_str().is_empty() {
             parsed.config = default_config()?;
         }
         Ok(parsed)
@@ -120,6 +140,10 @@ impl CheckArgs {
             self.refused = Some(file(word, path)?);
         } else if word == "--verify" {
             self.verify = true;
+        } else if word == "--verify-certificate" {
+            self.verify_certificate = true;
+        } else if word == "--compare" {
+            self.compare = true;
         } else {
             return Err(usage(&format!("an unknown argument {word}")));
         }
@@ -137,6 +161,8 @@ impl CheckArgs {
             control: None,
             refused: None,
             verify: false,
+            verify_certificate: false,
+            compare: false,
             ..self.clone()
         }
     }
@@ -187,6 +213,18 @@ impl CheckArgs {
     #[must_use]
     pub fn verify(&self) -> bool {
         self.verify
+    }
+
+    /// Whether the covering certificate is verified after the search completes.
+    #[must_use]
+    pub fn verify_certificate(&self) -> bool {
+        self.verify_certificate
+    }
+
+    /// Whether the covering result is compared against a full BFS exploration.
+    #[must_use]
+    pub fn compare(&self) -> bool {
+        self.compare
     }
 }
 

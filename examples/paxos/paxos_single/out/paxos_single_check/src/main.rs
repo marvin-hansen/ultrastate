@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 09:43:30 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 232ac003bab109286bc0d7df9ac9fe9d6a7f2114ceb5c43e6b54888a9b4fa1fc
+// Content:    sha256 8d0e7fe49b97d944de33af317ae6e4716afa785be43d7ad5da215ccaef60c483
 
 //! `paxos_single_check`: explores the generated cluster of `paxos_single` and, by mode, holds it to its
 //! specification through `tla-rs`; the mode `obligation_steps` holds `step` to `Step` on the pairs
@@ -24,6 +24,7 @@
 //! ```text
 //! paxos_single_check plain|steps|edges|obligation_steps|alpha [--threads=<n>] [--max_states=<n>]
 //!     [--config=<model config>]
+//! paxos_single_check cover [--threads=<n>] [--max_states=<n>] [--verify-certificate] [--compare]
 //! paxos_single_check receipt --refused=<list> [--threads=<n>] [--config=<model config>]
 //!     [--receipt=<file>] [--control=<check binary>] [--verify]
 //! ```
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
     let outcome = CheckArgs::parse(&words).and_then(|args| match args.mode() {
         CheckMode::Receipt => receipt(&args),
         CheckMode::Plain
+        | CheckMode::Cover
         | CheckMode::Steps
         | CheckMode::Edges
         | CheckMode::ObligationSteps

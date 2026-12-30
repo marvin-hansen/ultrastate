@@ -25,14 +25,14 @@
 
 ## 3. Code generation and check-crate `cover` mode (`ultrastate_codegen`)
 
-- [ ] 3.1 Emit `MessageSet::is_superset(self, other: Self) -> bool` in generated `message_set.rs` (D8): word-wise
+- [x] 3.1 Emit `MessageSet::is_superset(self, other: Self) -> bool` in generated `message_set.rs` (D8): word-wise
   bitwise check, `no_std`, zero allocation, no panic path, with unit tests.
-- [ ] 3.2 Emit `impl Covering for <Model>` in generated `model.rs` when `ultrastate_tla` reports the cluster eligible
+- [x] 3.2 Emit `impl Covering for <Model>` in generated `model.rs` when `ultrastate_tla` reports the cluster eligible
   (D8); omit it and refuse `cover` mode when ineligible.
-- [ ] 3.3 Add `CheckMode::Cover` to generated `<name>_check` binaries (D8) with `--threads=<n>`,
+- [x] 3.3 Add `CheckMode::Cover` to generated `<name>_check` binaries (D8) with `--threads=<n>`,
   `--verify-certificate`, and `--compare` (full BFS side-by-side check reporting uncovered reachable states,
   unreachable kept states, and verdict parity).
-- [ ] 3.4 Add codegen tests covering `is_superset`, eligible vs ineligible specs, `--verify-certificate`, and
+- [x] 3.4 Add codegen tests covering `is_superset`, eligible vs ineligible specs, `--verify-certificate`, and
   `--compare`, including planted errors for wrong `is_superset` and missing history field in `Control`.
 
 ## 4. Refusal list, covering records, and scripts (`ultrastate_receipts`, `scripts`)

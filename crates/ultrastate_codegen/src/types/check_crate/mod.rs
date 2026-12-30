@@ -5,6 +5,7 @@
 
 mod check_crate_alpha;
 mod check_crate_combine;
+mod check_crate_cover;
 mod check_crate_decode;
 mod check_crate_decode_root;
 mod check_crate_files;

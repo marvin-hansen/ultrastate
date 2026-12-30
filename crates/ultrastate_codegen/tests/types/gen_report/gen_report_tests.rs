@@ -55,10 +55,10 @@ fn reports_the_check_crate_and_its_publishing() {
         .run()
         .unwrap();
     let check = report.check().unwrap();
-    assert_eq!(check.written().len(), 79);
+    assert_eq!(check.written().len(), 81);
     assert!(
         report.to_string().ends_with(&format!(
-            "\npublished {}: 79 written, 0 unchanged, 0 removed",
+            "\npublished {}: 81 written, 0 unchanged, 0 removed",
             out.join("priest_check").display()
         )),
         "{report}"

@@ -20,12 +20,15 @@ pub struct CheckArgs {
     control: Option<PathBuf>,
     refused: Option<PathBuf>,
     verify: bool,
+    verify_certificate: bool,
+    compare: bool,
 }
 
 impl CheckArgs {
     /// How the checks are called.
     pub const USAGE: &'static str = "usage: __CHECK__ <plain|steps|edges|obligation_steps|alpha> \
-[--threads=<n>] [--max_states=<n>] [--config=<model config>]\n       __CHECK__ receipt \
+[--threads=<n>] [--max_states=<n>] [--config=<model config>]\n       __CHECK__ cover \
+[--threads=<n>] [--max_states=<n>] [--verify-certificate] [--compare]\n       __CHECK__ receipt \
 --refused=<list> [--threads=<n>] [--config=<model config>] [--receipt=<file>] \
 [--control=<check binary>] [--verify]";
 
@@ -53,11 +56,14 @@ impl CheckArgs {
             control: None,
             refused: None,
             verify: false,
+            verify_certificate: false,
+            compare: false,
         };
         for word in words {
             parsed.flag(word)?;
         }
         let receipt = mode == CheckMode::Receipt;
+        let cover = mode == CheckMode::Cover;
         if receipt && parsed.max_states.is_some() {
             return Err(usage("a receipt explores every reachable state: no --max_states"));
         }
@@ -73,11 +79,26 @@ impl CheckArgs {
                 "--refused, --receipt, --control and --verify go with the mode receipt",
             ));
         }
+        if !cover && (parsed.verify_certificate || parsed.compare) {
+            return Err(usage(
+                "--verify-certificate and --compare go with the mode cover",
+            ));
+        }
+        if cover && parsed.max_states.is_some() && (parsed.verify_certificate || parsed.compare) {
+            return Err(usage(
+                "--verify-certificate and --compare require a complete run: no --max_states",
+            ));
+        }
+        if cover && !parsed.config.as_os_str().is_empty() {
+            return Err(usage(
+                "--config does not go with the mode cover: cover runs the compiled-in model",
+            ));
+        }
         if receipt && parsed.receipt.is_none() {
             let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../__CORE__.receipt.md");
             parsed.receipt = Some(file);
         }
-        if parsed.config.as_os_str().is_empty() {
+        if !cover && parsed.config.as_os_str().is_empty() {
             parsed.config = default_config()?;
         }
         Ok(parsed)
@@ -99,6 +120,10 @@ impl CheckArgs {
             self.refused = Some(file(word, path)?);
         } else if word == "--verify" {
             self.verify = true;
+        } else if word == "--verify-certificate" {
+            self.verify_certificate = true;
+        } else if word == "--compare" {
+            self.compare = true;
         } else {
             return Err(usage(&format!("an unknown argument {word}")));
         }
@@ -116,6 +141,8 @@ impl CheckArgs {
             control: None,
             refused: None,
             verify: false,
+            verify_certificate: false,
+            compare: false,
             ..self.clone()
         }
     }
@@ -166,6 +193,18 @@ impl CheckArgs {
     #[must_use]
     pub fn verify(&self) -> bool {
         self.verify
+    }
+
+    /// Whether the covering certificate is verified after the search completes.
+    #[must_use]
+    pub fn verify_certificate(&self) -> bool {
+        self.verify_certificate
+    }
+
+    /// Whether the covering result is compared against a full BFS exploration.
+    #[must_use]
+    pub fn compare(&self) -> bool {
+        self.compare
     }
 }
 

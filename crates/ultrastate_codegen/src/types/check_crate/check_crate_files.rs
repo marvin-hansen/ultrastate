@@ -13,7 +13,7 @@ use crate::utils::files::sha256;
 
 /// The files of a check crate that do not depend on the specification but through the names
 /// they substitute, by path below `src/`. The texts are in `templates/check/`.
-const TEMPLATES: [(&str, &str); 41] = [
+const TEMPLATES: [(&str, &str); 42] = [
     (
         "main.rs",
         include_str!("../../../templates/check/main.rs.in"),
@@ -105,6 +105,10 @@ const TEMPLATES: [(&str, &str); 41] = [
     (
         "types/control_run/mod.rs",
         include_str!("../../../templates/check/control_run.rs.in"),
+    ),
+    (
+        "types/cover_counts/mod.rs",
+        include_str!("../../../templates/check/cover_counts.rs.in"),
     ),
     (
         "types/edge_counts/mod.rs",
@@ -226,6 +230,7 @@ impl CheckCrate<'_> {
             &format!("types/{}/mod.rs", self.model_module()),
             self.model_file(),
         );
+        add("utils/cover.rs", self.cover_file());
         let generated = self
             .alpha_files()
             .into_iter()

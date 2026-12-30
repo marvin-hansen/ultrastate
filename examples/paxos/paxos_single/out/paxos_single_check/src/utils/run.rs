@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 00:17:05 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 80be12afbafc1816a7ebcd9f6eb5996d82360555f7359c8836014ba5a655154c
+// Content:    sha256 4567c04032d81f384397d95490ba2d8437e78d9a2a467311625fc0fe574b0e63
 
 //! A run of one check: the exploration of the cluster, with the check its mode names observing
 //! every state expanded, or, without an exploration, step agreement on the pairs the obligations
@@ -46,6 +46,7 @@ pub fn run(args: &CheckArgs) -> Result<CheckReport, CheckError> {
             args,
             &explore(args, NoObserver::default()),
         )),
+        CheckMode::Cover => crate::utils::cover::run(args),
         CheckMode::Steps => {
             let oracle = oracle(args)?;
             let constants = oracle.model().constants().to_vec();

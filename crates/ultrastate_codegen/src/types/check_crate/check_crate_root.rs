@@ -49,10 +49,9 @@ impl CheckCrate<'_> {
         format!(
             "{doc}\nmod alpha;\nmod decode;\nmod errors;\nmod traits;\nmod types;\nmod utils;\n\
              mod values;\n\npub use errors::{{CheckError, DecodeError}};\npub use \
-             traits::{{Alpha, AlphaState, Decode}};\npub use types::{{AlphaCheck, AlphaCount, \
-             CheckArgs, CheckMode, CheckReport, ConformanceReceipt, ControlRun, EdgeCounts, \
-             ObligationSteps, ReceiptSources, StepAgreement, StepReads, SuccessorSets, \
-             {model}{states}}};\npub use \
+             traits::{{Alpha, AlphaState, Decode}};\npub use types::{{AlphaCheck, AlphaCount, CheckArgs, CheckMode, CheckReport, ConformanceReceipt, \
+             ControlRun, CoverCounts, EdgeCounts, ObligationSteps, ReceiptSources, StepAgreement, \
+             StepReads, SuccessorSets, {model}{states}}};\npub use \
              utils::receipt::{{verify_receipt, write_receipt}};\npub use utils::run::run;\n",
             model = self.model_name(),
             states = if self.is_machine() {
@@ -73,6 +72,7 @@ impl CheckCrate<'_> {
             ("check_report", "CheckReport".to_owned()),
             ("conformance_receipt", "ConformanceReceipt".to_owned()),
             ("control_run", "ControlRun".to_owned()),
+            ("cover_counts", "CoverCounts".to_owned()),
             ("edge_counts", "EdgeCounts".to_owned()),
             ("obligation_steps", "ObligationSteps".to_owned()),
             ("receipt_sources", "ReceiptSources".to_owned()),

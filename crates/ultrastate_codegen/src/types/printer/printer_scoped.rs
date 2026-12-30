@@ -43,6 +43,11 @@ impl Printer<'_> {
         for (def, name, ty) in scope.lets() {
             env.bind_let((*def, env.cur), name.clone(), ty.clone());
         }
+        for ((record, field), local) in scope.let_fields() {
+            let _previous = env
+                .fields
+                .insert((record.clone(), field.clone()), local.clone());
+        }
         env.vars = scope.vars().clone();
         let printed = self.ex(ctx, expr, &mut env, want);
         self.used = saved_used;

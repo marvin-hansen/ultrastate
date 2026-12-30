@@ -5,6 +5,8 @@
 pub enum CheckMode {
     /// The exploration alone, with the invariants the core translates.
     Plain,
+    /// Covering search, keeping only states not covered by another state of equal control.
+    Cover,
     /// Step agreement: each distinct pair of node and event applied, against `Step`.
     Steps,
     /// Successor sets: each expanded state's successors, against `Next`.
@@ -19,12 +21,13 @@ pub enum CheckMode {
 }
 
 impl CheckMode {
-    /// The mode named `name`: `plain`, `steps`, `edges`, `obligation_steps`, `alpha` or
+    /// The mode named `name`: `plain`, `cover`, `steps`, `edges`, `obligation_steps`, `alpha` or
     /// `receipt`.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
         match name {
             "plain" => Some(Self::Plain),
+            "cover" => Some(Self::Cover),
             "steps" => Some(Self::Steps),
             "edges" => Some(Self::Edges),
             "obligation_steps" => Some(Self::ObligationSteps),
@@ -39,6 +42,7 @@ impl CheckMode {
     pub fn name(self) -> &'static str {
         match self {
             Self::Plain => "plain",
+            Self::Cover => "cover",
             Self::Steps => "steps",
             Self::Edges => "edges",
             Self::ObligationSteps => "obligation_steps",

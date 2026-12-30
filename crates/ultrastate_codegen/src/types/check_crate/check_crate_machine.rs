@@ -75,6 +75,7 @@ pub(super) fn machine(
             "node".to_owned(),
         )],
         nodes: "nodes".to_owned(),
+        covering: Err("a single state machine has no monotonic network".to_owned()),
     }))
 }
 

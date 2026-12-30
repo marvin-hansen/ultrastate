@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-16 06:46:02 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 199cbf0a6a2ecd3c186f331f08d701390d4b0d40bd724da401ba679f5c8fdf26
+// Content:    sha256 c321c615adce2bfd529c6406304b1c97c79106b8ebf41b1bdd6045efd0deb6bb
 
 //! The type `MessageSet`.
 
@@ -86,6 +86,15 @@ impl MessageSet {
     #[must_use]
     pub fn is_empty(self) -> bool {
         self == Self::EMPTY
+    }
+
+    /// `other \subseteq self`.
+    #[must_use]
+    pub fn is_superset(self, other: Self) -> bool {
+        self.words
+            .iter()
+            .zip(other.words)
+            .all(|(a, b)| (*a & b) == b)
     }
 
     /// Whether bit `i` is set.

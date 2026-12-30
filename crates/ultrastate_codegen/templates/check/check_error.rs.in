@@ -30,6 +30,8 @@ pub enum CheckError {
         /// Its SHA-256.
         found: String,
     },
+    /// Covering search is not eligible for this specification and configuration.
+    CoveringIneligible(String),
 }
 
 impl From<LoadError> for CheckError {

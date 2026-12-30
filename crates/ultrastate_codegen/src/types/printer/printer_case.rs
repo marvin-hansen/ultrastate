@@ -162,8 +162,8 @@ impl Printer<'_> {
         for field in scope.fields {
             let local = self.fresh(&format!("{scrutinee}_{}", snake(field.name())));
             let key = (scrutinee.to_owned(), field.name().to_owned());
-            let _shadowed = env.fields.insert(key, local.clone());
-            bound.push((field, local));
+            let shadowed = env.fields.insert(key, local.clone());
+            bound.push((field, local, shadowed));
         }
         let want = if *ty == RustType::Unknown {
             None
@@ -171,10 +171,13 @@ impl Printer<'_> {
             Some(ty)
         };
         let printed = self.branch(ctx, scope.body, None, env, want);
-        for (field, local) in &bound {
-            let _was = env
-                .fields
-                .remove(&(scrutinee.to_owned(), field.name().to_owned()));
+        for (field, local, shadowed) in &bound {
+            let key = (scrutinee.to_owned(), field.name().to_owned());
+            if let Some(previous) = shadowed {
+                let _restored = env.fields.insert(key, previous.clone());
+            } else {
+                let _was = env.fields.remove(&key);
+            }
             self.release(local);
         }
         if let Some(saved) = saved_used {
@@ -184,7 +187,8 @@ impl Printer<'_> {
         let (b, bt) = printed?;
         let used: Vec<(&TypeField, String)> = bound
             .into_iter()
-            .filter(|(_, local)| uses(&b, local))
+            .filter(|(_, local, _)| uses(&b, local))
+            .map(|(field, local, _)| (field, local))
             .collect();
         let mut binds: Vec<String> = used
             .iter()

@@ -6,6 +6,7 @@
 //! ```text
 //! __CHECK__ plain|steps|edges|obligation_steps|alpha [--threads=<n>] [--max_states=<n>]
 //!     [--config=<model config>]
+//! __CHECK__ cover [--threads=<n>] [--max_states=<n>] [--verify-certificate] [--compare]
 //! __CHECK__ receipt --refused=<list> [--threads=<n>] [--config=<model config>]
 //!     [--receipt=<file>] [--control=<check binary>] [--verify]
 //! ```
@@ -27,6 +28,7 @@ fn main() -> ExitCode {
     let outcome = CheckArgs::parse(&words).and_then(|args| match args.mode() {
         CheckMode::Receipt => receipt(&args),
         CheckMode::Plain
+        | CheckMode::Cover
         | CheckMode::Steps
         | CheckMode::Edges
         | CheckMode::ObligationSteps

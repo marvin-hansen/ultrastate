@@ -5,6 +5,7 @@
 
 mod generator_cluster;
 mod generator_cluster_code;
+mod generator_cluster_covering;
 mod generator_cluster_items;
 mod generator_items;
 mod generator_values;

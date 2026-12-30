@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-16 12:21:34 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 16ca4b22ebe964ad788d9b01c0c8b760d8bf11090f5c84ca0b635f8b38ddd0b5
+// Content:    sha256 3854e3fa41eeb0d9c44482a2c1c38c62ff5ed7737507c36cfe19c41aaa7aa5ca
 
 //! The lines of a `CheckReport`: one `name: value` per line, in a fixed order.
 
@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use ultrastate_sweep::Receipt;
 
-use crate::{AlphaCheck, CheckReport, ObligationSteps};
+use crate::{AlphaCheck, CheckReport, CoverCounts, ObligationSteps};
 
 impl fmt::Display for CheckReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -33,6 +33,13 @@ impl fmt::Display for CheckReport {
         }
         if let Some(r) = &self.receipt {
             self.explored(f, r)?;
+        }
+        if let Some(c) = &self.cover {
+            self.covered(f, c)?;
+        } else if self.mode == crate::CheckMode::Cover {
+            if let Some(ended) = &self.ended {
+                writeln!(f, "ended: {ended}")?;
+            }
         }
         if let Some((applied, checked)) = self.pairs {
             writeln!(f, "pairs applied: {applied}")?;
@@ -82,6 +89,57 @@ impl CheckReport {
         } else {
             writeln!(f, "violated: {}", self.violated.join(", "))
         }
+    }
+
+    /// The lines of a covering search, whose counts are `c`.
+    fn covered(&self, f: &mut fmt::Formatter<'_>, c: &CoverCounts) -> fmt::Result {
+        writeln!(f, "threads: {}", self.threads)?;
+        match self.max_states {
+            Some(max) => writeln!(f, "max states: {max}")?,
+            None => writeln!(f, "max states: none")?,
+        }
+        writeln!(f, "ended: {}", self.ended.as_deref().unwrap_or("-"))?;
+        if let Some(kept) = c.kept() {
+            writeln!(f, "kept: {kept}")?;
+        }
+        writeln!(f, "visited: {}", c.visited())?;
+        if let Some(expanded) = c.expanded() {
+            writeln!(f, "expanded: {expanded}")?;
+        }
+        if let Some(controls) = c.controls() {
+            writeln!(f, "controls: {controls}")?;
+        }
+        writeln!(f, "events: {}", c.events())?;
+        writeln!(f, "steps: {}", c.steps())?;
+        writeln!(f, "depth: {}", c.depth())?;
+        let symmetry = if c.symmetry() { "yes" } else { "no" };
+        writeln!(f, "symmetry: {symmetry}")?;
+        writeln!(f, "seconds: {:.3}", c.elapsed().as_secs_f64())?;
+        writeln!(f, "covered: {}", list_or_none(c.covered()))?;
+        writeln!(f, "not covered: {}", list_or_none(c.not_covered()))?;
+        writeln!(f, "violated: {}", list_or_none(&self.violated))?;
+        match c.certificate() {
+            None => writeln!(f, "certificate: not run")?,
+            Some(Ok(elapsed)) => {
+                writeln!(f, "certificate: verified")?;
+                writeln!(f, "verify seconds: {:.3}", elapsed.as_secs_f64())?;
+            }
+            Some(Err(_)) => writeln!(f, "certificate: failed")?,
+        }
+        if let Some((states, uncovered, unreachable)) = c.compare() {
+            writeln!(f, "compare states: {states}")?;
+            writeln!(f, "compare uncovered: {uncovered}")?;
+            writeln!(f, "compare unreachable: {unreachable}")?;
+        }
+        Ok(())
+    }
+}
+
+fn list_or_none(items: &[&str]) -> String {
+    if items.is_empty() {
+        "none".to_owned()
+    } else {
+        items.join(", ")
     }
 }
 

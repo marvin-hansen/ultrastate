@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-17 00:17:05 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 5382b9e7b4117e35b33c4f996bbd3fc783bb3506a728a4654c80912ab4a1365a
+// Content:    sha256 5b6beeaafa783a0db769e9be92a5e633d1c7f18fc3fe82b6c663cf5f8c2b5bba
 
 //! The type `CheckReport`.
 
@@ -22,10 +22,12 @@ mod check_report_display;
 
 use std::time::Duration;
 
-use ultrastate_sweep::{Checker, Receipt, SweepError};
+use ultrastate_sweep::{Checker, CoveringReport, Receipt, SweepError};
 use ultrastate_tla::ModelConstant;
 
-use crate::{AlphaCheck, CheckArgs, CheckMode, EdgeCounts, ObligationSteps, SynodClusterModel};
+use crate::{
+    AlphaCheck, CheckArgs, CheckMode, CoverCounts, EdgeCounts, ObligationSteps, SynodClusterModel,
+};
 
 /// What a run found: its settings, the model it held the cluster to, the exploration's counts
 /// and how it ended, the invariants it found violated, the counts of the check it ran, and its
@@ -47,6 +49,7 @@ pub struct CheckReport {
     edges: Option<EdgeCounts>,
     alpha: Option<(AlphaCheck, Duration)>,
     obligations: Option<(ObligationSteps, Duration)>,
+    cover: Option<CoverCounts>,
     failures: Vec<String>,
 }
 
@@ -77,7 +80,71 @@ impl CheckReport {
             edges: None,
             alpha: None,
             obligations: None,
+            cover: None,
             failures,
+        }
+    }
+
+    /// The report of a completed covering search `report` of `args`.
+    #[must_use]
+    pub fn of_cover<S, A>(args: &CheckArgs, report: &CoveringReport<S, A>) -> Self {
+        Self {
+            mode: args.mode(),
+            threads: args.threads(),
+            max_states: args.max_states(),
+            model: None,
+            receipt: None,
+            ended: Some("complete".to_owned()),
+            violated: report.violations().iter().map(|(name, _)| *name).collect(),
+            pairs: None,
+            observed: None,
+            edges: None,
+            alpha: None,
+            obligations: None,
+            cover: Some(CoverCounts::from_report(report)),
+            failures: Vec::new(),
+        }
+    }
+
+    /// The report of a bounded covering search ending `ended` with `receipt`.
+    #[must_use]
+    pub fn of_cover_bounded(args: &CheckArgs, ended: String, receipt: Receipt) -> Self {
+        Self {
+            mode: args.mode(),
+            threads: args.threads(),
+            max_states: args.max_states(),
+            model: None,
+            receipt: None,
+            ended: Some(ended),
+            violated: Vec::new(),
+            pairs: None,
+            observed: None,
+            edges: None,
+            alpha: None,
+            obligations: None,
+            cover: Some(CoverCounts::from_receipt(receipt)),
+            failures: Vec::new(),
+        }
+    }
+
+    /// The report of a covering search that failed with `failure`.
+    #[must_use]
+    pub fn of_cover_failed(args: &CheckArgs, failure: String) -> Self {
+        Self {
+            mode: args.mode(),
+            threads: args.threads(),
+            max_states: args.max_states(),
+            model: None,
+            receipt: None,
+            ended: Some("failed".to_owned()),
+            violated: Vec::new(),
+            pairs: None,
+            observed: None,
+            edges: None,
+            alpha: None,
+            obligations: None,
+            cover: None,
+            failures: vec![failure],
         }
     }
 
@@ -99,6 +166,7 @@ impl CheckReport {
             failures: check.failures().to_vec(),
             alpha: Some((check, elapsed)),
             obligations: None,
+            cover: None,
         }
     }
 
@@ -131,6 +199,7 @@ impl CheckReport {
             edges: None,
             alpha: None,
             obligations: Some((steps, elapsed)),
+            cover: None,
             failures,
         }
     }
@@ -157,6 +226,7 @@ impl CheckReport {
             edges: Some(counts),
             alpha: None,
             obligations: None,
+            cover: None,
             failures: Vec::new(),
         };
         report.with_model(model).with_failure(failure)
@@ -219,6 +289,24 @@ impl CheckReport {
         self
     }
 
+    /// Records the certificate verification outcome on a covering report.
+    #[must_use]
+    pub fn with_certificate(mut self, certificate: Result<Duration, String>) -> Self {
+        self.cover = self
+            .cover
+            .map(|counts| counts.with_certificate(certificate));
+        self
+    }
+
+    /// Records the full-BFS comparison counts on a covering report.
+    #[must_use]
+    pub fn with_compare(mut self, states: usize, uncovered: usize, unreachable: usize) -> Self {
+        self.cover = self
+            .cover
+            .map(|counts| counts.with_compare(states, uncovered, unreachable));
+        self
+    }
+
     /// Whether the run found no violated invariant and no failure.
     #[must_use]
     pub fn passes(&self) -> bool {
@@ -238,10 +326,11 @@ impl CheckReport {
         self.model.as_deref()
     }
 
-    /// How long the exploration, α or the obligations' pairs took.
+    /// How long the exploration, covering search, α or the obligations' pairs took.
     #[must_use]
     pub fn elapsed(&self) -> Option<Duration> {
         (self.receipt.as_ref().map(Receipt::elapsed))
+            .or(self.cover.as_ref().map(CoverCounts::elapsed))
             .or(self.alpha.as_ref().map(|(_, elapsed)| *elapsed))
             .or(self.obligations.as_ref().map(|(_, elapsed)| *elapsed))
     }
@@ -294,6 +383,12 @@ impl CheckReport {
     #[must_use]
     pub fn obligations(&self) -> Option<&ObligationSteps> {
         self.obligations.as_ref().map(|(steps, _)| steps)
+    }
+
+    /// The counts of a covering run.
+    #[must_use]
+    pub fn cover(&self) -> Option<&CoverCounts> {
+        self.cover.as_ref()
     }
 
     /// The failures: the first disagreement, a count of pairs that falls short, an exploration

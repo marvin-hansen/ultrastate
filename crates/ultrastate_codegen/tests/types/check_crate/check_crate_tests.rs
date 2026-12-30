@@ -329,6 +329,50 @@ fn runs_alpha_as_a_mode_and_the_checks_as_tests_of_the_crate() {
     assert_code_contains(file("tests/utils/mod.rs"), "mod run_tests;");
     let lib = file("src/lib.rs");
     assert_code_contains(lib, "AlphaCheck, AlphaCount, CheckArgs");
+    assert_code_contains(lib, "ControlRun, CoverCounts, EdgeCounts");
+}
+
+#[test]
+fn emits_covering_impl_is_superset_and_cover_mode() {
+    let model = file("src/types/synod_cluster_model/mod.rs");
+    for part in [
+        "use ultrastate_sweep::{Covering, Model, Property};",
+        "impl Covering for SynodClusterModel",
+        "a.net().is_superset(b.net())",
+        "fn rank(&self, state: &SynodCluster) -> usize",
+        "fn preserved(&self) -> Vec<&'static str>",
+        "\"Consistent\"",
+    ] {
+        assert_code_contains(model, part);
+    }
+    let cover = file("src/utils/cover.rs");
+    for part in [
+        "struct TrueControl",
+        "CoveringSearch::new(model).threads(args.threads())",
+        "report.verify(&model)",
+        "fn true_covers(a: &SynodCluster, b: &SynodCluster) -> bool",
+    ] {
+        assert_code_contains(cover, part);
+    }
+    let named_cover = CheckCrate::new(generated(), synod_model(), "cover", CONFIG).unwrap();
+    let cover_model = printed(&named_cover, "src/types/synod_cluster_model/mod.rs");
+    assert!(cover_model.contains("\nuse ::cover::{"), "{cover_model}");
+    let cover_util = printed(&named_cover, "src/utils/cover.rs");
+    assert!(cover_util.contains("\nuse ::cover::{"), "{cover_util}");
+    let mode = file("src/types/check_mode/mod.rs");
+    assert_code_contains(mode, "\"cover\" => Some(Self::Cover),");
+    let messages = generated()
+        .cluster()
+        .unwrap()
+        .types()
+        .iter()
+        .find(|t| t.name() == "MessageSet")
+        .unwrap()
+        .def();
+    assert_code_contains(
+        messages,
+        "pub fn is_superset(self, other: Self) -> bool {\n        self.words\n            .iter()\n            .zip(other.words)\n            .all(|(a, b)| (*a & b) == b)\n    }",
+    );
 }
 
 /// The text of the file `path` of `check`, as the generator prints it.

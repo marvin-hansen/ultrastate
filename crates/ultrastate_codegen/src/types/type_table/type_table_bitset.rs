@@ -115,6 +115,9 @@ impl TypeTable {
             "    /// `self = {}`.\n    #[must_use]\n    pub fn is_empty(self) -> bool {\n        \
              self == Self::EMPTY\n    }"
                 .to_owned(),
+            "    /// `other \\subseteq self`.\n    #[must_use]\n    pub fn is_superset(self, other: Self) -> bool {\n        \
+             self.words\n            .iter()\n            .zip(other.words)\n            .all(|(a, b)| (*a & b) == b)\n    }"
+                .to_owned(),
             fill(
                 "    /// Whether bit `i` is set.\n    fn has(self, i: usize) -> bool {\n        \
                  self.words.get(i / {B}).is_some_and(|w| (*w >> (i % {B})) & 1 == 1)\n    }",

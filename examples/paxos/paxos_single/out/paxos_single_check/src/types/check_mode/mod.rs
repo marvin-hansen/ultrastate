@@ -5,7 +5,7 @@
 //
 // GENERATED CODE. DO NOT EDIT: changes are lost when the file is generated again.
 //
-// Generated:  2026-12-16 06:46:02 UTC
+// Generated:  2026-12-30 04:36:36 UTC
 // Generator:  ultrastate_codegen 0.1.0 (gen)
 // Parser:     tla-rs f1f6c668965d
 // Source:     examples/paxos/paxos_single/spec/SynodPriest.tla
@@ -14,7 +14,7 @@
 // Model:      N = 3, MaxBallot = 1, MaxDecree = 1, Buggy = FALSE
 // Obligations: checked, budget 200000000
 // Command:    gen --multiple_out_files --check_crate --folder_out_name=paxos_single examples/paxos/paxos_single/spec examples/paxos/paxos_single/spec/config/MCSynodCluster.cfg examples/paxos/paxos_single/out
-// Content:    sha256 e5fd1d020da57592483c147f1aaba67f558776701cf7f4f55d4ff04c47a2c866
+// Content:    sha256 0bcfa605ff4b7620ee1855d278791ed8bf297587c592efde47251a574b9bee9d
 
 //! The type `CheckMode`.
 
@@ -23,6 +23,8 @@
 pub enum CheckMode {
     /// The exploration alone, with the invariants the core translates.
     Plain,
+    /// Covering search, keeping only states not covered by another state of equal control.
+    Cover,
     /// Step agreement: each distinct pair of node and event applied, against `Step`.
     Steps,
     /// Successor sets: each expanded state's successors, against `Next`.
@@ -37,12 +39,13 @@ pub enum CheckMode {
 }
 
 impl CheckMode {
-    /// The mode named `name`: `plain`, `steps`, `edges`, `obligation_steps`, `alpha` or
+    /// The mode named `name`: `plain`, `cover`, `steps`, `edges`, `obligation_steps`, `alpha` or
     /// `receipt`.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
         match name {
             "plain" => Some(Self::Plain),
+            "cover" => Some(Self::Cover),
             "steps" => Some(Self::Steps),
             "edges" => Some(Self::Edges),
             "obligation_steps" => Some(Self::ObligationSteps),
@@ -57,6 +60,7 @@ impl CheckMode {
     pub fn name(self) -> &'static str {
         match self {
             Self::Plain => "plain",
+            Self::Cover => "cover",
             Self::Steps => "steps",
             Self::Edges => "edges",
             Self::ObligationSteps => "obligation_steps",

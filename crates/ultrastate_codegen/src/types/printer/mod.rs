@@ -156,7 +156,7 @@ impl<'m> Printer<'m> {
     }
 
     /// The state an attempt that fails rolls back to.
-    fn checkpoint(&self) -> Checkpoint {
+    pub(crate) fn checkpoint(&self) -> Checkpoint {
         (
             self.table.clone(),
             (self.fns.len(), self.sentinels.len(), self.bound.len()),
@@ -165,7 +165,7 @@ impl<'m> Printer<'m> {
     }
 
     /// Drops what was printed since `saved`.
-    fn rollback(&mut self, saved: Checkpoint) {
+    pub(crate) fn rollback(&mut self, saved: Checkpoint) {
         let (table, (fns, sentinels, bound), instances) = saved;
         (self.table, self.instances) = (table, instances);
         self.fns.truncate(fns);

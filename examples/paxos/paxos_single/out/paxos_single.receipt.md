@@ -74,7 +74,7 @@ The claims depend on the specification, the core and the errors the checks refus
 - Module `Folds.tla`: `aa59063fd600bb640b2ae24dc85ef770277ef5bf7955092b76b8b471790086da`
 - Module `WellFoundedInduction.tla`: `6f2f274c2e987d1edcf004d8e37b053f1f82b912e66d6a51bae0af8012ddcbec`
 - Module `NaturalsInduction.tla`: `08f52420cdaaf11292ed366782b5ce5b596bb7cbe789526a1cfd8806dbf98624`
-- Core `paxos_single`: `700271589a85f177d0aed768ddd28149c34c419b73a84f4717cd828f339eb719`
+- Core `paxos_single`: `3d024883466e26429362ca1005f0b852e759887b598e096233fb2773be9bab65`
 - Version `tla-rs`: `f1f6c668965d044d0e055e080f4ce932b3903b46`
 - Refused errors `conformance/refused/checks.txt`: `fa7d01b6ac4c811ae0aa4244b6eddfa13e4c8ec2407c159d9063af8a44f0b147`
 
@@ -84,18 +84,18 @@ A file of the specification counts whole, comments included. The core counts by 
 
 For information: `--verify` does not compare it.
 
-- Check crate: `paxos_single_check`, 77 files, SHA-256 `b6930c03c8f3a60efda90f1384861302f0796d562614af5d7702e0bf48cc7dd3`
-- Generator: `ultrastate_codegen 0.1.0 (gen)`: 122 files
-- Parser: `tla-rs f1f6c668965d`: 122 files
-- Inputs: `sha256 678ed0989fe3ff484990a865a77d2e6439fc2914a35d457492ea32a926c2b8b2`: 122 files
-- Obligations: `checked, budget 200000000`: 122 files
+- Check crate: `paxos_single_check`, 81 files, SHA-256 `28903467b392a21f5c1634073c9fc665c3b5e664e357b17f87776aa84ca2e751`
+- Generator: `ultrastate_codegen 0.1.0 (gen)`: 126 files
+- Parser: `tla-rs f1f6c668965d`: 126 files
+- Inputs: `sha256 678ed0989fe3ff484990a865a77d2e6439fc2914a35d457492ea32a926c2b8b2`: 126 files
+- Obligations: `checked, budget 200000000`: 126 files
 - Threads: 16
 - alpha: 0.0 s
 - obligations: 0.4 s
 - obligation_steps: 0.7 s
 - control: 12.0 s
-- steps: 26.9 s
-- tla-rs and edges: 360.4 s
-- Total: 400.4 s
+- steps: 30.0 s
+- tla-rs and edges: 373.9 s
+- Total: 417.0 s
 
-Content: a1259cd53c10d8242675a8776fc2db830e3f426296be349f8dd8d3ab97e74ddf
+Content: 9e438150881cb673e26af23df43e3c58459ff0655af8cc79293a6495739a4088
