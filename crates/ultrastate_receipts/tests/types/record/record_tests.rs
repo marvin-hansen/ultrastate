@@ -97,7 +97,7 @@ fn a_committed_record_of_each_kind_is_sealed_and_names_its_sources() {
             ]),
         ),
         (
-            "examples/raft/raft_reads/out/raft_reads_terms.exploration.md",
+            "examples/vsr/out/vsr.receipt.md",
             kinds(&[
                 Kind::Configuration,
                 Kind::Module,

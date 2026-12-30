@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use crate::utils_tests::{copied_example, replace_in, rocq_gen, scratch};
+use crate::utils_tests::{copied_timers, replace_in, rocq_gen, scratch};
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
@@ -23,7 +23,7 @@ fn rocq_gen_without_its_arguments_prints_its_usage() {
 #[test]
 fn rocq_gen_writes_the_cases_and_prints_their_numbers() {
     let scratch = scratch("rocq_gen_cases");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     std::fs::rename(rocq.join("config/Two.cfg"), rocq.join("config/2-two.cfg")).unwrap();
     replace_in(
         &rocq.join("proof.txt"),
@@ -35,33 +35,37 @@ fn rocq_gen_writes_the_cases_and_prints_their_numbers() {
     let printed = text(&output.stdout);
     assert!(output.status.success(), "{}", text(&output.stderr));
     assert!(
-        printed.starts_with("config/2-two.cfg: InitNode 2, "),
+        printed.starts_with("config/2-two.cfg: InitNode 1, "),
         "{printed}"
     );
     assert!(
-        printed.contains("config/ThreeBuggy.cfg: InitNode 3, "),
+        printed.contains("config/Three.cfg: InitNode 1, "),
         "{printed}"
     );
     assert!(out.join("C2_two_start.v").exists());
-    assert!(out.join("ThreeBuggy_steps_1.v").exists());
+    assert!(out.join("Three_steps_1.v").exists());
 }
 
 #[test]
 fn rocq_gen_refuses_constants_of_one_value_and_assumptions_never_held() {
     let scratch = scratch("rocq_gen_one");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     replace_in(
         &rocq.join("proof.txt"),
         "configuration config/Two.cfg\n",
         "",
     );
+    replace_in(
+        &rocq.join("TimersInvariant.tla"),
+        "MaxTime \\in Nat",
+        "MaxTime \\in Nat\n                    /\\ Slots < 3",
+    );
     let output = rocq_gen(&[Path::new("--cases"), &scratch.join("cases"), &rocq]);
     let refusal = text(&output.stderr);
     assert!(!output.status.success());
     for missing in [
-        "the constant N has one value, 3",
-        "the constant MaxTerm has one value, 2",
-        "the constant Buggy has one value, true",
+        "the constant Slots has one value, 3",
+        "the constant MaxTime has one value, 1",
         "the assumptions hold at no configuration",
     ] {
         assert!(refusal.contains(missing), "{missing}: {refusal}");
@@ -72,36 +76,36 @@ fn rocq_gen_refuses_constants_of_one_value_and_assumptions_never_held() {
 #[test]
 fn rocq_gen_refuses_a_property_that_no_case_shows_false() {
     let scratch = scratch("rocq_gen_true");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     replace_in(
-        &rocq.join("RaftTransferInvariant.tla"),
+        &rocq.join("TimersInvariant.tla"),
         "\n=====",
-        "\nTermsInRange == \\A p \\in Server : nodes[p].term \\in Term\n=====",
+        "\nAlwaysTrue == table.first \\in Deadline\n=====",
     );
     replace_in(
         &rocq.join("proof.txt"),
-        "property StandsWhenReady\n",
-        "property StandsWhenReady\nproperty TermsInRange\n",
+        "property NoneEarlier\n",
+        "property NoneEarlier\nproperty AlwaysTrue\n",
     );
     let output = rocq_gen(&[Path::new("--cases"), &scratch.join("cases"), &rocq]);
     let refusal = text(&output.stderr);
     assert!(!output.status.success());
     assert!(
-        refusal.contains("the property TermsInRange is never false"),
+        refusal.contains("the property AlwaysTrue is never false"),
         "{refusal}"
     );
-    assert!(!refusal.contains("StandsWhenReady is never"), "{refusal}");
+    assert!(!refusal.contains("NoneEarlier is never"), "{refusal}");
 }
 
-/// The invariant of the raft example with `conjunct` beside its last one, and `rocq_gen` run on
+/// The invariant of the timers fixture with `conjunct` beside its last one, and `rocq_gen` run on
 /// it with the output folder `out`.
 fn tried(name: &str, conjunct: &str) -> (std::path::PathBuf, String) {
     let scratch = scratch(name);
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     replace_in(
-        &rocq.join("RaftTransferInvariant.tla"),
-        "/\\ StandsWhenReady",
-        &format!("/\\ StandsWhenReady\n       /\\ {conjunct}"),
+        &rocq.join("TimersInvariant.tla"),
+        "/\\ NoneEarlier",
+        &format!("/\\ NoneEarlier\n       /\\ {conjunct}"),
     );
     let output = rocq_gen(&[&rocq]);
     assert!(!output.status.success());
@@ -110,11 +114,11 @@ fn tried(name: &str, conjunct: &str) -> (std::path::PathBuf, String) {
 
 #[test]
 fn rocq_gen_names_a_conjunct_that_a_step_breaks() {
-    let (out, refusal) = tried("rocq_gen_broken", "net = {}");
+    let (out, refusal) = tried("rocq_gen_broken", "table.first = Never");
     for part in [
-        "does not hold at config/Two.cfg, broken by Holds from the state",
-        "nodes = ",
-        "- net = {}",
+        "does not hold at config/Two.cfg, broken by Arm from the state",
+        "table = ",
+        "- table.first = Never",
     ] {
         assert!(refusal.contains(part), "{part}: {refusal}");
     }
@@ -123,20 +127,20 @@ fn rocq_gen_names_a_conjunct_that_a_step_breaks() {
 
 #[test]
 fn rocq_gen_names_a_conjunct_that_an_initial_state_breaks() {
-    let (out, refusal) = tried("rocq_gen_initial", "\\A p \\in Server : nodes[p].term > 0");
+    let (out, refusal) = tried("rocq_gen_initial", "table.first < Never");
     assert!(refusal.contains("broken by an initial state"), "{refusal}");
-    assert!(refusal.contains("nodes[p].term > 0"), "{refusal}");
+    assert!(refusal.contains("table.first < Never"), "{refusal}");
     assert!(!out.exists());
 }
 
 #[test]
 fn rocq_gen_refuses_an_invariant_that_no_configuration_tries() {
     let scratch = scratch("rocq_gen_untried");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     replace_in(
-        &rocq.join("proof.txt"),
-        "configuration config/Two.cfg\n",
-        "",
+        &rocq.join("TimersInvariant.tla"),
+        "MaxTime \\in Nat",
+        "MaxTime \\in Nat\n                    /\\ Slots > 10",
     );
     let output = rocq_gen(&[&rocq]);
     assert!(!output.status.success());
@@ -146,7 +150,7 @@ fn rocq_gen_refuses_an_invariant_that_no_configuration_tries() {
 #[test]
 fn rocq_gen_check_finds_what_differs_and_writing_repairs_it() {
     let scratch = scratch("rocq_gen_check");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     let check = || rocq_gen(&[Path::new("--check"), &rocq]);
     assert!(text(&check().stderr).contains("Spec.v: missing"));
     assert!(rocq_gen(&[&rocq]).status.success());
@@ -179,7 +183,7 @@ fn rocq_gen_check_finds_what_differs_and_writing_repairs_it() {
 #[test]
 fn rocq_gen_does_not_write_into_a_folder_by_hand() {
     let scratch = scratch("rocq_gen_by_hand");
-    let rocq = copied_example("raft/raft_transfer", &scratch);
+    let rocq = copied_timers(&scratch);
     let output = rocq_gen(&[&rocq, &rocq]);
     assert!(text(&output.stderr).contains("a folder of files by hand, as output"));
     assert!(!rocq.join("Spec.v").exists());

@@ -6,8 +6,7 @@ fact, and what remains trusted. It is written to be attacked. Each step names th
 look at.
 
 The argument is written out for single-decree Paxos. [The other examples](#the-other-examples) says what
-changes for Multi-Paxos and Viewstamped Replication, whose specifications are proved safe too, and for Raft, whose
-specification has no proof at present.
+changes for Multi-Paxos and Viewstamped Replication, whose specifications are proved safe too.
 
 ## The claim
 
@@ -329,30 +328,29 @@ a second one. Delete such a pod only once its machine is known to be off.
 ## The other examples
 
 The same theorem holds for a crate of Multi-Paxos and of Viewstamped Replication, with its own claims in place of
-`Consistent` and `OutcomeChosen`. **For Raft, A is missing**: its specification has no proof at present, so nothing
-follows yet for its crate beyond the models explored. The rest of its column is what the theorem will need:
+`Consistent` and `OutcomeChosen`:
 
-| | Multi-Paxos | Raft | Viewstamped Replication |
-|---|---|---|---|
-| **A**, the specification is safe | [proof](../examples/paxos/paxos_multi/proof) | none at present | [proof](../examples/vsr/proof) |
-| The crate's constants must satisfy | `N ≥ 1`, naturals, `Buggy = FALSE` | `N ≥ 1`, naturals, `Buggy = FALSE` | `N` odd, naturals, `DiskView = TRUE`, `Buggy = FALSE` |
-| A restart is the event | `Event::forget()` | `Event::restart()` | `Event::crash()` |
-| Stored fields (rule 4) | `outcome`, `last_tried`, `next_bal`, `prev_bal`, `prev_dec` | `current_term`, `voted_for`, `log` | `view`, `nonce` |
-| An outcome (rules 3 and 4) | a decree in the ledger, under its number | an entry that `commit_index` passes | an operation that `commit` passes |
+| | Multi-Paxos | Viewstamped Replication |
+|---|---|---|
+| **A**, the specification is safe | [proof](../examples/paxos/paxos_multi/proof) | [proof](../examples/vsr/proof) |
+| The crate's constants must satisfy | `N ≥ 1`, naturals, `Buggy = FALSE` | `N` odd, naturals, `DiskView = TRUE`, `Buggy = FALSE` |
+| A restart is the event | `Event::forget()` | `Event::crash()` |
+| Stored fields (rule 4) | `outcome`, `last_tried`, `next_bal`, `prev_bal`, `prev_dec` | `view`, `nonce` |
+| An outcome (rules 3 and 4) | a decree in the ledger, under its number | an operation that `commit` passes |
 
 **Lemmas 1 to 3 need no change.** Lemmas 1 and 2 speak of any specification that `gen` accepts, and each
 example's check crate runs the same two checks, `alpha` and `obligation_steps`. Lemma 3 is the theorem
-`TypesHold` of each proof; for Raft it is open.
+`TypesHold` of each proof.
 
 **Lemma 4 needs one fact about the restart event:** the node it gives, and the messages it sends, depend only
-on the node's number and its stored fields. The specifications show it. `Forget` and `Restart` keep the
-stored fields, give each other field one value and send nothing. `Crash` keeps `view`, adds 1 to `nonce`, gives
+on the node's number and its stored fields. The specifications show it. `Forget` keeps the
+stored fields, gives each other field one value and sends nothing. `Crash` keeps `view`, adds 1 to `nonce`, gives
 each other field one value, and sends a `Recovery` message with the new `nonce`. So the proof of Lemma 4
 holds with that event in place of the Synod's `Forget`.
 
-**Outcomes reported earlier** are covered by the history variables. Raft's `applied` and Viewstamped
-Replication's `committed` record what servers and replicas applied or committed, and never lose an entry. The
-claims speak of these records, so they also cover what a node has reported and then lost in a crash. In
+**Outcomes reported earlier** are covered by the history variables. Viewstamped
+Replication's `committed` records what replicas committed, and never loses an entry. The
+claims speak of this record, so they also cover what a node has reported and then lost in a crash. In
 Multi-Paxos no arm of `Step` changes an `outcome` that is not `NoDecree`, as in the Synod.
 
 The [rules for the calling program](#what-the-calling-program-must-do) apply with the fields and the event of the
@@ -365,28 +363,6 @@ table. Viewstamped Replication adds two points to rule 5:
   `LastFaulty`, `Event::crash()` changes nothing. Such a replica must not return. The committed crate allows
   one crash each of replicas 1 and 2, and none of replica 0.
 
-### Beside Raft's core
-
-Duplicate requests, safe reads and the handover of leadership have [crates of their own](../examples/raft). The same
-theorem holds for each, with its own claims:
-
-| | `raft_sessions` | `raft_reads` | `raft_transfer` |
-|---|---|---|---|
-| **A**, the specification is safe | [proof](../examples/raft/raft_sessions/proof) | [proof](../examples/raft/raft_reads/proof) | [proof](../examples/raft/raft_transfer/proof) |
-| The crate's constants must satisfy | `N ≥ 1`, naturals, `Buggy = FALSE` | `N ≥ 1`, naturals, `Buggy = FALSE` | `N ≥ 1`, naturals, `Buggy = FALSE` |
-| A restart is the event | `Event::restart()` | `Event::restart()` | `Event::restart()` |
-| Stored fields (rule 4) | none; a saved state is a `Snapshot` the server sends itself | none | none |
-| An outcome (rules 3 and 4) | an entry for which `run` is true | a confirmed read | a server told to stand |
-| Relies on the core for | one command at each index, for every claim | four promises, for `ReadsAreFresh` alone | nothing |
-| Its further rules | [sessions](../examples/raft/raft_sessions/README.md#what-the-calling-program-must-do) | [reads](../examples/raft/raft_reads/README.md#what-the-calling-program-must-do) | [transfer](../examples/raft/raft_transfer/README.md#what-the-calling-program-must-do) |
-
-**Lemma 4** holds: `Restart` gives `InitNode(p)`, which depends on the node's number only, and sends nothing.
-
-**What the core must keep.** `raft_sessions` relies on the core's `StateMachineSafety`, which `agreed` in
-`RaftSessionsCluster` states, and `ReadsAreFresh` of `raft_reads` on the four promises that `Promised` in `RaftReadsFresh`
-states. Neither is proved of the core at present: for the program as a whole they are assumptions. And the program has to carry each report from one crate to the other, as
-the further rules say.
-
 ## What is trusted
 
 An error in one of these could make the theorem false although every check passes.
@@ -394,7 +370,7 @@ An error in one of these could make the theorem false although every check passe
 - **`tlapm` and its provers**, Z3, Zenon and Isabelle, for **A**.
 - **`tla-rs`**, which parses the specification and evaluates `Step` for **B**; and that it and `tlapm`
   understand these modules alike. Its model checking is compared with that of TLC
-  [on 32 models](../conformance).
+  [on 21 models](../conformance).
 - **The two analyses of reads.** They are programs, tested and reviewed but not proved. The check tests
   both again on 20,000 random nodes for each arm: the arm must give the same result when the unread fields
   are drawn anew, and `step` must agree with `Step` on both draws.
@@ -446,7 +422,7 @@ tests, on smaller specifications.
 # What is current: compares hashes, runs no check
 make check-receipts
 
-# A: the proofs about every specification; those of the four protocols took 14 minutes on 16 cores.
+# A: the proofs about every specification.
 # Without --all, as in make check-proofs, only those without a current record.
 TLA_RS=/path/to/tla-rs scripts/proof-gate.py --all
 

@@ -11,7 +11,9 @@ use std::path::{Path, PathBuf};
 use ultrastate_rocq::Translation;
 
 use crate::utils_tests::rocq::{compile, compiled_library, has_rocq};
-use crate::utils_tests::{copied_example, raft_cases, raft_rocq, replace_in, replaced, scratch};
+use crate::utils_tests::{
+    copied_counter, counter_cases, counter_rocq, replace_in, replaced, scratch,
+};
 
 /// Who must refuse a planted error.
 #[derive(Clone, Copy, Debug)]
@@ -33,100 +35,88 @@ struct Plant {
 const PLANTS: [Plant; 8] = [
     Plant {
         name: "a reversed guard in Step",
-        spec: &[(
-            "if leads s && (target s =? e_server) then Send",
-            "if negb (leads s && (target s =? e_server)) then Send",
-        )],
+        spec: &[("if count s <? Max", "if negb (count s <? Max)")],
         exec: &[],
-        refuser: Refuser::Cases("Two_steps"),
+        refuser: Refuser::Cases("One_steps"),
     },
     Plant {
         name: "a history variable not updated",
         spec: &[(
-            "then held st x \\/ x = (term (nodes st p), e_server) else",
-            "then held st x else",
+            "if count (nodes st p) =? Max then full st x \\/ x = p else full st x",
+            "full st x",
         )],
         exec: &[(
-            "then heldX sx ++ [(term (nodesX sx p), e_server)] else",
-            "then heldX sx else",
+            "if count (nodesX sx p) =? Max then fullX sx ++ [p] else fullX sx",
+            "fullX sx",
         )],
-        refuser: Refuser::Cases("Two_states"),
+        refuser: Refuser::Cases("One_states"),
     },
     Plant {
         name: "an action missing from Next",
-        spec: &[(
-            "  | Abort => True\n  | Restart => True\n  | _ => False",
-            "  | Restart => True\n  | _ => False",
-        )],
-        exec: &[("  [Abort] ++\n", "")],
-        refuser: Refuser::Cases("Two_states"),
+        spec: &[("  | Tick => True\n", "")],
+        exec: &[("[Tick] ++\n  ", "")],
+        refuser: Refuser::Cases("One_states"),
     },
     Plant {
         name: "an additional initial state",
-        spec: &[("  (forall m, ~ net st m) /\\\n", "")],
+        spec: &[("(forall m, ~ net st m) /\\ ", "")],
         exec: &[],
         refuser: Refuser::Exec,
     },
     Plant {
         name: "a property translated as True",
         spec: &[(
-            "Definition StandsWhenReady (st : State) : Prop :=\n  forall p, Server p -> stand (nodes st p) = true -> held st (term (nodes st p), p).",
-            "Definition StandsWhenReady (st : State) : Prop := True.",
+            "Definition FullIsFull (st : State) : Prop := forall p, Server p -> full st p -> count (nodes st p) = Max.",
+            "Definition FullIsFull (st : State) : Prop := True.",
         )],
         exec: &[(
-            "Definition StandsWhenReadyX (sx : StateX) : bool :=\n  forallb\n    (fun p => negb (stand (nodesX sx p)) || existsb ((pair_eqb Z.eqb Z.eqb) (term (nodesX sx p), p)) (heldX sx))\n    (members N).",
-            "Definition StandsWhenReadyX (sx : StateX) : bool := true.",
+            "Definition FullIsFullX (sx : StateX) : bool :=\n  forallb (fun p => negb (existsb (Z.eqb p) (fullX sx)) || (count (nodesX sx p) =? Max)) (members N).",
+            "Definition FullIsFullX (sx : StateX) : bool := true.",
         )],
-        refuser: Refuser::Cases("Two_states"),
+        refuser: Refuser::Cases("One_states"),
     },
     Plant {
         name: "a number in place of a constant",
-        spec: &[(
-            "  | Raft a1 _ => 0 <= a1 <= MaxTerm",
-            "  | Raft a1 _ => 0 <= a1 <= 1",
-        )],
-        exec: &[("(zr 0 MaxTerm)", "(zr 0 1)")],
-        refuser: Refuser::Cases("ThreeBuggy_states"),
+        spec: &[("if count s <? Max", "if count s <? 1")],
+        exec: &[],
+        refuser: Refuser::Cases("One_steps"),
     },
     Plant {
         name: "an added assumption",
-        spec: &[("Buggy = false.\n", "Buggy = false /\\ N = 3.\n")],
-        exec: &[(
-            "Bool.eqb Buggy false).",
-            "(Bool.eqb Buggy false && (N =? 3))).",
-        )],
-        refuser: Refuser::Cases("Two_start"),
+        spec: &[("0 <= Max.", "0 <= Max /\\ N = 2.")],
+        exec: &[("(0 <=? Max).", "((0 <=? Max) && (N =? 2)).")],
+        refuser: Refuser::Cases("One_start"),
     },
     Plant {
         name: "an Exec.v that differs from Spec.v",
         spec: &[],
-        exec: &[("        leads (nodesX sx p) &&\n", "        true &&\n")],
+        exec: &[("(count (nodesX sx p) =? Max)", "true")],
         refuser: Refuser::Exec,
     },
 ];
 
-/// A folder with `spec`, `exec` and the cases of the raft example, and the files to compile in
-/// order.
+/// A folder with `spec`, `exec` and the cases of the `counter` fixture, and the files to compile
+/// in order.
 fn folder(at: &Path, spec: &str, exec: &str) -> (PathBuf, Vec<String>) {
     std::fs::create_dir_all(at).unwrap();
     std::fs::write(at.join("Spec.v"), spec).unwrap();
     std::fs::write(at.join("Exec.v"), exec).unwrap();
     let mut files = vec!["Spec.v".to_owned(), "Exec.v".to_owned()];
-    for (name, text) in raft_cases().files() {
+    for (name, text) in counter_cases().files() {
         std::fs::write(at.join(name), text).unwrap();
         files.push(name.to_owned());
     }
     (at.to_path_buf(), files)
 }
 
-/// `Spec.v` and `Exec.v` of the raft example with its `Abort` written as `Quiet(s)`: a newer
+/// `Spec.v` and `Exec.v` of the `counter` fixture with its `Tick` written as `Quiet(s)`: a newer
 /// specification than the one of the cases.
 fn newer(scratch: &Path) -> (String, String) {
-    let rocq = copied_example("raft/raft_transfer", &scratch.join("newer"));
+    let rocq = copied_counter(&scratch.join("newer"));
     replace_in(
-        &rocq.join("../spec/RaftTransfer.tla"),
-        "\"Abort\" -> Quiet([s EXCEPT !.target = Nil])",
-        "\"Abort\" -> Quiet(s)",
+        &rocq.join("../spec/Counter.tla"),
+        "IF s.count < Max THEN Quiet([s EXCEPT !.count = @ + 1]) ELSE Quiet(s)",
+        "Quiet(s)",
     );
     let translation = Translation::read(&rocq).unwrap();
     (translation.spec().unwrap(), translation.exec().unwrap())
@@ -139,7 +129,7 @@ fn rocq_refuses_each_planted_error_of_the_translation() {
     }
     let scratch = scratch("planted");
     let lib = compiled_library(&scratch);
-    let translation = Translation::read(&raft_rocq()).unwrap();
+    let translation = Translation::read(&counter_rocq()).unwrap();
     let (spec, exec) = (translation.spec().unwrap(), translation.exec().unwrap());
     let planted = |text: &str, edits: &[(&str, &str)]| {
         let each = edits.iter();
@@ -165,7 +155,7 @@ fn rocq_refuses_each_planted_error_of_the_translation() {
     assert_eq!(none.refused, None, "{}", none.output);
     let older = &compiled["cases of an older specification"];
     let by = older.refused.as_deref().unwrap_or_default();
-    assert!(by.starts_with("Two_steps"), "{}", older.output);
+    assert!(by.starts_with("One_steps"), "{}", older.output);
     for plant in &PLANTS {
         let result = &compiled[plant.name];
         let refused = result.refused.as_deref();

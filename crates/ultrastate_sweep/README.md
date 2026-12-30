@@ -58,7 +58,7 @@ under three conditions, which it does not check:
 - **Preserved.** If a state violates a property that `preserved` names, so does each state that covers it.
 
 To test them, explore a model small enough in full, and compare: each reachable state must be covered by a kept one, and
-each kept one reachable. [Raft's comparison](../../examples/raft/raft_core/cover) does so.
+each kept one reachable.
 
 What it does not show: the report names each `always` property that `preserved` leaves out as not covered, and a run without
 a violation says nothing of it. The search refuses a model with a `sometimes` or an `eventually` property

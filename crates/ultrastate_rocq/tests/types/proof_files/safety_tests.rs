@@ -8,7 +8,7 @@ use crate::utils_tests::Example;
 #[test]
 fn test_every_property_has_a_theorem_from_its_lemma() {
     let text = Example::new("safety").text("Safety.v");
-    for property in ["EndsWithItsTerm", "StandsWhenReady"] {
+    for property in ["HeardOfFull", "FullIsFull"] {
         assert!(text.contains(&format!("{property}_safe")), "{text}");
         assert!(text.contains(&format!("P_{property} C HA st HR")), "{text}");
     }

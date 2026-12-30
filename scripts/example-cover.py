@@ -7,7 +7,7 @@
 folder `cover/`.
 
     ULTRASTATE_GENERATOR=target/release/gen scripts/example-cover.py \\
-        examples/raft/raft_core raft_two_entries MCRaftClusterTerms.cfg [--violates=<claim>] \\
+        examples/vsr vsr_views MCVsrClusterViews.cfg [--violates=<claim>] \\
         [--compare] [--seconds=N] [--threads=N] [--cap-mb=N]
 
 This serves a model too large for a full exploration. The script generates the model's crates, puts

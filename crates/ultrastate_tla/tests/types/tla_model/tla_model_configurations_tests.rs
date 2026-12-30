@@ -9,7 +9,7 @@ use ultrastate_tla::{LoadError, TlaModel};
 
 use crate::utils_tests::fixture;
 use crate::utils_tests::process::in_own_process;
-use crate::utils_tests::raft_models;
+use crate::utils_tests::synod_rocq_models;
 
 fn pick(configs: &[&str]) -> Result<Vec<TlaModel>, LoadError> {
     let configs: Vec<PathBuf> = (configs.iter())
@@ -22,16 +22,16 @@ fn pick(configs: &[&str]) -> Result<Vec<TlaModel>, LoadError> {
 fn the_configurations_of_one_root_load_together_in_their_order() {
     let name = "the_configurations_of_one_root_load_together_in_their_order";
     let _mb = in_own_process(module_path!(), name, || {
-        let models = raft_models();
+        let models = synod_rocq_models();
         let sizes: Vec<&str> = (models.iter())
             .map(|model| model.constant("N").unwrap().value())
             .collect();
         assert_eq!(sizes, ["2", "3"]);
         assert_eq!(models[1].constant("Buggy").unwrap().value(), "TRUE");
         // The process holds them, and gives them again.
-        let again = raft_models();
+        let again = synod_rocq_models();
         assert_eq!(again.len(), 2);
-        assert!(models[0].module().definition("EndsWithItsTerm").is_some());
+        assert!(models[0].module().definition("SynodInv").is_some());
     });
 }
 

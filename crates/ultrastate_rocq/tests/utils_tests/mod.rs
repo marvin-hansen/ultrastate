@@ -17,28 +17,27 @@ use std::sync::OnceLock;
 
 use ultrastate_rocq::{CaseLimits, Cases, Translation};
 
-/// The folder of an example, such as `raft/raft_transfer`.
-pub fn example(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples")
-        .join(name)
+/// The `rocq` folder of the `counter` fixture.
+pub fn counter_rocq() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/rocq/counter/rocq")
 }
 
-/// The `rocq` folder of the raft example.
-pub fn raft_rocq() -> PathBuf {
-    example("raft/raft_transfer").join("rocq")
+/// A copy of the `counter` fixture's `rocq` and `spec` folders in the scratch folder `scratch`;
+/// returns the copied `rocq` folder.
+pub fn copied_counter(scratch: &Path) -> PathBuf {
+    copied(&counter_rocq().join(".."), scratch)
 }
 
-/// The limits of the cases the tests compute: every pair at `Two.cfg`, few states.
+/// The limits of the cases the tests compute: few pairs and few states.
 pub fn small_limits() -> CaseLimits {
-    CaseLimits::new(700, 100, 7)
+    CaseLimits::new(50, 100, 7)
 }
 
-/// The cases of the raft example at [`small_limits`], computed once.
-pub fn raft_cases() -> &'static Cases {
+/// The cases of the `counter` fixture at [`small_limits`], computed once.
+pub fn counter_cases() -> &'static Cases {
     static CASES: OnceLock<Cases> = OnceLock::new();
     CASES.get_or_init(|| {
-        let rocq = raft_rocq();
+        let rocq = counter_rocq();
         let translation = Translation::read(&rocq).unwrap();
         Cases::compute(&rocq, &translation, &small_limits()).unwrap()
     })
@@ -56,18 +55,12 @@ pub fn scratch(name: &str) -> PathBuf {
     folder
 }
 
-/// A copy of the example `name`'s `rocq` and `spec` folders in the scratch folder `scratch`;
-/// returns the copied `rocq` folder.
-pub fn copied_example(name: &str, scratch: &Path) -> PathBuf {
-    copied(&example(name), scratch)
-}
-
 /// The `rocq` folder of the fixture of a single machine, a table of timers.
 pub fn timers_rocq() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/rocq/timers/rocq")
 }
 
-/// As [`copied_example`], of the fixture of [`timers_rocq`].
+/// As [`copied_counter`], of the fixture of [`timers_rocq`].
 pub fn copied_timers(scratch: &Path) -> PathBuf {
     copied(&timers_rocq().join(".."), scratch)
 }

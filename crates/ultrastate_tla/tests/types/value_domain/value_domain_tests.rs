@@ -55,13 +55,13 @@ fn the_values_of_an_interval_are_not_listed() {
 fn a_domain_of_a_type_numbers_its_values() {
     let name = "a_domain_of_a_type_numbers_its_values";
     let _mb = in_own_process(module_path!(), name, || {
-        let models = crate::utils_tests::raft_models();
+        let models = crate::utils_tests::timers_models();
         let node = models[0].type_of("Node").unwrap();
         let domain = ultrastate_tla::ValueDomain::new(&models[0], &node).unwrap();
-        // 2 ids, 2 terms, 2 truth values of leads, 3 targets and 2 of stand.
-        assert_eq!(domain.size(), 48);
+        // 2 slots with 4 deadlines each (16), 4 values of first, and 2 truth values of fresh.
+        assert_eq!(domain.size(), 128);
         let first = domain.get(0).unwrap();
-        assert!(first.apply(&ultrastate_tla::Value::str("me")).is_ok());
-        assert!(domain.get(47).is_some() && domain.get(48).is_none());
+        assert!(first.apply(&ultrastate_tla::Value::str("first")).is_ok());
+        assert!(domain.get(127).is_some() && domain.get(128).is_none());
     });
 }

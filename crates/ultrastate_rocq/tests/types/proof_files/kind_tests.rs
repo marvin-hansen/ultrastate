@@ -28,10 +28,10 @@ fn test_a_lemma_of_a_machine_speaks_of_its_event_alone() {
 
 #[test]
 fn test_a_lemma_of_a_cluster_speaks_of_the_node_too() {
-    let lemma = Example::new("kind_cluster").text("attempt1/L_Inv_2_Abort.v");
+    let lemma = Example::new("kind_cluster").text("attempt1/L_Inv_2_Tick.v");
     assert!(lemma.contains("forall st st' p,"), "{lemma}");
     assert!(
-        lemma.contains("Server p -> True -> Moves p (Abort"),
+        lemma.contains("Server p -> True -> Moves p (Tick)"),
         "{lemma}"
     );
 }

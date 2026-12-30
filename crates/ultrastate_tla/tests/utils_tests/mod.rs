@@ -70,18 +70,29 @@ pub fn reads<'o>(obligations: &'o Obligations<'_>, tag: &str) -> Vec<&'o str> {
     arm.unwrap().reads().iter().map(String::as_str).collect()
 }
 
-/// The models of the raft example at its configurations `Two.cfg` and `ThreeBuggy.cfg`, loaded
-/// together.
-pub fn raft_models() -> Vec<TlaModel> {
+/// The models of the Synod Rocq proof at its configurations `Two.cfg` and `ThreeBuggy.cfg`,
+/// loaded together.
+pub fn synod_rocq_models() -> Vec<TlaModel> {
     let example =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/raft/raft_transfer");
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/paxos/paxos_single");
     let rocq = example.join("rocq");
     let spec = example.join("spec");
     let configs = ["Two", "ThreeBuggy"].map(|name| rocq.join(format!("config/{name}.cfg")));
     TlaModel::load_configurations(
-        &rocq.join("RaftTransferInvariant.tla"),
+        &rocq.join("SynodInvariant.tla"),
         &[spec.join("lib"), spec],
         &configs,
     )
     .unwrap()
+}
+
+/// The models of the timers fixture at its configurations `Two.cfg` and `Three.cfg`, loaded
+/// together.
+pub fn timers_models() -> Vec<TlaModel> {
+    let example =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/rocq/timers");
+    let rocq = example.join("rocq");
+    let spec = example.join("spec");
+    let configs = ["Two", "Three"].map(|name| rocq.join(format!("config/{name}.cfg")));
+    TlaModel::load_configurations(&rocq.join("TimersInvariant.tla"), &[spec], &configs).unwrap()
 }

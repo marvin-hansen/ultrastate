@@ -22,8 +22,7 @@ if [ "$(basename "$0")" = check-generated.py ]; then
 fi
 echo "test result: ok. ${PASSED:-3} passed"
 """
-PROGRAMS = ("watchdog.py", "check-generated.py", "example-cover.py", "example-explore.py",
-            "example-receipt.py")
+PROGRAMS = ("watchdog.py", "check-generated.py", "example-explore.py", "example-receipt.py")
 
 
 class Examples(unittest.TestCase):
@@ -61,8 +60,7 @@ class Examples(unittest.TestCase):
                 self.assertTrue(calls)
 
     def test_a_receipt_is_verified_only_with_the_flag_before_its_name(self):
-        for name in ("election", "synod", "synod-larger", "multi-paxos", "vsr", "vsr-log", "raft",
-                     "raft-sessions", "raft-reads", "raft-transfer"):
+        for name in ("election", "synod", "synod-larger", "multi-paxos", "vsr", "vsr-log"):
             with self.subTest(name):
                 code, calls = self.run_script("receipt", "--verify", name)
                 self.assertEqual((code, calls[-1].endswith(" --verify")), (0, True))
@@ -76,30 +74,14 @@ class Examples(unittest.TestCase):
             self.assertIn(" --refused=conformance/refused/checks.txt", calls[-1])
 
     def test_the_nightly_explorations_are_recorded_and_the_elections_is_not(self):
-        for name in ("multi-paxos-ballots", "vsr-paper", "vsr-views", "raft-values", "raft-terms",
-                     "raft-sessions-log", "raft-reads-terms", "raft-transfer-servers",
-                     "election-bug"):
+        for name in ("multi-paxos-ballots", "vsr-paper", "vsr-views", "election-bug"):
             with self.subTest(name):
                 _, calls = self.run_script("check", name)
                 self.assertTrue(calls[-1].startswith("example-explore.py "), calls)
                 self.assertEqual(" --record" in calls[-1], name != "election-bug")
 
-    def test_the_explorations_of_raft_name_the_claims_they_must_evaluate(self):
-        for name in ("raft-values", "raft-terms"):
-            with self.subTest(name):
-                _, calls = self.run_script("check", name)
-                self.assertIn(" --claims=ElectionSafety,LogMatching,LeaderCompleteness,"
-                              "AppliedCommitted,StateMachineSafety", calls[-1])
-
-    def test_each_push_runs_the_covering_search_of_raft_and_its_bug(self):
-        _, calls = self.run_script("ci", "raft")
-        searches = [call for call in calls if call.startswith("example-cover.py")]
-        self.assertEqual(["--violates=LeaderCompleteness" in call for call in searches],
-                         [False, True])
-        self.assertFalse(any("--compare" in call for call in searches))
-
     def test_every_example_is_compared_with_a_fresh_generation(self):
-        for name in ("election", "synod", "multi-paxos", "vsr", "raft"):
+        for name in ("election", "synod", "multi-paxos", "vsr"):
             with self.subTest(name):
                 _, calls = self.run_script("ci", name)
                 compared = [i for i, call in enumerate(calls) if call.startswith("check-generated")]
@@ -108,27 +90,15 @@ class Examples(unittest.TestCase):
                               calls[:compared[0]])
                 self.assertEqual(calls[compared[0] + 1], "with the generator target/release/gen")
 
-    def test_each_extension_of_raft_is_compared_and_checked(self):
-        code, calls = self.run_script("ci", "raft-extensions")
-        self.assertEqual(code, 0)
-        self.assertIn("cargo build --release -p ultrastate_codegen --bin gen", calls[0])
-        for name in ("raft_sessions", "raft_reads", "raft_transfer"):
-            with self.subTest(name):
-                compared = calls.index(f"check-generated.py examples/raft/{name}")
-                self.assertEqual(calls[compared + 1], "with the generator target/release/gen")
-                modes = [call.partition(f"-p {name}_check -- ")[2].split()[0] for call in calls
-                         if "watchdog" in call and f"-p {name}_check -- " in call]
-                self.assertEqual(modes, ["alpha", "obligation_steps", "steps", "edges"])
-
     def test_refuses_what_it_does_not_know(self):
         for args in ([], ["ci"], ["ci", "x"], ["check", "x"], ["receipt"], ["receipt", "x"],
-                     ["receipt", "--verify"], ["ci", "raft", "x"], ["check", "synod", "x"],
-                     ["modes", "raft"]):
+                     ["receipt", "--verify"], ["ci", "vsr", "x"], ["check", "synod", "x"],
+                     ["modes", "vsr"]):
             with self.subTest(args):
                 self.assertEqual(self.run_script(*args), (2, []))
 
     def test_passes_the_threads_on(self):
-        _, calls = self.run_script("check", "raft-terms", THREADS="3")
+        _, calls = self.run_script("check", "vsr-views", THREADS="3")
         self.assertTrue(calls[-1].endswith(" --threads=3"), calls)
 
     def test_the_election_checks_every_state_and_its_bug(self):
