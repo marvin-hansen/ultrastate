@@ -67,6 +67,14 @@ fn test_read_lease_timers_counter_and_paxos_single() {
         // State, Init, Take, Next, and properties must never be loaded.
         assert!(spec.get("State").is_none(), "{rel}");
         assert!(spec.get("Next").is_none(), "{rel}");
+        if rel.contains("timers") {
+            let Some(PrintedDef::Inductive(ev)) = spec.get("Event") else {
+                panic!("expected Event inductive for timers");
+            };
+            let arm = ev.variants().iter().find(|v| v.name() == "Arm").unwrap();
+            let names: Vec<&str> = arm.params().iter().map(|p| p.name()).collect();
+            assert_eq!(names, vec!["slot", "time"]);
+        }
     }
 }
 

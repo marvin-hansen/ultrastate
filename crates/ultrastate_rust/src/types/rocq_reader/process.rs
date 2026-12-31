@@ -112,9 +112,10 @@ pub(super) fn locate_spec(rocq_folder: &Path) -> Result<PathBuf, RustGenError> {
     ))
 }
 
-/// Loads all `Proof.Spec.*` definitions transitively reachable from the core root set.
+/// Loads all `Proof.Spec.*` definitions transitively reachable from the core root set,
+/// plus `<T>OK` predicates for any discovered record or inductive type `T`.
 pub(super) fn load_reachable(work: &WorkDir, tool: &RocqTool) -> Result<PrintedSpec, RustGenError> {
-    let roots = locate_roots(work, tool)?;
+    let roots = locate_names(work, tool, &ROOT_CANDIDATES)?;
     let mut visited = BTreeSet::new();
     let mut queue = VecDeque::new();
     for root in roots {
@@ -126,10 +127,26 @@ pub(super) fn load_reachable(work: &WorkDir, tool: &RocqTool) -> Result<PrintedS
     while !queue.is_empty() {
         let wave: Vec<String> = queue.drain(..).collect();
         let fetched = fetch_wave(work, tool, &wave)?;
+        let mut ok_candidates = Vec::new();
         for (short, def) in fetched {
             let key = match &def {
-                PrintedDef::Record(record) => record.name().to_owned(),
-                PrintedDef::Inductive(ind) => ind.name().to_owned(),
+                PrintedDef::Record(record) => {
+                    let ok = format!("{}OK", record.name());
+                    if !visited.contains(&ok)
+                        && record.name() != "Constants"
+                        && record.name() != "NodeOut"
+                    {
+                        ok_candidates.push(ok);
+                    }
+                    record.name().to_owned()
+                }
+                PrintedDef::Inductive(ind) => {
+                    let ok = format!("{}OK", ind.name());
+                    if !visited.contains(&ok) && ind.name() != "Event" && ind.name() != "Message" {
+                        ok_candidates.push(ok);
+                    }
+                    ind.name().to_owned()
+                }
                 PrintedDef::Definition { .. } => short,
             };
             let mut idents = Vec::new();
@@ -143,13 +160,25 @@ pub(super) fn load_reachable(work: &WorkDir, tool: &RocqTool) -> Result<PrintedS
             }
             let _prev = defs.insert(key, def);
         }
+        if !ok_candidates.is_empty() {
+            let refs: Vec<&str> = ok_candidates.iter().map(String::as_str).collect();
+            for found_ok in locate_names(work, tool, &refs)? {
+                if visited.insert(found_ok.clone()) {
+                    queue.push_back(found_ok);
+                }
+            }
+        }
     }
     Ok(PrintedSpec::new(defs))
 }
 
-fn locate_roots(work: &WorkDir, tool: &RocqTool) -> Result<Vec<String>, RustGenError> {
+fn locate_names(
+    work: &WorkDir,
+    tool: &RocqTool,
+    candidates: &[&str],
+) -> Result<Vec<String>, RustGenError> {
     let mut script = String::from("Require Proof.Spec.\n");
-    for name in ROOT_CANDIDATES {
+    for name in candidates {
         script.push_str(&format!(
             "Goal True. idtac \"===LOC {name}===\". Abort.\nLocate Proof.Spec.{name}.\n"
         ));
@@ -167,14 +196,25 @@ fn locate_roots(work: &WorkDir, tool: &RocqTool) -> Result<Vec<String>, RustGenE
             .strip_prefix("===LOC ")
             .and_then(|rest| rest.strip_suffix("==="))
         {
-            current = ROOT_CANDIDATES.iter().copied().find(|c| *c == name);
+            current = candidates.iter().copied().find(|c| *c == name);
         } else if trimmed == "===LOC_END===" {
             current = None;
         } else if let Some(name) = current {
-            if !trimmed.is_empty()
-                && !trimmed.starts_with("No object of suffix")
-                && !found.iter().any(|existing| existing == name)
-            {
+            let qualified = format!("{PROOF_PREFIX}{name}");
+            let is_match = [
+                "Constant ",
+                "Inductive ",
+                "Record ",
+                "CoInductive ",
+                "Variant ",
+            ]
+            .iter()
+            .any(|kind| {
+                trimmed.strip_prefix(kind).is_some_and(|rest| {
+                    rest == qualified || rest.starts_with(&format!("{qualified} "))
+                })
+            });
+            if is_match && !found.iter().any(|existing| existing == name) {
                 found.push(name.to_owned());
             }
         }

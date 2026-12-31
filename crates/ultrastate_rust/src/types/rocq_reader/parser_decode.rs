@@ -48,10 +48,10 @@ pub(super) fn apply_arguments(ind: &mut PrintedInductive, lines: &[&str]) {
             .take_while(|raw| *raw != ":")
             .skip(skip_params)
             .map(|raw| {
-                raw.trim_matches(|c| matches!(c, '(' | ')' | '{' | '}' | '[' | ']'))
-                    .split('%')
+                raw.split('%')
                     .next()
                     .unwrap_or("")
+                    .trim_matches(|c| matches!(c, '(' | ')' | '{' | '}' | '[' | ']'))
                     .to_owned()
             })
             .collect();

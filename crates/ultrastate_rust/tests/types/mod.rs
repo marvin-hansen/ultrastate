@@ -6,4 +6,8 @@
 #[cfg(test)]
 mod core_list;
 #[cfg(test)]
+mod domains;
+#[cfg(test)]
 mod rocq_reader;
+#[cfg(test)]
+mod shape;
