@@ -12,7 +12,8 @@ use crate::types::schema::{Body, Definition};
 use crate::types::translation::Variable;
 
 /// Checks whether a definition (and every `OfState` definition it calls) indexes state function
-/// variables only by variables bound by enclosing quantifiers over those variables' domains.
+/// variables only by variables bound by enclosing quantifiers, filters, or images over those
+/// variables' domains.
 pub(super) struct SafetyChecker<'a> {
     defs: &'a BTreeMap<&'a str, &'a Definition>,
     fun_vars: &'a BTreeMap<&'a str, &'a Variable>,
@@ -54,7 +55,7 @@ impl<'a> SafetyChecker<'a> {
     fn check_term(&mut self, term: &Term) -> bool {
         match term {
             Term::All(x, set, body) | Term::Exists(x, set, body) => {
-                self.check_quant(x, &[], set, body)
+                self.check_quant(Some(x), &[], set, body)
             }
             Term::Choose(x, set, body) => {
                 if !self.check_set(set) {
@@ -62,8 +63,8 @@ impl<'a> SafetyChecker<'a> {
                 }
                 self.with_shadow(std::slice::from_ref(x), |this| this.check_term(body))
             }
-            Term::AllOf(x, binders, set, body) | Term::ExistsOf(x, binders, set, body) => {
-                self.check_quant(x, binders, set, body)
+            Term::AllOf(_, binders, set, body) | Term::ExistsOf(_, binders, set, body) => {
+                self.check_quant(None, binders, set, body)
             }
             Term::Index(..) => self.check_state_index(term),
             Term::Var(name) => !self.fun_vars.contains_key(name.as_str()),
@@ -74,7 +75,13 @@ impl<'a> SafetyChecker<'a> {
             Term::Lambda(x, body) => {
                 self.with_shadow(std::slice::from_ref(x), |this| this.check_term(body))
             }
-            Term::Match(on, arms, other) => self.check_match_term(on, arms, other.as_deref()),
+            Term::Characteristic(set) => self.check_set(set),
+            Term::In(x, set) => self.check_children(&[x], &[set]),
+            Term::Subset(a, b) => self.check_children(&[], &[a, b]),
+            Term::Card(k, set) | Term::Majority(k, set) => self.check_children(&[k], &[set]),
+            Term::Match(on, arms, other) => {
+                self.check_match(on, arms, other.as_deref(), Self::check_term)
+            }
             Term::Int(_)
             | Term::Bool(_)
             | Term::Str(_)
@@ -96,11 +103,6 @@ impl<'a> SafetyChecker<'a> {
             | Term::Tagged(..)
             | Term::OfMessage(_)
             | Term::Update(..)
-            | Term::Characteristic(_)
-            | Term::In(..)
-            | Term::Subset(..)
-            | Term::Card(..)
-            | Term::Majority(..)
             | Term::Sequence(_)
             | Term::Len(_)
             | Term::Concat(..)
@@ -122,32 +124,25 @@ impl<'a> SafetyChecker<'a> {
         ok
     }
 
-    fn check_quant(&mut self, x: &str, binders: &[String], set: &Set, body: &Term) -> bool {
+    fn check_quant(&mut self, x: Option<&str>, binders: &[String], set: &Set, body: &Term) -> bool {
         if !self.check_set(set) {
             return false;
         }
-        self.push_bound(x, Some(set.clone()));
+        if let Some(name) = x {
+            self.push_bound(name, Some(set.clone()));
+        }
         let ok = self.with_shadow(binders, |this| this.check_term(body));
-        self.pop_bound(x);
+        if let Some(name) = x {
+            self.pop_bound(name);
+        }
         ok
     }
 
-    fn check_bound_term(&mut self, x: &str, value: &Term, body: &Term) -> bool {
+    fn check_bound_term(&mut self, x: &String, value: &Term, body: &Term) -> bool {
         if !self.check_term(value) {
             return false;
         }
-        self.with_shadow(&[x.to_owned()], |this| this.check_term(body))
-    }
-
-    fn check_match_term(&mut self, on: &Term, arms: &[Arm<Term>], other: Option<&Term>) -> bool {
-        let mut ok = self.check_term(on);
-        for arm in arms {
-            if !ok {
-                return false;
-            }
-            ok = self.with_shadow(&arm.binders, |this| this.check_term(&arm.body));
-        }
-        ok && other.is_none_or(|else_term| self.check_term(else_term))
+        self.with_shadow(std::slice::from_ref(x), |this| this.check_term(body))
     }
 
     fn check_of_state(&mut self, name: &str, args: &[Term]) -> bool {
@@ -206,47 +201,43 @@ impl<'a> SafetyChecker<'a> {
 
     fn check_set(&mut self, set: &Set) -> bool {
         match set {
-            Set::Filter(x, base, cond) => {
-                if !self.check_set(base) {
-                    return false;
-                }
-                self.push_bound(x, Some((**base).clone()));
-                let ok = self.check_term(cond);
-                self.pop_bound(x);
-                ok
-            }
+            Set::Filter(x, base, cond) => self.check_filter(x, base, cond),
             Set::Image(pairs, body, _) => self.check_image(pairs, body),
-            Set::Match(on, arms, other) => self.check_match_set(on, arms, other.as_deref()),
-            Set::Members(..)
-            | Set::Range(..)
-            | Set::Nat
+            Set::Union(a, b)
+            | Set::Intersection(a, b)
+            | Set::Minus(a, b)
+            | Set::Functions(a, b) => self.check_children(&[], &[a, b]),
+            Set::Subsets(a) => self.check_set(a),
+            Set::Sequences(a, k) => self.check_children(&[k], &[a]),
+            Set::Data(term, base) => self.check_children(&[term], &[base]),
+            Set::Product(sets) => sets.iter().all(|each| self.check_set(each)),
+            Set::If(c, a, b) => self.check_children(&[c], &[a, b]),
+            Set::Match(on, arms, other) => {
+                self.check_match(on, arms, other.as_deref(), Self::check_set)
+            }
+            Set::Members(_, k) => self.check_term(k),
+            Set::Range(a, b) => self.check_children(&[a, b], &[]),
+            Set::Values(values, _) => values.iter().all(|v| self.check_term(v)),
+            Set::State(term, _) | Set::Elements(term, _) | Set::Defined(term, _) => {
+                self.check_term(term)
+            }
+            Set::Nat
             | Set::Int
             | Set::Booleans
             | Set::Enum(_)
-            | Set::Values(..)
-            | Set::Union(..)
-            | Set::Intersection(..)
-            | Set::Minus(..)
-            | Set::Data(..)
-            | Set::State(..)
-            | Set::Subsets(_)
-            | Set::Product(_)
             | Set::Record(_)
-            | Set::Cases(..)
-            | Set::Functions(..)
-            | Set::Sequences(..)
-            | Set::Elements(..)
-            | Set::If(..)
-            | Set::Defined(..) => {
-                let mut ok = true;
-                set.each(&mut |inner| {
-                    if ok {
-                        ok = self.check_term(inner);
-                    }
-                });
-                ok
-            }
+            | Set::Cases(..) => true,
         }
+    }
+
+    fn check_filter(&mut self, x: &str, base: &Set, cond: &Term) -> bool {
+        if !self.check_set(base) {
+            return false;
+        }
+        self.push_bound(x, Some(base.clone()));
+        let ok = self.check_term(cond);
+        self.pop_bound(x);
+        ok
     }
 
     fn check_image(&mut self, pairs: &[(String, Set)], body: &Term) -> bool {
@@ -269,15 +260,22 @@ impl<'a> SafetyChecker<'a> {
         ok
     }
 
-    fn check_match_set(&mut self, on: &Term, arms: &[Arm<Set>], other: Option<&Set>) -> bool {
-        let mut ok = self.check_term(on);
-        for arm in arms {
-            if !ok {
-                return false;
-            }
-            ok = self.with_shadow(&arm.binders, |this| this.check_set(&arm.body));
-        }
-        ok && other.is_none_or(|else_set| self.check_set(else_set))
+    fn check_children(&mut self, terms: &[&Term], sets: &[&Set]) -> bool {
+        terms.iter().all(|term| self.check_term(term)) && sets.iter().all(|set| self.check_set(set))
+    }
+
+    fn check_match<T>(
+        &mut self,
+        on: &Term,
+        arms: &[Arm<T>],
+        other: Option<&T>,
+        mut check: impl FnMut(&mut Self, &T) -> bool,
+    ) -> bool {
+        self.check_term(on)
+            && arms
+                .iter()
+                .all(|arm| self.with_shadow(&arm.binders, |this| check(this, &arm.body)))
+            && other.is_none_or(|else_body| check(self, else_body))
     }
 
     fn with_shadow(&mut self, names: &[String], body: impl FnOnce(&mut Self) -> bool) -> bool {
