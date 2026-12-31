@@ -8,7 +8,7 @@ use crate::types::names::Names;
 
 /// `term` with what it says of a function or a set of the state, `v \in S` or `v \subseteq S`,
 /// said of the elements, a tuple by its components. The variables are new ones of `names`.
-pub(super) fn term(term: &Term, names: &mut Names) -> Term {
+pub(crate) fn term(term: &Term, names: &mut Names) -> Term {
     let read = if let Term::All(x, set, body) = term {
         Some(Term::All(
             x.clone(),

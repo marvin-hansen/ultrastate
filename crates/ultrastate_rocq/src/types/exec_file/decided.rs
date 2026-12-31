@@ -70,7 +70,7 @@ fn is_decided(definition: &Definition) -> bool {
 }
 
 /// The names of the definitions over the state that the properties use.
-fn used(translation: &Translation) -> BTreeSet<String> {
+pub(super) fn used(translation: &Translation) -> BTreeSet<String> {
     let mut used: BTreeSet<String> = translation.properties.iter().cloned().collect();
     for definition in translation.schema.definitions.iter().rev() {
         if !used.contains(&definition.name) {

@@ -5,4 +5,12 @@
 
 #[cfg(test)]
 mod decided_tests;
+#[cfg(test)]
+mod same_safety_tests;
+#[cfg(test)]
+mod same_tests;
 mod single_tests;
+#[cfg(test)]
+mod state_ok_tests;
+#[cfg(test)]
+mod still_tests;

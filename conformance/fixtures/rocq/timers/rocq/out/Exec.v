@@ -42,6 +42,9 @@ Definition initX : StateX := mkStateX InitNode.
 Definition takeX (e : Event) (sx : StateX) : StateX := mkStateX (node (Step (tableX sx) e)).
 Definition nextX (sx : StateX) : list StateX := map (fun e => takeX e sx) EventX.
 
+(* The domain of each variable of StateX, unfolded in State order. *)
+Definition StateXOK (sx : StateX) : Prop := NodeOK (tableX sx).
+
 (* The two forms agree. *)
 Lemma EventX_ok : forall e, EventOK e <-> In e EventX.
 Proof.
@@ -77,5 +80,46 @@ Proof. intros. unfold NoneEarlier, NoneEarlierX. cbn [table den]. decide_by ltac
 Definition AssumptionsX : bool := ((0 <=? Slots) && negb (Slots =? 0)) && (0 <=? MaxTime).
 Theorem Assumptions_ok : decides Assumptions AssumptionsX.
 Proof. unfold Assumptions, AssumptionsX. decide_by equal. Qed.
+
+(* Same states behave alike, and exploration covers Reachable. *)
+Lemma Same_refl : forall a, Same a a.
+Proof. intros a. unfold Same. reflexivity. Qed.
+Lemma Same_sym : forall a b, Same a b -> Same b a.
+Proof. intros a b H. unfold Same in *. symmetry. exact H. Qed.
+Lemma Same_trans : forall a b c, Same a b -> Same b c -> Same a c.
+Proof. intros a b c H1 H2. unfold Same in *. etransitivity; eassumption. Qed.
+
+Theorem Next_same : forall a b a', Same a b -> Next a a' -> exists b', Next b b' /\ Same a' b'.
+Proof.
+  intros a b a' HS [e [He HT]]. exists a'. split; [exists e; split; [exact He|] | exact (Same_refl a')].
+  unfold Take in *. unfold Same in HS. rewrite <- HS. exact HT.
+Qed.
+Definition ReachableX (sx : StateX) : Prop :=
+  Reachable (fun x => x = initX) (fun x y => In y (nextX x)) sx.
+
+Lemma reachable_exec : forall st, Reachable Init Next st -> exists sx, ReachableX sx /\ Same st (den sx).
+Proof.
+  intros st H. induction H as [st HI | st st' _ [sx [HR HS]] HN].
+  - exists initX. split; [apply RInit; reflexivity | exact (proj2 init_ok st HI)].
+  - destruct (Next_same st (den sx) st' HS HN) as [b' [HN' HS']].
+    destruct (next_complete sx b' HN') as [y [Hy HSy]].
+    exists y. split; [exact (RNext _ _ sx y HR Hy) | exact (Same_trans st' b' (den y) HS' HSy)].
+Qed.
+Theorem FirstIsEarliest_same : forall a b, Same a b -> FirstIsEarliest a -> FirstIsEarliest b.
+Proof. intros. unfold Same in *. unfold FirstIsEarliest in *. rewrite <- H. assumption. Qed.
+Theorem FirstIsEarliest_explored : (forall sx, ReachableX sx -> FirstIsEarliestX sx = true) -> forall st, Reachable Init Next st -> FirstIsEarliest st.
+Proof.
+  intros Hall st HR. destruct (reachable_exec st HR) as [sx [HX HS]].
+  eapply FirstIsEarliest_same; [exact (Same_sym st (den sx) HS)|].
+  apply FirstIsEarliest_ok. apply Hall. exact HX.
+Qed.
+Theorem NoneEarlier_same : forall a b, Same a b -> NoneEarlier a -> NoneEarlier b.
+Proof. intros. unfold Same in *. unfold NoneEarlier in *. rewrite <- H. assumption. Qed.
+Theorem NoneEarlier_explored : (forall sx, ReachableX sx -> NoneEarlierX sx = true) -> forall st, Reachable Init Next st -> NoneEarlier st.
+Proof.
+  intros Hall st HR. destruct (reachable_exec st HR) as [sx [HX HS]].
+  eapply NoneEarlier_same; [exact (Same_sym st (den sx) HS)|].
+  apply NoneEarlier_ok. apply Hall. exact HX.
+Qed.
 
 End Exec.

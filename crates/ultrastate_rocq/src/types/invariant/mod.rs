@@ -3,8 +3,8 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // SPDX-License-Identifier: Apache-2.0
 
-mod split;
-mod typed;
+pub(crate) mod split;
+pub(crate) mod typed;
 
 use crate::RocqError;
 use crate::types::ir::Term;
@@ -18,6 +18,23 @@ pub(crate) struct Conjunct {
     pub(crate) term: Term,
     /// Whether it is a conjunct of `TypeOK`, which every lemma may assume.
     pub(crate) is_typing: bool,
+}
+
+/// Reads the unfolded `TypeOK` conjuncts directly from `reader` when `proof.txt` omits
+/// `invariant`.
+pub(crate) fn read_typing(reader: &mut Reader<'_>) -> Result<Vec<Conjunct>, RocqError> {
+    let def = reader.named("TypeOK")?;
+    let whole = reader.require(def, &[])?;
+    let mut conjuncts = split::conjuncts(&reader.schema, &whole)?;
+    conjuncts.retain(|conjunct| conjunct.is_typing);
+    for conjunct in &mut conjuncts {
+        let _outer = reader.names.begin();
+        conjunct.term = typed::term(&conjunct.term, &mut reader.names);
+        conjunct.name = reader
+            .names
+            .global(&conjunct.name, &format!("{}_part", conjunct.name));
+    }
+    Ok(conjuncts)
 }
 
 /// The inductive invariant, taken apart.

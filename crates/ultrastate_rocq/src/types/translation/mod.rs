@@ -19,7 +19,7 @@ pub(crate) use translation_read::module_paths;
 use std::path::Path;
 
 use crate::RocqError;
-use crate::types::invariant::Invariant;
+use crate::types::invariant::{Conjunct, Invariant};
 use crate::types::ir::{Set, Term, Ty};
 use crate::types::proof_text::{PROOF_TEXT, ProofText};
 use crate::types::reader::Value;
@@ -60,6 +60,10 @@ pub struct Translation {
     /// The Rocq names of the properties, in the order of `proof.txt`.
     pub(crate) properties: Vec<String>,
     pub(crate) invariant: Option<Invariant>,
+    /// Unfolded `TypeOK` conjuncts in `State` field order, for `StateXOK`.
+    pub(crate) typing: Vec<Conjunct>,
+    /// Whether `rocq/core.txt` declares `still computed`.
+    pub(crate) still_computed: bool,
     /// Whether `Facts.v` stands beside `proof.txt`.
     has_facts: bool,
     /// The names of the lemmas that files of `hand/` prove.
