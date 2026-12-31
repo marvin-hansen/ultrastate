@@ -13,8 +13,10 @@ mod types;
 
 pub use errors::RustGenError;
 pub use types::{
-    is_named_rocq_function, to_pascal_case, to_snake_case, Arg, AstTerm, Binder, CoreDomains,
-    CoreList, CoreShape, FieldDomain, InstanceArg, IntWidth, MatchBranch, PrintedDef, PrintedField,
-    PrintedInductive, PrintedRecord, PrintedSpec, PrintedVariant, RocqReader, RocqTool, RustNames,
-    SetWidth, NAMED_ROCQ_FUNCTIONS,
+    emit_check_rs, emit_rust_crate, is_named_rocq_function, plan_arm_cases, rocq_arm_reads,
+    to_pascal_case, to_snake_case, verify_reads, Arg, ArmCasePlan, AstTerm, Binder, CoreDomains,
+    CoreList, CoreShape, EmittedCrate, FieldDomain, InstanceArg, IntWidth, ManifestMode,
+    MatchBranch, PrintedDef, PrintedField, PrintedInductive, PrintedRecord, PrintedSpec,
+    PrintedVariant, RocqReader, RocqTool, RustNames, SetWidth, CHUNK_SIZE, DEFAULT_ARM_BUDGET,
+    NAMED_ROCQ_FUNCTIONS,
 };

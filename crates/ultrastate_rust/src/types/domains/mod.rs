@@ -268,6 +268,11 @@ impl CoreDomains {
         self.event_domains.get(ctor).map(Vec::as_slice)
     }
 
+    /// Names of all `Event` constructors whose argument domains were analyzed.
+    pub fn event_arg_names(&self) -> impl Iterator<Item = &str> {
+        self.event_domains.keys().map(String::as_str)
+    }
+
     /// Narrowest signed integer type for stored fields.
     #[must_use]
     pub const fn int_width(&self) -> IntWidth {

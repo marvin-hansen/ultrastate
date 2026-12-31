@@ -4,10 +4,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(test)]
+mod check_emit;
+#[cfg(test)]
 mod core_list;
 #[cfg(test)]
 mod domains;
 #[cfg(test)]
+mod reads_check;
+#[cfg(test)]
 mod rocq_reader;
+#[cfg(test)]
+mod rust_emit;
 #[cfg(test)]
 mod shape;
