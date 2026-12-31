@@ -17,14 +17,18 @@ pub enum ClaimName {
     Lemma(String),
     /// Every reachable state has the properties.
     Theorem,
+    /// The hand-written executable form matches `Spec.v`.
+    Executable,
 }
 
 impl ClaimName {
-    /// The claim that the command line names `name`: `comparison`, `theorem`, or a lemma.
+    /// The claim that the command line names `name`: `comparison`, `theorem`, `executable`, or a
+    /// lemma.
     pub(super) fn of(name: &str) -> Self {
         match name {
             "comparison" => Self::Comparison,
             "theorem" => Self::Theorem,
+            "executable" => Self::Executable,
             _ => Self::Lemma(name.to_owned()),
         }
     }
@@ -36,6 +40,7 @@ impl ClaimName {
             Self::Comparison => "the comparison".to_owned(),
             Self::Lemma(name) => format!("lemma {name}"),
             Self::Theorem => "the theorem".to_owned(),
+            Self::Executable => "the executable".to_owned(),
         }
     }
 
@@ -46,15 +51,16 @@ impl ClaimName {
             .iter()
             .any(|claim| match (self, claim.subject()) {
                 (Self::Comparison, RocqSubject::Comparison(_))
-                | (Self::Theorem, RocqSubject::Theorem { .. }) => true,
+                | (Self::Theorem, RocqSubject::Theorem { .. })
+                | (Self::Executable, RocqSubject::Executable { .. }) => true,
                 (Self::Lemma(name), RocqSubject::Lemma { name: known, .. }) => name == known,
-                (Self::Comparison | Self::Lemma(_) | Self::Theorem, _) => false,
+                (Self::Comparison | Self::Lemma(_) | Self::Theorem | Self::Executable, _) => false,
             })
     }
 
     /// The units whose probes together decide the claim in `plan`: for the comparison `Exec.v`
     /// and each file of cases, for the theorem `Safety.v` and, where the specification is written
-    /// in Rocq, `Witness.v`.
+    /// in Rocq, `Witness.v`, and for the executable form `Exec.v`.
     pub(super) fn members(&self, plan: &Plan) -> BTreeSet<UnitId> {
         let proof = |name: &str| UnitId::Proof(name.to_owned());
         match self {
@@ -66,6 +72,7 @@ impl ClaimName {
             Self::Lemma(name) => BTreeSet::from([proof(name)]),
             Self::Theorem if plan.is_rocq() => BTreeSet::from([proof(SAFETY), proof(WITNESS)]),
             Self::Theorem => BTreeSet::from([proof(SAFETY)]),
+            Self::Executable => BTreeSet::from([proof("Exec")]),
         }
     }
 }

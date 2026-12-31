@@ -13,7 +13,7 @@ use super::translation_machine::machine;
 use super::translation_variables::{read_types, read_variables};
 use super::{Cluster, Translation, Variable};
 use crate::RocqError;
-use crate::types::invariant::Invariant;
+use crate::types::invariant::{self, Invariant};
 use crate::types::ir::{Set, Term, Ty, UnionTy};
 use crate::types::proof_text::ProofText;
 use crate::types::reader::Reader;
@@ -65,11 +65,21 @@ pub(super) fn read(rocq: &Path, proof: ProofText) -> Result<Translation, RocqErr
     };
     let assumptions = assumptions(&mut reader)?;
     let properties = properties(&mut reader, &proof)?;
+    let still_computed = read_still_computed(rocq)?;
     let schema = reader.schema.clone();
     let invariant = proof
         .invariant()
         .map(|name| Invariant::read(&mut reader, name))
         .transpose()?;
+    let typing = match &invariant {
+        Some(inv) => inv
+            .conjuncts
+            .iter()
+            .filter(|conjunct| conjunct.is_typing)
+            .cloned()
+            .collect(),
+        None => invariant::read_typing(&mut reader)?,
+    };
     Ok(Translation {
         nodes: behaviour.nodes,
         cluster: behaviour.cluster,
@@ -79,6 +89,8 @@ pub(super) fn read(rocq: &Path, proof: ProofText) -> Result<Translation, RocqErr
         variables: behaviour.variables,
         schema,
         invariant,
+        typing,
+        still_computed,
         has_facts: rocq.join("Facts.v").is_file(),
         by_hand: by_hand(rocq)?,
         proof,
@@ -299,6 +311,22 @@ fn by_hand(rocq: &Path) -> Result<Vec<String>, RocqError> {
     }
     names.sort();
     Ok(names)
+}
+
+/// Reads optional `rocq/core.txt` beside `rocq/proof.txt` and reports whether it declares
+/// `still computed`.
+fn read_still_computed(rocq: &Path) -> Result<bool, RocqError> {
+    let path = rocq.join("core.txt");
+    if !path.is_file() {
+        return Ok(false);
+    }
+    let text = std::fs::read_to_string(&path)
+        .map_err(|error| RocqError::new(&format!("{}: {error}", path.display()), None))?;
+    Ok(text.lines().any(|line| {
+        let code = line.split('#').next().unwrap_or_default();
+        let words: Vec<&str> = code.split_whitespace().collect();
+        words.as_slice() == ["still", "computed"]
+    }))
 }
 
 /// The conjuncts of the `ASSUME`s of the modules.

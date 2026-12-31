@@ -9,7 +9,7 @@ use crate::types::crate_receipt::Key;
 use crate::{Kind, ReceiptError, RocqClaim};
 
 /// What the line of a claim starts with.
-const STARTS: [&str; 3] = ["- Comparison ", "- Lemma ", "- Theorem "];
+const STARTS: [&str; 4] = ["- Comparison ", "- Lemma ", "- Theorem ", "- Executable "];
 
 impl RocqClaim {
     /// Each claim of a record's `text`, in order; an error for a line that starts like a claim
@@ -34,9 +34,12 @@ impl RocqClaim {
         } else if let Some(rest) = line.strip_prefix("- Lemma ") {
             let (name, file, names) = proved(rest)?;
             Self::lemma(name, file, names)
-        } else {
-            let (name, file, names) = proved(line.strip_prefix("- Theorem ")?)?;
+        } else if let Some(rest) = line.strip_prefix("- Theorem ") {
+            let (name, file, names) = proved(rest)?;
             Self::theorem(name, file, names)
+        } else {
+            let (file, names) = executable(line.strip_prefix("- Executable ")?)?;
+            Self::executable(file, names)
         };
         claim.ok().filter(|claim| claim.to_string() == line)
     }
@@ -70,6 +73,16 @@ fn proved(text: &str) -> Option<(&str, &str, Vec<String>)> {
         .map(|(kind, each)| (kind == Kind::Proof).then_some(each))
         .collect::<Option<Vec<String>>>()?;
     Some((name, file, names))
+}
+
+/// The file and the further files of ``by <file>: Proof <file>, …``.
+fn executable(text: &str) -> Option<(&str, Vec<String>)> {
+    let (file, rest) = quoted(text.strip_prefix("by ")?)?;
+    let names = sources(rest)?
+        .into_iter()
+        .map(|(kind, each)| (kind == Kind::Proof).then_some(each))
+        .collect::<Option<Vec<String>>>()?;
+    Some((file, names))
 }
 
 /// The files of ``: <kind> `<name>`, …; <kind> …``, or none where `text` is empty.

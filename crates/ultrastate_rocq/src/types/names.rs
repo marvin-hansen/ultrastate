@@ -79,6 +79,7 @@ const TAKEN: &[&str] = &[
     "NodeOut",
     "State",
     "StateX",
+    "StateXOK",
     "Constants",
     "Assumptions",
     "Machine",
@@ -144,11 +145,34 @@ const TAKEN: &[&str] = &[
     "next_complete",
     "local_events_ok",
     "equal",
+    "Same_refl",
+    "Same_sym",
+    "Same_trans",
+    "Next_same",
+    "ReachableX",
+    "reachable_exec",
+    "same_rewrite_b",
+    "same_transfer_prop",
+    "still_at",
+    "stillX",
+    "stillX_ok",
+    "rb",
+    "new_",
 ];
 
 /// The endings that the generated text gives a name to make another: `fooX` computes `foo`,
 /// `NodeOK` is the domain of `Node`, `Node_eqb` its equality, `foo_ok` a proof of it.
-const ENDINGS: &[&str] = &["X", "OK", "_eqb", "_ok", "X_ok", "_eqb_ok"];
+const ENDINGS: &[&str] = &[
+    "X",
+    "OK",
+    "XOK",
+    "_eqb",
+    "_ok",
+    "X_ok",
+    "_eqb_ok",
+    "_same",
+    "_explored",
+];
 
 /// The first letters of the variables that the generated text binds: `forall q, ...`, `a1`,
 /// `x0`. A global name of one of these letters and digits would be hidden by them.

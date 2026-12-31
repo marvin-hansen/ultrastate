@@ -10,12 +10,17 @@
 //! change what the statement means. Rocq refuses a probe whose statement the proof does not have.
 
 mod equivalences;
+mod executable;
 mod lemma;
+mod printed_state;
+mod same_safety;
 mod spec_text;
 mod verdict;
 
 pub(super) use equivalences::equivalences;
+pub(super) use executable::executable;
 pub(super) use lemma::{lemma, own_lemma};
+pub(super) use printed_state::{parse as parse_printed_state, probe_text as printed_state_probe};
 pub(super) use verdict::{listed, Verdict};
 
 /// What prints the axioms of `term`: every name in full, each type on one line.

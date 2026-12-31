@@ -10,7 +10,7 @@ The specification is written in TLA+, and the Rocq text is its translation. The 
 
 Rocq accepted each claim closed, or resting on listed axioms alone. A claim rests on the files it names, every file of the shared library, the version of Rocq, the listed axioms and the list of refused errors; the comparison also on the version of `tla-rs`. It is known while none of them changes.
 
-- Comparison of 301 `start`, 12000 `states`, 104745 `steps`: Module `Consensus.tla`, `FiniteSetTheorems.tla`, `Folds.tla`, `Functions.tla`, `NaturalsInduction.tla`, `SynodCluster.tla`, `SynodInvariant.tla`, `SynodPriest.tla`, `TLAPS.tla`, `Voting.tla`, `WellFoundedInduction.tla`; Proof `config/ThreeBuggy.cfg`, `config/Two.cfg`, `config/TwoDecrees.cfg`, `out/Exec.v`, `out/Spec.v`, `proof.txt`
+- Comparison of 301 `start`, 12000 `states`, 104745 `steps`: Module `Consensus.tla`, `FiniteSetTheorems.tla`, `Folds.tla`, `Functions.tla`, `NaturalsInduction.tla`, `SynodCluster.tla`, `SynodInvariant.tla`, `SynodPriest.tla`, `TLAPS.tla`, `Voting.tla`, `WellFoundedInduction.tla`; Proof `config/ThreeBuggy.cfg`, `config/Two.cfg`, `config/TwoDecrees.cfg`, `out/Exec.v`, `out/Spec.v`, `out/Terms.v`, `out/inv/TypeOK_net.v`, `out/inv/TypeOK_nodes.v`, `out/inv/TypeOK_votes.v`, `proof.txt`
 - Lemma `L_BeginInv_1_SendBeginBallot` by `out/attempt2/L_BeginInv_1_SendBeginBallot.v`: Proof `Facts.v`, `out/Crush.v`, `out/Inv.v`, `out/Spec.v`, `out/Terms.v`, `out/inv/BeginInv_1.v`, `out/inv/BeginInv_2.v`, `out/inv/BeginInv_3.v`, `out/inv/BeginInv_4.v`, `out/inv/BeginInv_5.v`, `out/inv/LedgerInv_1.v`, `out/inv/LedgerInv_2.v`, `out/inv/LedgerInv_3.v`, `out/inv/LedgerInv_4.v`, `out/inv/OutcomeChosen_all.v`, `out/inv/OutcomeInv_2.v`, `out/inv/PromiseInv_all.v`, `out/inv/SlipInv_1.v`, `out/inv/SlipInv_2.v`, `out/inv/SlipInv_3.v`, `out/inv/SlipInv_4.v`, `out/inv/SlipInv_5.v`, `out/inv/SlipInv_6.v`, `out/inv/TypeOK_net.v`, `out/inv/TypeOK_nodes.v`, `out/inv/TypeOK_votes.v`, `out/inv/VotedInv_1.v`, `out/inv/VotedInv_2.v`
 - Lemma `L_LedgerInv_1_TryNewBallot` by `out/attempt1/L_LedgerInv_1_TryNewBallot.v`: Proof `Facts.v`, `out/Crush.v`, `out/Spec.v`, `out/Terms.v`, `out/inv/LedgerInv_1.v`, `out/inv/TypeOK_net.v`, `out/inv/TypeOK_nodes.v`, `out/inv/TypeOK_votes.v`
 - Lemma `L_OutcomeInv_2_SendSuccess` by `out/attempt2/L_OutcomeInv_2_SendSuccess.v`: Proof `Facts.v`, `out/Crush.v`, `out/Inv.v`, `out/Spec.v`, `out/Terms.v`, `out/inv/BeginInv_1.v`, `out/inv/BeginInv_2.v`, `out/inv/BeginInv_3.v`, `out/inv/BeginInv_4.v`, `out/inv/BeginInv_5.v`, `out/inv/LedgerInv_1.v`, `out/inv/LedgerInv_2.v`, `out/inv/LedgerInv_3.v`, `out/inv/LedgerInv_4.v`, `out/inv/OutcomeChosen_all.v`, `out/inv/OutcomeInv_2.v`, `out/inv/PromiseInv_all.v`, `out/inv/SlipInv_1.v`, `out/inv/SlipInv_2.v`, `out/inv/SlipInv_3.v`, `out/inv/SlipInv_4.v`, `out/inv/SlipInv_5.v`, `out/inv/SlipInv_6.v`, `out/inv/TypeOK_net.v`, `out/inv/TypeOK_nodes.v`, `out/inv/TypeOK_votes.v`, `out/inv/VotedInv_1.v`, `out/inv/VotedInv_2.v`
@@ -38,7 +38,7 @@ Rocq accepted each claim closed, or resting on listed axioms alone. A claim rest
 - Proof `config/Two.cfg`: `69ee936237f1469a8c8d3abacc20c896a313f60194a746c4904a435f34f045b2`
 - Proof `config/TwoDecrees.cfg`: `1a10c9738fa5b84d574d2ae0b545a0bc8d97f4b69e8e4d592088d0c67c0562dc`
 - Proof `out/Crush.v`: `ad8546e6031fba6a4192395661bdb54f1786ce99d46a717f7e2e6803a0bf7492`
-- Proof `out/Exec.v`: `f81c18f4708c9f138ea6560acd5e7647db7e3812c073f36ef5d18627c37e8aa8`
+- Proof `out/Exec.v`: `95d459d0b6696795c890ee8984e4f4d051b1e6a96e11447f907627e18f275ac4`
 - Proof `out/Inv.v`: `b79addbc055d89135b3effcedc717e29124153c47f1f40250bc2c402c9373680`
 - Proof `out/Spec.v`: `760597132377df7cc2c7c84cbb0fa8b2e26b3109ad207176a7f83d0f281109d7`
 - Proof `out/Terms.v`: `327c65908e687badf4ddf506d9065e9ebeb4e600364c3f5cd41dfb13b605c35f`
@@ -85,6 +85,6 @@ Rocq accepted each claim closed, or resting on listed axioms alone. A claim rest
 - Version `rocq`: `9.3.1`
 - Version `tla-rs`: `f1f6c668965d044d0e055e080f4ce932b3903b46`
 - Axioms `rocq-axioms.txt`: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
-- Refused errors `conformance/refused/rocq.txt`: `7ccd52c18a1ce166174c17222e655aa8aba77080d9de32db7b24faea19685cfa`
+- Refused errors `conformance/refused/rocq.txt`: `cb13227a895974392377d24c9eca0024df9ecb067ebb2f883dbbc4b9202df3e1`
 
-Content: 269c376632827c55546a71673c42bb1eba332adc35038d7b62261135d9ea48fb
+Content: 8f145b7c73eac4c38e24e2b8c194826d9fb0b8568cfb6da752c1e8e788615907

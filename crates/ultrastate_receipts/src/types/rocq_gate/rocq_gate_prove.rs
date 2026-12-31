@@ -83,6 +83,8 @@ impl RocqGate {
         }
         if record.source() == RocqSource::Tla {
             let _new = all.insert(ClaimName::Comparison);
+        } else if record.has_exec() {
+            let _new = all.insert(ClaimName::Executable);
         }
         let only: BTreeSet<ClaimName> = self.only.iter().map(|name| ClaimName::of(name)).collect();
         if let Some(unknown) = only.iter().find(|claim| !all.contains(claim)) {

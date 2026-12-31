@@ -175,11 +175,129 @@ fn what_the_cases_compute_is_the_specification() {
         "forall sx, count (den sx) = countX sx",
         "forall a b, Same a b -> count a = count b",
         "forall sx i1 y, votes (den sx) i1 y <-> List.In y (votesX sx i1)",
+        "forall a b a', Same a b -> Next a a' -> exists b', Next b b' /\\ Same a' b'",
+        "forall a b, Same a b -> Safe a -> Safe b",
+        "(forall sx, Reachable (fun x => x = initX) (fun x y => List.In y (nextX x)) sx -> SafeX sx = true) -> forall st, Reachable Init Next st -> Safe st",
     ] {
         assert!(stated(statement), "{statement}\n{text}");
     }
     assert!(!text.contains("votes a"), "{text}");
+    assert!(!text.contains("StateXOK"), "{text}");
     let count = text.matches("Lemma proved_").count();
     let all: Vec<String> = (1..=count).map(|at| format!("proved_{at}")).collect();
     assert!(text.contains(&format!("Definition proved := ({}). ", all.join(", "))));
+}
+
+#[test]
+fn state_x_ok_is_tied_to_type_ok_units_and_omits_unbound_index_properties() {
+    let toy = ToyGate::new();
+    let spec = "\
+From UltraState Require Cluster.
+Record State := mkState { nodes : Z -> Node; net : Message -> Prop; full : Z -> Prop }.
+Definition Init (st : State) : Prop :=
+  (forall q, Server q -> nodes st q = InitNode q) /\\ (forall m, ~ net st m) /\\ (forall x, ~ full st x).
+Definition Next (st st' : State) : Prop :=
+  exists p, Server p /\\
+    ((exists e, LocalEventOK e /\\ Take p e st st') \\/
+     (exists m, net st m /\\ to_of m = p /\\ Take p (of_message m) st st')).
+Definition HeardOfFull (st : State) : Prop :=
+  forall p, Server p -> heard (nodes st p) <> Nil -> count (nodes st (heard (nodes st p))) = Max.
+Definition FullIsFull (st : State) : Prop :=
+  forall p, Server p -> full st p -> count (nodes st p) = Max.
+Definition Assumptions : Prop := True.
+";
+    toy.put(SPEC, spec);
+    toy.put(
+        "examples/cluster/rocq/proof.txt",
+        "module ToyInvariant\ninvariant Inv\nproperty HeardOfFull\nproperty FullIsFull\nconfiguration config/2-One.cfg\n",
+    );
+    toy.put(
+        "examples/cluster/rocq/out/inv/TypeOK_nodes.v",
+        "From Proof Require Spec.\n",
+    );
+    toy.put(
+        "examples/cluster/rocq/out/inv/TypeOK_net.v",
+        "From Proof Require Spec.\n",
+    );
+    toy.put(
+        "examples/cluster/rocq/out/inv/TypeOK_full.v",
+        "From Proof Require Spec.\n",
+    );
+    toy.compute_cases();
+    let (proved, report) = toy.prove(CLUSTER, &["comparison"]);
+    assert!(
+        proved
+            .outcomes()
+            .values()
+            .all(ultrastate_receipts::Outcome::holds),
+        "{report}"
+    );
+    let text = probe(&toy, "Exec");
+    assert!(
+        text.contains(
+            "forall sx, StateXOK sx = (TypeOK_nodes (den sx) /\\ TypeOK_net (den sx) /\\ TypeOK_full (den sx)). Proof. intros C sx. reflexivity. Qed."
+        ),
+        "{text}"
+    );
+    assert!(text.contains("Proof.Exec.Next_same"), "{text}");
+    assert!(text.contains("Proof.Exec.FullIsFull_same"), "{text}");
+    assert!(text.contains("Proof.Exec.FullIsFull_explored"), "{text}");
+    assert!(!text.contains("HeardOfFull_same"), "{text}");
+    assert!(!text.contains("HeardOfFull_explored"), "{text}");
+}
+
+#[test]
+fn same_safety_checks_parenthesized_helpers_ranges_and_shadowing() {
+    let toy = ToyGate::new();
+    let spec = "\
+From UltraState Require Cluster.
+Record State := mkState { nodes : Z -> Node; net : Message -> Prop; votes : Z -> Z -> Z * Z -> Prop }.
+Definition Init (st : State) : Prop :=
+  (forall q, Legislator q -> nodes st q = InitNode q) /\\
+  (forall m, ~ net st m) /\\
+  (forall q q0 x, Legislator q -> 0 <= q0 <= MaxNumber -> ~ votes st q q0 x).
+Definition Next (st st' : State) : Prop :=
+  exists p, Legislator p /\\
+    ((exists e, LocalEventOK e /\\ Take p e st st') \\/
+     (exists m, net st m /\\ to_of m = p /\\ Take p (of_message m) st st')).
+Definition Helper (st : State) (x y : Z) : Prop := count (nodes st x) = count (nodes st y).
+Definition BadHelperArg (st : State) : Prop :=
+  forall p, Legislator p -> Helper st (nodes st (bad p)) p.
+Definition ChosenIn (st : State) (i b d : Z) : Prop :=
+  forall p, Legislator p -> votes st p i (b, d).
+Definition SafeMulti (st : State) : Prop :=
+  forall p, Legislator p -> forall i, 0 <= i <= MaxNumber -> ChosenIn st i (outcome (nodes st p)) (outcome (nodes st p)).
+Definition BadRange (st : State) : Prop :=
+  forall p, Legislator p -> forall i, 0 <= i <= 999 -> ChosenIn st i 0 0.
+Definition ShadowLet (st : State) : Prop :=
+  forall p, Legislator p -> let p := 999 in count (nodes st p) = 0.
+Definition ShadowInner (st : State) : Prop :=
+  forall p, Legislator p -> (forall p, Legislator p -> count (nodes st p) = 0) /\\ count (nodes st p) = 0.
+Definition Assumptions : Prop := True.
+";
+    toy.put(SPEC, spec);
+    toy.put(
+        "examples/cluster/rocq/proof.txt",
+        "module ToyInvariant\nproperty BadHelperArg\nproperty SafeMulti\nproperty BadRange\nproperty ShadowLet\nproperty ShadowInner\nconfiguration config/2-One.cfg\n",
+    );
+    toy.put(
+        "examples/cluster/rocq/out/inv/TypeOK_nodes.v",
+        "From Proof Require Spec.\n",
+    );
+    toy.compute_cases();
+    let (proved, report) = toy.prove(CLUSTER, &["comparison"]);
+    assert!(
+        proved
+            .outcomes()
+            .values()
+            .all(ultrastate_receipts::Outcome::holds),
+        "{report}"
+    );
+    let text = probe(&toy, "Exec");
+    assert!(!text.contains("StateXOK"), "{text}");
+    assert!(text.contains("Proof.Exec.SafeMulti_same"), "{text}");
+    assert!(!text.contains("BadHelperArg_same"), "{text}");
+    assert!(!text.contains("BadRange_same"), "{text}");
+    assert!(!text.contains("ShadowLet_same"), "{text}");
+    assert!(text.contains("Proof.Exec.ShadowInner_same"), "{text}");
 }

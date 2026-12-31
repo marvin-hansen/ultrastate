@@ -219,6 +219,22 @@ fn a_specification_written_in_rocq_needs_neither_tla_rs_nor_config_path() {
 }
 
 #[test]
+fn adding_exec_v_beside_a_rocq_receipt_marks_it_stale_until_executable_is_proved() {
+    let toy = ToyRocq::new();
+    let _exec = toy
+        .checkout
+        .put("examples/counter/rocq/Exec.v", "From Proof Require Spec.\n");
+    let record = RocqRecord::open(toy.counter()).unwrap();
+    assert!(!record.proved());
+    let (status, problems) = compare(&toy.counter());
+    assert_eq!(status, Status::Stale);
+    assert!(
+        problems.contains(&"it holds no executable form for `Exec.v`".to_owned()),
+        "{problems:?}"
+    );
+}
+
+#[test]
 fn a_theorem_that_rests_on_no_witness() {
     let toy = ToyRocq::inputs();
     let mut record = RocqRecord::open(toy.counter()).unwrap();

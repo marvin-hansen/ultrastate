@@ -28,6 +28,8 @@ fn each_kind_of_claim_as_a_line() {
     );
     let alone = RocqClaim::lemma("L", "hand/L.v", []).unwrap();
     assert_eq!(alone.to_string(), "- Lemma `L` by `hand/L.v`");
+    let exec = RocqClaim::executable("Exec.v", ["Spec.v".to_owned()]).unwrap();
+    assert_eq!(exec.to_string(), "- Executable by `Exec.v`: Proof `Spec.v`");
 }
 
 #[test]
@@ -114,4 +116,9 @@ fn what_concerns_a_claim_besides_its_files() {
     assert_eq!(of("out/inv/B.v", Kind::Proof, tla), [false, false, true]);
     assert_eq!(of("Toy.tla", Kind::Module, tla), [true, false, false]);
     assert_eq!(of("out/Spec.v", Kind::Module, tla), [false; 3]);
+    let exec = RocqClaim::executable("Exec.v", ["Spec.v".to_owned()]).unwrap();
+    assert!(exec.concerns(&key(Kind::Proof, "proof.txt"), rocq));
+    assert!(!exec.concerns(&key(Kind::Proof, "proof.txt"), tla));
+    assert!(exec.concerns(&key(Kind::Proof, "Exec.v"), rocq));
+    assert!(exec.concerns(&key(Kind::Proof, "Spec.v"), rocq));
 }

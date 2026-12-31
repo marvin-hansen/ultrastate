@@ -12,6 +12,7 @@ fn a_claim_is_read_as_it_was_written() {
     let mut claims = ToyRocq::claims();
     claims.extend(ToyRocq::counter_claims());
     claims.push(RocqClaim::theorem("t", "S.v", []).unwrap());
+    claims.push(RocqClaim::executable("Exec.v", ["Spec.v".to_owned()]).unwrap());
     let text: String = claims
         .iter()
         .map(|claim| format!("{claim}\nprose, - Lemma `x`\n"))
@@ -44,6 +45,8 @@ fn a_line_written_otherwise_is_no_claim() {
         "- Comparison of 1 `Step`",
         "- Comparison of 01 `Step`: Proof `out/Exec.v`, `out/Spec.v`, `proof.txt`",
         "- Comparison with 1 `Step`: Proof `out/Exec.v`, `out/Spec.v`, `proof.txt`",
+        "- Executable `Exec.v`",
+        "- Executable by `Exec.v`: Module `M.tla`",
     ] {
         assert_eq!(RocqClaim::parse(line), None, "{line}");
         assert_eq!(

@@ -201,6 +201,7 @@ fn known_file<'r>(record: &'r RocqRecord, name: &str) -> Option<&'r String> {
             RocqSubject::Lemma { name: known, file } if known == name => Some(file),
             RocqSubject::Lemma { .. }
             | RocqSubject::Theorem { .. }
+            | RocqSubject::Executable { .. }
             | RocqSubject::Comparison(_) => None,
         })
 }

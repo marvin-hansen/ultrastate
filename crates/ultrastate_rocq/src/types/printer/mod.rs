@@ -146,6 +146,14 @@ impl<'s> Printer<'s> {
         }
     }
 
+    /// The printer of the specification's form over a state named `state`.
+    pub(crate) fn for_state(schema: &'s Schema, variables: &[(String, Ty)], state: &str) -> Self {
+        Self {
+            state: state.to_owned(),
+            ..Self::new(schema, variables)
+        }
+    }
+
     /// The error of what could not be printed, if there was any.
     pub(crate) fn finish(self) -> Result<(), RocqError> {
         match self.refused.into_inner().into_iter().next() {

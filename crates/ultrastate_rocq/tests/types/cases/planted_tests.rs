@@ -45,10 +45,20 @@ const PLANTS: [Plant; 8] = [
             "if count (nodes st p) =? Max then full st x \\/ x = p else full st x",
             "full st x",
         )],
-        exec: &[(
-            "if count (nodesX sx p) =? Max then fullX sx ++ [p] else fullX sx",
-            "fullX sx",
-        )],
+        exec: &[
+            (
+                "if count (nodesX sx p) =? Max then fullX sx ++ [p] else fullX sx",
+                "fullX sx",
+            ),
+            (
+                "  - set (rb := Step (nodes b p) e).\n    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \\/ In m (out rb))\n  (fun x =>\n      match e with\n      | Tell _ => if count (nodes b p) =? Max then full b x \\/ x = p else full b x\n      | _ => full b x\n      end)).",
+                "  - set (rb := Step (nodes b p) e).\n    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \\/ In m (out rb))\n  (fun x =>\n      match e with\n      | Tell _ => full b x\n      | _ => full b x\n      end)).",
+            ),
+            (
+                "  - set (e := of_message m). set (rb := Step (nodes b p) e).\n    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \\/ In m (out rb))\n  (fun x =>\n      match e with\n      | Tell _ => if count (nodes b p) =? Max then full b x \\/ x = p else full b x\n      | _ => full b x\n      end)).",
+                "  - set (e := of_message m). set (rb := Step (nodes b p) e).\n    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \\/ In m (out rb))\n  (fun x =>\n      match e with\n      | Tell _ => full b x\n      | _ => full b x\n      end)).",
+            ),
+        ],
         refuser: Refuser::Cases("One_states"),
     },
     Plant {

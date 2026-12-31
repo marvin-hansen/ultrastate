@@ -7,10 +7,44 @@ use super::printed;
 use super::spec_text::{arrows, SpecText};
 
 /// The probe of `Exec.v`: for every size, its initial state, its successors, its properties and
-/// its assumptions, which the cases compute, are those of the `Spec.v` with the text `spec`; and
-/// a state over lists stands for the state with the same values and the same elements.
-pub(in crate::types::rocq_gate) fn equivalences(spec: &str, properties: &[String]) -> String {
+/// its assumptions, which the cases compute, are those of the `Spec.v` with the text `spec`; a
+/// state over lists stands for the state with the same values and the same elements; when
+/// `type_ok` holds `TypeOK_<var>` units, `StateXOK` equals their conjunction in `State` order by
+/// `reflexivity`; and `Next_same` plus `<Property>_same` / `<Property>_explored` hold for every
+/// bound-index property.
+pub(in crate::types::rocq_gate) fn equivalences(
+    spec: &str,
+    properties: &[String],
+    type_ok: &[String],
+) -> String {
     let spec = SpecText::new(spec);
+    let mut stated = base_statements(properties);
+    let vars = spec.variables();
+    for (name, ty) in &vars {
+        stated.extend(meaning(name, ty, spec.is_node()));
+    }
+    let mut imports = "From Proof Require Import Spec Exec".to_owned();
+    let ordered_type_ok = ordered_type_ok_units(&vars, type_ok);
+    if !ordered_type_ok.is_empty() {
+        for unit in &ordered_type_ok {
+            imports.push(' ');
+            imports.push_str(unit);
+        }
+        let conj = ordered_type_ok
+            .iter()
+            .map(|unit| format!("{unit} (den sx)"))
+            .collect::<Vec<_>>()
+            .join(" /\\ ");
+        stated.push((
+            format!("forall sx, StateXOK sx = ({conj})"),
+            "intros C sx. reflexivity.".to_owned(),
+        ));
+    }
+    stated.extend(simulation_statements(&spec, properties));
+    render_probe(&imports, &stated)
+}
+
+fn base_statements(properties: &[String]) -> Vec<(String, String)> {
     let mut stated = vec![
         (
             "Init (den initX) /\\ forall st, Init st -> Same st (den initX)".to_owned(),
@@ -44,15 +78,39 @@ pub(in crate::types::rocq_gate) fn equivalences(spec: &str, properties: &[String
             by(&format!("{property}_ok")),
         ));
     }
-    for (name, ty) in spec.variables() {
-        stated.extend(meaning(name, ty, spec.is_node()));
+    stated
+}
+
+fn simulation_statements(spec: &SpecText, properties: &[String]) -> Vec<(String, String)> {
+    let mut stated = vec![(
+        "forall a b a', Same a b -> Next a a' -> exists b', Next b b' /\\ Same a' b'".to_owned(),
+        by("Next_same"),
+    )];
+    for property in properties {
+        if !super::same_safety::is_safe(spec, property) {
+            continue;
+        }
+        stated.push((
+            format!("forall a b, Same a b -> {property} a -> {property} b"),
+            by(&format!("{property}_same")),
+        ));
+        stated.push((
+            format!(
+                "(forall sx, Reachable (fun x => x = initX) (fun x y => List.In y (nextX x)) sx \
+                 -> {property}X sx = true) -> forall st, Reachable Init Next st -> {property} st"
+            ),
+            by(&format!("{property}_explored")),
+        ));
     }
-    let mut text = "\
-From Stdlib Require List.
-From UltraState Require Import Finite Cluster.
-From Proof Require Import Spec Exec.
-"
-    .to_owned();
+    stated
+}
+
+fn render_probe(imports: &str, stated: &[(String, String)]) -> String {
+    let mut text = format!(
+        "From Stdlib Require List.\n\
+         From UltraState Require Import Finite Cluster.\n\
+         {imports}.\n"
+    );
     let mut names = Vec::new();
     for (at, (statement, proof)) in stated.iter().enumerate() {
         let name = format!("proved_{}", at + 1);
@@ -63,6 +121,27 @@ From Proof Require Import Spec Exec.
     }
     text.push_str(&format!("Definition proved := ({}).\n", names.join(", ")));
     text + &printed("proved")
+}
+
+/// Orders `type_ok` unit names (`TypeOK_<var>`) in `State` field order; returns empty when no
+/// `TypeOK_*` units are provided (translation-only mode).
+fn ordered_type_ok_units(vars: &[(&str, &str)], type_ok: &[String]) -> Vec<String> {
+    if type_ok.is_empty() {
+        return Vec::new();
+    }
+    let mut ordered = Vec::with_capacity(type_ok.len());
+    for (name, _) in vars {
+        let expected = format!("TypeOK_{name}");
+        if type_ok.contains(&expected) {
+            ordered.push(expected);
+        }
+    }
+    for unit in type_ok {
+        if !ordered.contains(unit) {
+            ordered.push(unit.clone());
+        }
+    }
+    ordered
 }
 
 /// The proof of a statement by the theorem `name` of `Exec.v`.

@@ -15,8 +15,12 @@ impl SpecText {
         Self(text.split_whitespace().collect::<Vec<_>>().join(" "))
     }
 
+    pub(super) fn raw(&self) -> &str {
+        &self.0
+    }
+
     /// What follows `start` in the text, up to `end`.
-    fn between(&self, start: &str, end: &str) -> Option<&str> {
+    pub(super) fn between(&self, start: &str, end: &str) -> Option<&str> {
         let (_, rest) = self.0.split_once(start)?;
         rest.split_once(end).map(|(found, _)| found)
     }
@@ -73,7 +77,7 @@ fn word(text: &str) -> &str {
 }
 
 /// The texts between the outermost parentheses of `text`.
-fn groups(text: &str) -> Vec<&str> {
+pub(super) fn groups(text: &str) -> Vec<&str> {
     let (mut found, mut depth, mut start) = (Vec::new(), 0_usize, 0);
     for (at, c) in text.char_indices() {
         if c == '(' {

@@ -21,6 +21,7 @@ impl Display for RocqClaim {
             }
             RocqSubject::Lemma { name, file } => write!(f, "- Lemma `{name}` by `{file}`")?,
             RocqSubject::Theorem { name, file } => write!(f, "- Theorem `{name}` by `{file}`")?,
+            RocqSubject::Executable { file } => write!(f, "- Executable by `{file}`")?,
         }
         let mut last: Option<Kind> = None;
         for (kind, name) in self.rests_on() {

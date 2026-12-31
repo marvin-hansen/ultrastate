@@ -21,6 +21,10 @@ const NOTHING_TO_COMPARE: &str =
 /// Why a theorem about a specification written in Rocq is not known without that file.
 const NO_WITNESS: &str =
     "its theorem rests on no `Witness.v`, which shows that the assumptions can hold and a step is taken";
+/// Why a record for a `source rocq` folder with `Exec.v` is stale without `executable`.
+const NO_EXECUTABLE: &str = "it holds no executable form for `Exec.v`";
+/// Why a claim of an executable form is not known in a TLA+ translation record.
+const NO_ROCQ_EXEC: &str = "it holds an executable form, but the specification is written in TLA+";
 
 /// The claims of a record in their order, and the value it names for each thing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -131,6 +135,9 @@ impl RocqText {
         if compared && source == RocqSource::Rocq {
             found.push(NOTHING_TO_COMPARE.to_owned());
         }
+        if matches!(claim.subject(), RocqSubject::Executable { .. }) && source == RocqSource::Tla {
+            found.push(NO_ROCQ_EXEC.to_owned());
+        }
         if source == RocqSource::Rocq && lacks_witness(claim) {
             found.push(NO_WITNESS.to_owned());
         }
@@ -139,12 +146,21 @@ impl RocqText {
 
     /// Why the record cannot be current in a proof about `source`, whatever it names: it lacks
     /// the comparison with the TLA+ specification, or holds one where there is none, or its theorem
-    /// about a specification written in Rocq rests on no witness.
-    pub(crate) fn source_problem(&self, source: RocqSource) -> Option<&'static str> {
+    /// about a specification written in Rocq rests on no witness, or a `source rocq` folder with
+    /// `Exec.v` lacks its executable claim.
+    pub(crate) fn source_problem(
+        &self,
+        source: RocqSource,
+        has_exec: bool,
+    ) -> Option<&'static str> {
         match (source, self.comparison().is_some()) {
+            (RocqSource::Tla, _) if self.executable().is_some() => Some(NO_ROCQ_EXEC),
             (RocqSource::Tla, false) => Some("it holds no comparison with the TLA+ specification"),
             (RocqSource::Rocq, true) => Some(NOTHING_TO_COMPARE),
             (RocqSource::Rocq, false) if self.claims.iter().any(lacks_witness) => Some(NO_WITNESS),
+            (RocqSource::Rocq, false) if has_exec && self.executable().is_none() => {
+                Some(NO_EXECUTABLE)
+            }
             (RocqSource::Tla, true) | (RocqSource::Rocq, false) => None,
         }
     }
@@ -153,7 +169,9 @@ impl RocqText {
     fn comparison(&self) -> Option<&[(String, u64)]> {
         self.claims.iter().find_map(|claim| match claim.subject() {
             RocqSubject::Comparison(cases) => Some(cases.as_slice()),
-            RocqSubject::Lemma { .. } | RocqSubject::Theorem { .. } => None,
+            RocqSubject::Lemma { .. }
+            | RocqSubject::Theorem { .. }
+            | RocqSubject::Executable { .. } => None,
         })
     }
 
@@ -161,7 +179,19 @@ impl RocqText {
     fn theorem(&self) -> Option<&str> {
         self.claims.iter().find_map(|claim| match claim.subject() {
             RocqSubject::Theorem { name, .. } => Some(name.as_str()),
-            RocqSubject::Comparison(_) | RocqSubject::Lemma { .. } => None,
+            RocqSubject::Comparison(_)
+            | RocqSubject::Lemma { .. }
+            | RocqSubject::Executable { .. } => None,
+        })
+    }
+
+    /// The file of the executable form it holds.
+    fn executable(&self) -> Option<&str> {
+        self.claims.iter().find_map(|claim| match claim.subject() {
+            RocqSubject::Executable { file } => Some(file.as_str()),
+            RocqSubject::Comparison(_)
+            | RocqSubject::Lemma { .. }
+            | RocqSubject::Theorem { .. } => None,
         })
     }
 
@@ -171,9 +201,10 @@ impl RocqText {
     }
 
     /// Whether its claims prove the specification: it holds the theorem and, for a TLA+
-    /// specification, the comparison.
-    pub(crate) fn proved(&self, source: RocqSource) -> bool {
-        self.theorem().is_some() && self.source_problem(source).is_none()
+    /// specification, the comparison, and for a `source rocq` folder with `Exec.v`, the
+    /// executable form.
+    pub(crate) fn proved(&self, source: RocqSource, has_exec: bool) -> bool {
+        self.theorem().is_some() && self.source_problem(source, has_exec).is_none()
     }
 }
 

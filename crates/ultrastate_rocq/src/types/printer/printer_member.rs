@@ -59,7 +59,7 @@ impl Printer<'_> {
                 );
                 self.for_all(&y, &Set::Int, &holds)
             }
-            Set::State(term, _) => self.of_set(term, x),
+            Set::State(term, _) => self.of_state_set(term, x),
             Set::Defined(term, _) => self.of_set(term, x),
             Set::Elements(sequence, _) => applied(
                 Doc::text("In"),
@@ -78,6 +78,15 @@ impl Printer<'_> {
             | Set::Filter(..)
             | Set::Image(..)
             | Set::Data(..) => self.proposition(&composed(x, set)),
+        }
+    }
+
+    /// `x` in the set variable `term` (as `In` over lists or a predicate call otherwise).
+    fn of_state_set(&self, term: &Term, x: &Term) -> Piece {
+        if self.is_list {
+            applied(Doc::text("In"), vec![self.program(x), self.program(term)])
+        } else {
+            self.of_set(term, x)
         }
     }
 

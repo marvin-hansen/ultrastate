@@ -21,6 +21,7 @@ use crate::{Kind, ReceiptError, RocqProof, RocqSource, SpecPaths, ROCQ};
 pub(crate) struct RocqValues {
     source: RocqSource,
     has_invariant: bool,
+    has_exec: bool,
     folder: PathBuf,
     configurations: Option<PathBuf>,
     modules: Vec<PathBuf>,
@@ -74,9 +75,11 @@ impl RocqValues {
             };
             let _new = shared.insert(key, value);
         }
+        let has_exec = source == RocqSource::Rocq && proof.has_exec();
         Ok(Self {
             source,
             has_invariant,
+            has_exec,
             folder,
             configurations,
             modules,
@@ -92,6 +95,11 @@ impl RocqValues {
     /// Whether `proof.txt` asks for a proof.
     pub(crate) const fn has_invariant(&self) -> bool {
         self.has_invariant
+    }
+
+    /// Whether this is a `source rocq` folder holding `rocq/Exec.v`.
+    pub(crate) const fn has_exec(&self) -> bool {
+        self.has_exec
     }
 
     /// The things that count whether or not a claim names them, with their values.

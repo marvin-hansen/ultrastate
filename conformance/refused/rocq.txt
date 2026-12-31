@@ -19,6 +19,10 @@ comparison-left-out	theorem cannot run	a TLA+ module beside `source rocq`, which
 contradictory-assumptions	theorem refused	assumptions that no constants satisfy
 exec-differs	comparison refused	cases computed by definitions that are not those of Spec.v
 false-lemma	L_Invariant refused	a lemma that is false
+hand-admitted-eventx	executable open	a proof resting on an admitted lemma for an incomplete EventX
+hand-same-omits-var	executable refused	a Same relation that omits a state variable
+hand-shadowed-spec	executable refused	a theorem proved against a shadowed Next in Exec.v
+hand-weaker-complete	executable refused	a next_complete theorem covering only listed events
 history-not-updated	comparison refused	a history variable that no step updates
 memory-cap	L_Invariant memory cap	a proof that takes more memory than the cap
 missing-action	comparison refused	an event of the specification left out of the next-state relation

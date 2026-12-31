@@ -18,7 +18,7 @@
 # record does not know: the comparison, each lemma and the theorem.
 #
 # `--self-test` first shows that the gate refuses the errors planted in conformance/fixtures/rocq.
-# `--only` checks the claims named alone: lemmas, `theorem` or `comparison`.
+# `--only` checks the claims named alone: lemmas, `theorem`, `executable` or `comparison`.
 # `--root` takes the proofs, `rocq-version`, `rocq-axioms.txt` and the lists from another repository,
 # and the shared library from this one. FOLDER and DIR start at the current folder.
 #

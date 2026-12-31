@@ -25,6 +25,8 @@ use progress::{Progress, State};
 pub(super) enum Task {
     /// It compiles the unit's current candidate.
     Compile(UnitId),
+    /// It prints `Proof.Spec.State` from compiled `Spec.vo` before probing a hand-written `Exec.v`.
+    PrintState(UnitId),
     /// It compiles the gate's own file on the unit.
     Probe(UnitId),
 }
@@ -169,6 +171,34 @@ impl<'g, W: Write> Schedule<'g, W> {
                     jobs.extend(self.compiled(id)?);
                 }
             }
+            Task::PrintState(id) => {
+                if let Some(progress) = self.units.get_mut(id) {
+                    progress.time += report.time();
+                    progress.peak_mb = progress.peak_mb.max(report.peak_mb());
+                }
+                if let Some(outcome) = failure {
+                    self.folder
+                        .keep_output("probes/Of_Spec.v", report.output())?;
+                    self.give_up(id, outcome)?;
+                } else {
+                    match crate::types::rocq_gate::probe::parse_printed_state(&output) {
+                        Ok(fields) => {
+                            let properties = self.plan.list().properties();
+                            let text =
+                                crate::types::rocq_gate::probe::executable(&fields, properties);
+                            let probe = self.folder.probe(&probe_name(id));
+                            self.folder.write(&probe, text.as_bytes())?;
+                            let job = self.tool.compile(self.folder, &probe);
+                            jobs.push((Task::Probe(id.clone()), job));
+                        }
+                        Err(why) => {
+                            self.folder
+                                .keep_output("probes/Of_Spec.v", report.output())?;
+                            self.give_up(id, Outcome::Refused(why))?;
+                        }
+                    }
+                }
+            }
             Task::Probe(id) => {
                 let failure = failure.or_else(|| self.verdict(id, &output));
                 if let Some(outcome) = failure {
@@ -199,6 +229,13 @@ impl<'g, W: Write> Schedule<'g, W> {
         };
         if !is_probed {
             return Ok(Vec::new());
+        }
+        if *id == UnitId::Proof("Exec".to_owned()) && self.plan.is_rocq() {
+            let text = crate::types::rocq_gate::probe::printed_state_probe();
+            let probe = self.folder.probe("Of_Spec");
+            self.folder.write(&probe, text.as_bytes())?;
+            let job = self.tool.compile(self.folder, &probe);
+            return Ok(vec![(Task::PrintState(id.clone()), job)]);
         }
         let text = match self.probe_text(id) {
             Ok(text) => text,

@@ -23,7 +23,12 @@ other than an initial one is reachable.";
 
 impl RocqText {
     /// What the claims prove about `source`, as one sentence.
-    pub(crate) fn summary(&self, source: RocqSource, has_invariant: bool) -> String {
+    pub(crate) fn summary(
+        &self,
+        source: RocqSource,
+        has_invariant: bool,
+        has_exec: bool,
+    ) -> String {
         let lemmas = self
             .claims()
             .iter()
@@ -66,12 +71,17 @@ impl RocqText {
                 format!("the translation agrees with the TLA+ specification on {count} cases")
             }
         };
-        let proved = if self.proved(source) {
+        let proved = if self.proved(source, has_exec) {
             "proved"
         } else {
             "not proved"
         };
-        format!("{proved}: {theorem}, {lemmas}; {compared}")
+        let exec = match (source, has_exec, self.executable().is_some()) {
+            (RocqSource::Rocq, true, true) => "; the executable form matches `Spec.v`",
+            (RocqSource::Rocq, true, false) => "; no executable form for `Exec.v`",
+            _ => "",
+        };
+        format!("{proved}: {theorem}, {lemmas}; {compared}{exec}")
     }
 
     /// The whole record of the proof of the specification `title`, which is about `source`,
@@ -81,6 +91,7 @@ impl RocqText {
         title: &str,
         source: RocqSource,
         has_invariant: bool,
+        has_exec: bool,
         shared: &BTreeMap<Key, String>,
     ) -> Result<String, ReceiptError> {
         let mut sources = shared.clone();
@@ -98,10 +109,14 @@ impl RocqText {
             .iter()
             .map(|claim| format!("{claim}\n"))
             .collect();
-        let summary = self.summary(source, has_invariant);
-        let (of_source, also) = match source {
-            RocqSource::Tla => (OF_TLA, "the comparison also on the version of `tla-rs`"),
-            RocqSource::Rocq => (OF_ROCQ, "the theorem also on `proof.txt`"),
+        let summary = self.summary(source, has_invariant, has_exec);
+        let (of_source, also) = match (source, has_exec) {
+            (RocqSource::Tla, _) => (OF_TLA, "the comparison also on the version of `tla-rs`"),
+            (RocqSource::Rocq, true) => (
+                OF_ROCQ,
+                "the theorem and executable form also on `proof.txt`",
+            ),
+            (RocqSource::Rocq, false) => (OF_ROCQ, "the theorem also on `proof.txt`"),
         };
         Record::seal(&format!(
             "# Rocq proof record of `{title}`\n\n\

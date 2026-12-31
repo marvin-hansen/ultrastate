@@ -28,7 +28,10 @@ dep)
     for file; do :; done
     : > "${file%.v}.vo"
     echo 'Closed under the global context'
-    case "$file" in */Of_cases_*) echo '     = 1' ;; esac ;;
+    case "$file" in
+    */Of_cases_*) echo '     = 1' ;;
+    */Of_Spec.v) echo 'Record State : Type := mkState { server : Proof.Spec.Node; grants : Proof.Spec.Grant -> Prop }.' ;;
+    esac ;;
 esac
 "#;
 

@@ -66,7 +66,7 @@ impl<W: Write> Schedule<'_, W> {
             self.record_claim(&claim)?;
             let by = match &claim {
                 ClaimName::Lemma(_) => format!(" by {}", self.file(id)),
-                ClaimName::Comparison | ClaimName::Theorem => String::new(),
+                ClaimName::Comparison | ClaimName::Theorem | ClaimName::Executable => String::new(),
             };
             let line = format!("  {}: proved{by}, {time:.1} s, {peak} MB\n", claim.shown());
             emit(self.out, &line)?;
@@ -121,6 +121,16 @@ impl<W: Write> Schedule<'_, W> {
         for id in claim.members(self.plan) {
             files.extend(self.plan.rests_on(&id, &chosen));
         }
+        if *claim == ClaimName::Comparison
+            && !self.plan.is_rocq()
+            && self.plan.list().invariant().is_some()
+        {
+            for name in self.plan.conjuncts() {
+                if name.starts_with("TypeOK_") {
+                    files.extend(self.plan.rests_on(&UnitId::Proof(name), &chosen));
+                }
+            }
+        }
         let claim = match claim {
             ClaimName::Lemma(name) => {
                 let id = UnitId::Proof(name.clone());
@@ -129,6 +139,14 @@ impl<W: Write> Schedule<'_, W> {
             ClaimName::Theorem => {
                 let id = UnitId::Proof(SAFETY.to_owned());
                 RocqClaim::theorem("safety", &self.file(&id), files)?
+            }
+            ClaimName::Executable => {
+                let spec = UnitId::Proof("Spec".to_owned());
+                if self.plan.holds("Spec") {
+                    files.extend(self.plan.rests_on(&spec, &chosen));
+                }
+                let id = UnitId::Proof("Exec".to_owned());
+                RocqClaim::executable(&self.file(&id), files)?
             }
             ClaimName::Comparison => {
                 let sources = self.plan.compared();

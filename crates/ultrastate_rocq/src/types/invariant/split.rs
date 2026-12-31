@@ -21,7 +21,7 @@ const TYPING: &str = "TypeOK";
 
 /// The conjuncts of the definition `whole` of `schema`: it is split at `/\`, through the
 /// definitions it names, through `\A` and on the right of `=>`.
-pub(super) fn conjuncts(schema: &Schema, whole: &str) -> Result<Vec<Conjunct>, RocqError> {
+pub(crate) fn conjuncts(schema: &Schema, whole: &str) -> Result<Vec<Conjunct>, RocqError> {
     let mut splitter = Splitter {
         schema,
         found: Vec::new(),
