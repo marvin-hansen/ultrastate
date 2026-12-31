@@ -75,9 +75,11 @@ fn step_statements(properties: &[String]) -> Vec<(String, String)> {
 
 fn field_statements(field: &StateField) -> [(String, String); 2] {
     let name = field.name();
-    let same_proof = "intros C a b H. unfold Proof.Exec.Same in H. \
-                      repeat match goal with K : _ /\\ _ |- _ => destruct K end. assumption."
-        .to_owned();
+    let same_proof = format!(
+        "intros C a b H. unfold Proof.Exec.Same in H. \
+         repeat match goal with K : _ /\\ _ |- _ => destruct K end. \
+         first [ assumption | fail 1 \"Same does not compare the variable {name}\" ]."
+    );
     if field.is_set() {
         [
             (

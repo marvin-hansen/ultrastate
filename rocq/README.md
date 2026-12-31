@@ -703,7 +703,7 @@ to rules 2, 4 and 5 as far as they name a definition; the gate does not check ru
 - a `State` that Rocq prints as no record, with a parameter or without a variable, and a variable that is neither a
   value nor a set, as a function to a node.
 
-`conformance/refused/cluster.txt` lists the first four, each planted in the `Exec.v` of a folder
+`conformance/refused/rocq.txt` lists the first four, each planted in the `Exec.v` of a folder
 `conformance/fixtures/rocq/hand-<error>`, and the gate's self-test refuses each. A folder without `Exec.v` is proved as
 before and its record holds no such claim. `scripts/rocq-gate.sh <folder> --only executable` decides the claim alone.
 

@@ -53,6 +53,12 @@ Definition takeX (p : Z) (e : Event) (sx : StateX) : list StateX :=
 Definition nextX (sx : StateX) : list StateX :=
   successors N local_events of_message to_of netX takeX sx.
 
+(* The domain of each variable of StateX, unfolded in State order. *)
+Definition StateXOK (sx : StateX) : Prop :=
+  (forall q, Server q -> NodeOK (nodesX sx q)) /\
+  (forall x, In x (netX sx) -> MessageOK x) /\
+  (forall x, In x (fullX sx) -> Server x).
+
 (* The two forms agree. *)
 Lemma local_events_ok : forall e, LocalEventOK e <-> In e local_events.
 Proof.
@@ -118,5 +124,126 @@ Proof. intros. unfold compared, FullIsFullX. cbn [nodes net full den]. decide_by
 Definition AssumptionsX : bool := ((0 <=? N) && negb (N =? 0)) && (0 <=? Max).
 Theorem Assumptions_ok : decides Assumptions AssumptionsX.
 Proof. unfold Assumptions, AssumptionsX. decide_by equal. Qed.
+
+(* Same states behave alike, and exploration covers Reachable. *)
+Lemma Same_refl : forall a, Same a a.
+Proof. intros a. unfold Same. conjuncts; intros; first [ reflexivity | tauto ]. Qed.
+Lemma Same_sym : forall a b, Same a b -> Same b a.
+Proof. intros a b H. unfold Same in *. destruct H as [H0 [H1 H2]]. conjuncts; intros; first [ symmetry; solve [ auto ] | match goal with K : _ |- _ => symmetry; eapply K; eassumption end | match goal with K : _ |- _ => apply iff_sym; eapply K; eassumption end ]. Qed.
+Lemma Same_trans : forall a b c, Same a b -> Same b c -> Same a c.
+Proof. intros a b c H1 H2. unfold Same in *. destruct H1 as [A0 [A1 A2]]. destruct H2 as [B0 [B1 B2]]. conjuncts; intros; first [ reflexivity | first [ etransitivity; [ eapply A0; eauto | eapply B0; eauto ] | etransitivity; [ apply A1 | apply B1 ] | etransitivity; [ apply A2 | apply B2 ] ] ]. Qed.
+
+Local Ltac same_rewrite_b b HS0 HS1 HS2 :=
+  repeat match goal with
+  | |- context [nodes b ?i0] => rewrite <- (HS0 i0 ltac:(assumption))
+  | H : context [nodes b ?i0] |- _ => tryif (first [ constr_eq H HS0 | constr_eq H HS1 | constr_eq H HS2 ]) then fail else rewrite <- (HS0 i0 ltac:(assumption)) in H
+  | |- context [net b ?y] => rewrite <- (HS1 y)
+  | H : context [net b ?y] |- _ => tryif (first [ constr_eq H HS0 | constr_eq H HS1 | constr_eq H HS2 ]) then fail else rewrite <- (HS1 y) in H
+  | |- context [full b ?y] => rewrite <- (HS2 y)
+  | H : context [full b ?y] |- _ => tryif (first [ constr_eq H HS0 | constr_eq H HS1 | constr_eq H HS2 ]) then fail else rewrite <- (HS2 y) in H
+  end.
+
+Local Ltac same_transfer_prop b HS0 HS1 HS2 Ha :=
+  lazymatch goal with
+  | |- ~ _ =>
+    let h := fresh in intro h; apply Ha; same_transfer_prop b HS0 HS1 HS2 h
+  | |- ?A -> ?B =>
+    let h := fresh in intro h;
+    lazymatch type of Ha with
+    | ?A' -> _ =>
+      let ha := fresh in
+      assert (ha : A') by (same_transfer_prop b HS0 HS1 HS2 h);
+      specialize (Ha ha); clear ha;
+      same_transfer_prop b HS0 HS1 HS2 Ha
+    | _ => same_rewrite_b b HS0 HS1 HS2; first [ exact Ha | tauto | congruence ]
+    end
+  | |- forall _, _ =>
+    let x := fresh in intro x;
+    specialize (Ha x);
+    same_transfer_prop b HS0 HS1 HS2 Ha
+  | |- _ /\ _ =>
+    let h1 := fresh in let h2 := fresh in
+    destruct Ha as [h1 h2];
+    split; [ same_transfer_prop b HS0 HS1 HS2 h1 | same_transfer_prop b HS0 HS1 HS2 h2 ]
+  | |- _ \/ _ =>
+    let h1 := fresh in
+    destruct Ha as [h1 | h1]; [ left; same_transfer_prop b HS0 HS1 HS2 h1 | right; same_transfer_prop b HS0 HS1 HS2 h1 ]
+  | |- exists _, _ =>
+    let x := fresh in let h1 := fresh in
+    destruct Ha as [x h1];
+    exists x;
+    same_transfer_prop b HS0 HS1 HS2 h1
+  | _ =>
+    same_rewrite_b b HS0 HS1 HS2; first [ exact Ha | tauto | congruence ]
+  end.
+
+Theorem Next_same : forall a b a', Same a b -> Next a a' -> exists b', Next b b' /\ Same a' b'.
+Proof.
+  intros a b a' HS [p [Hp [[e [He HT]]|[m [Hm [Hto HT]]]]]].
+  - set (rb := Step (nodes b p) e).
+    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \/ In m (out rb))
+  (fun x =>
+      match e with
+      | Tell _ => if count (nodes b p) =? Max then full b x \/ x = p else full b x
+      | _ => full b x
+      end)).
+    unfold Same in HS. destruct HS as [HS0 [HS1 HS2]].
+    unfold Take in HT. cbn zeta in HT. destruct HT as [HT0 [HT1 [HT2 HT3]]].
+    assert (Heq : nodes a p = nodes b p) by (apply HS0; exact Hp).
+    assert (Hrb : Step (nodes a p) e = rb) by (unfold rb; rewrite Heq; reflexivity).
+    split.
+    + exists p. split; [exact Hp|]. left. exists e. split; [exact He|].
+      unfold Take. cbn zeta. change (Step (nodes b p) e) with rb. rewrite <- Hrb.
+      split.
+      * destruct HT0 as [HG|HG]; [left; rewrite <- Heq; exact HG | right; intro H; apply HG; intros x Hx; apply HS1; apply H; exact Hx].
+      * conjuncts; intros; first [ reflexivity | tauto ].
+    + unfold Same. cbn zeta. simpl. conjuncts; intros.
+      * rewrite HT1. unfold upd. destruct (q =? p); [rewrite Hrb; reflexivity | apply HS0; assumption].
+      * rewrite HT2. rewrite Hrb. split; intros [Hx|Hx]; [left; apply HS1, Hx | right; exact Hx | left; apply HS1, Hx | right; exact Hx].
+            * rewrite HT3. rewrite ?Hrb, ?Heq. destruct e; split_cases; simpl; first [ apply HS2; assumption | split; intros [HA|HA]; [ left; apply HS2; try assumption; exact HA | right; exact HA | left; apply HS2; try assumption; exact HA | right; exact HA ] | intuition (try (apply HS2; assumption)) ].
+
+  - set (e := of_message m). set (rb := Step (nodes b p) e).
+    exists (mkState (upd (nodes b) p (node rb)) (fun m => net b m \/ In m (out rb))
+  (fun x =>
+      match e with
+      | Tell _ => if count (nodes b p) =? Max then full b x \/ x = p else full b x
+      | _ => full b x
+      end)).
+    unfold Same in HS. destruct HS as [HS0 [HS1 HS2]].
+    unfold Take in HT. cbn zeta in HT. fold e in HT. destruct HT as [HT0 [HT1 [HT2 HT3]]].
+    assert (Heq : nodes a p = nodes b p) by (apply HS0; exact Hp).
+    assert (Hrb : Step (nodes a p) e = rb) by (unfold rb; rewrite Heq; reflexivity).
+    split.
+    + exists p. split; [exact Hp|]. right. exists m. split; [apply HS1, Hm|]. split; [exact Hto|].
+      unfold Take. cbn zeta. fold e. change (Step (nodes b p) e) with rb. rewrite <- Hrb.
+      split.
+      * destruct HT0 as [HG|HG]; [left; rewrite <- Heq; exact HG | right; intro H; apply HG; intros x Hx; apply HS1; apply H; exact Hx].
+      * conjuncts; intros; first [ reflexivity | tauto ].
+    + unfold Same. cbn zeta. simpl. conjuncts; intros.
+      * rewrite HT1. unfold upd. destruct (q =? p); [rewrite Hrb; reflexivity | apply HS0; assumption].
+      * rewrite HT2. rewrite Hrb. split; intros [Hx|Hx]; [left; apply HS1, Hx | right; exact Hx | left; apply HS1, Hx | right; exact Hx].
+            * rewrite HT3. rewrite ?Hrb, ?Heq. destruct e; split_cases; simpl; first [ apply HS2; assumption | split; intros [HA|HA]; [ left; apply HS2; try assumption; exact HA | right; exact HA | left; apply HS2; try assumption; exact HA | right; exact HA ] | intuition (try (apply HS2; assumption)) ].
+
+Qed.
+Definition ReachableX (sx : StateX) : Prop :=
+  Reachable (fun x => x = initX) (fun x y => In y (nextX x)) sx.
+
+Lemma reachable_exec : forall st, Reachable Init Next st -> exists sx, ReachableX sx /\ Same st (den sx).
+Proof.
+  intros st H. induction H as [st HI | st st' _ [sx [HR HS]] HN].
+  - exists initX. split; [apply RInit; reflexivity | exact (proj2 init_ok st HI)].
+  - destruct (Next_same st (den sx) st' HS HN) as [b' [HN' HS']].
+    destruct (next_complete sx b' HN') as [y [Hy HSy]].
+    exists y. split; [exact (RNext _ _ sx y HR Hy) | exact (Same_trans st' b' (den y) HS' HSy)].
+Qed.
+(* HeardOfFull_same and HeardOfFull_explored are omitted: HeardOfFull reads a function of the state at an index that is no bound variable. *)
+Theorem FullIsFull_same : forall a b, Same a b -> FullIsFull a -> FullIsFull b.
+Proof.
+  intros a b HS Ha. unfold Same in HS. destruct HS as [HS0 [HS1 HS2]]. unfold FullIsFull in *.
+  same_transfer_prop b HS0 HS1 HS2 Ha.
+Qed.
+(* Admitted because the planted FullIsFull_ok proves compared; the probe refuses FullIsFull_ok. *)
+Theorem FullIsFull_explored : (forall sx, ReachableX sx -> FullIsFullX sx = true) -> forall st, Reachable Init Next st -> FullIsFull st.
+Proof. Admitted.
 
 End Exec.

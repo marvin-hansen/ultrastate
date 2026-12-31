@@ -33,7 +33,7 @@ pub(super) const BASES: [&str; 3] = [LEASE, COUNTER, TIMERS];
 const DISAGREE: &str = "These cases disagree";
 
 /// The errors planted in the fixtures, one for each line of `conformance/refused/rocq.txt`.
-pub const CASES: [Case; 21] = [
+pub const CASES: [Case; 25] = [
     Case::compared("reversed-guard", DISAGREE),
     Case::compared("history-not-updated", DISAGREE),
     Case::compared("missing-action", DISAGREE),
@@ -59,6 +59,14 @@ pub const CASES: [Case; 21] = [
     Case::theorem("no-witness", "not tried", "there is no Witness.v").without("rocq/Witness.v"),
     Case::unread("comparison-left-out", "says `source rocq`, but there is"),
     Case::unread("two-files-of-one-name", "have one name"),
+    Case::executable("hand-shadowed-spec", "refused", "next_sound"),
+    Case::executable(
+        "hand-same-omits-var",
+        "refused",
+        "Same does not compare the variable server",
+    ),
+    Case::executable("hand-weaker-complete", "refused", "next_complete"),
+    Case::executable("hand-admitted-eventx", "open", "EventX_ok"),
 ];
 
 impl Case {
@@ -89,6 +97,14 @@ impl Case {
     const fn theorem(name: &'static str, outcome: &'static str, why: &'static str) -> Self {
         Self {
             only: "theorem",
+            ..Self::lemma(name, outcome, why)
+        }
+    }
+
+    /// An error in a hand-written `Exec.v`.
+    const fn executable(name: &'static str, outcome: &'static str, why: &'static str) -> Self {
+        Self {
+            only: "executable",
             ..Self::lemma(name, outcome, why)
         }
     }

@@ -20,7 +20,7 @@ Rocq accepted each claim closed, or resting on listed axioms alone. A claim rest
 - Module `VsrSpec.tla`: `cfb079100322772313db6ef08dcf0f5d56ac1513531c3f9a3afdfdfd6185a3cb`
 - Proof `config/Three.cfg`: `f3b660e922e858692dcdc31a00cb0ff506183e64cac92f0800c15c9a74157ee5`
 - Proof `config/TwoBuggy.cfg`: `ba2084cb744d873ef7161177949fcc9a5ce1a032a32b1d27bcfdb667f7f56a9b`
-- Proof `out/Exec.v`: `ed3ffc9bf08a5c8b7ee6f1b10f25fd6a9ef35d47228331b8cc9ea2c0655bf4b6`
+- Proof `out/Exec.v`: `c840537051220924d5f4cf376c1c0a8928d847192d82b26cd1f10c25fa143e27`
 - Proof `out/Spec.v`: `3a055bf58779541e54e514173707d2dc55619e80a9d8af1ca4963a9cb09f2854`
 - Proof `proof.txt`: `145d16d811af6db4e8170021819dd725b0279e7ce3c57c8dbe752b27964161e8`
 - Library `Cluster.v`: `ee4e0404e010594dc3f901643bdb800d245d8366120afcd21904ca3b1ae210d4`
@@ -34,6 +34,6 @@ Rocq accepted each claim closed, or resting on listed axioms alone. A claim rest
 - Version `rocq`: `9.3.1`
 - Version `tla-rs`: `f1f6c668965d044d0e055e080f4ce932b3903b46`
 - Axioms `rocq-axioms.txt`: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
-- Refused errors `conformance/refused/rocq.txt`: `7ccd52c18a1ce166174c17222e655aa8aba77080d9de32db7b24faea19685cfa`
+- Refused errors `conformance/refused/rocq.txt`: `cb13227a895974392377d24c9eca0024df9ecb067ebb2f883dbbc4b9202df3e1`
 
-Content: c38ba576fda91fa9accabf8b4acb0ef2546b7f372059be6955ce80bca8b6bf99
+Content: 35dc49980ddafff36a336ad1e9c87a04ceeb80b9c3f04112d8adc675828ad90a
