@@ -12,22 +12,24 @@ use crate::{Arg, AstTerm, RustGenError};
 fn is_binary_or_compound(term: &AstTerm) -> bool {
     match term {
         AstTerm::Let { .. } | AstTerm::Match { .. } => true,
-        AstTerm::App { head, .. } => matches!(
-            head.as_ref(),
-            AstTerm::Ident(q)
-                if matches!(
+        AstTerm::App { head, .. } => {
+            if let AstTerm::Ident(q) = head.as_ref() {
+                matches!(
                     q.as_str(),
                     "Corelib.Init.Datatypes.andb"
                         | "Corelib.Init.Datatypes.orb"
+                        | "Corelib.Init.Datatypes.negb"
                         | "Stdlib.Bool.Bool.eqb"
                         | "Stdlib.ZArith.BinInt.Z.add"
                         | "Stdlib.ZArith.BinInt.Z.sub"
                         | "Stdlib.ZArith.BinInt.Z.eqb"
                         | "Stdlib.ZArith.BinInt.Z.leb"
                         | "Stdlib.ZArith.BinInt.Z.ltb"
-                        | _ if q.ends_with("_eqb")
-                )
-        ),
+                ) || q.ends_with("_eqb")
+            } else {
+                false
+            }
+        }
         AstTerm::Ident(_)
         | AstTerm::Int(_)
         | AstTerm::BigInt(_)

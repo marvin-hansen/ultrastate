@@ -10,6 +10,8 @@ mod core_list;
 #[cfg(test)]
 mod domains;
 #[cfg(test)]
+mod lemmas_emit;
+#[cfg(test)]
 mod reads_check;
 #[cfg(test)]
 mod rocq_reader;

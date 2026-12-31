@@ -8,8 +8,9 @@
 use std::path::{Path, PathBuf};
 
 use ultrastate_rust::{
-    emit_check_rs, emit_rust_crate, rocq_arm_reads, verify_reads, CoreDomains, CoreList, CoreShape,
-    ManifestMode, RocqReader, RocqTool, RustGenError, DEFAULT_ARM_BUDGET,
+    check_lemmas_on_disk, emit_check_rs, emit_lemmas, emit_rust_crate, rocq_arm_reads,
+    verify_reads, write_lemmas_to_dir, CoreDomains, CoreList, CoreShape, ManifestMode, RocqReader,
+    RocqTool, RustGenError, DEFAULT_ARM_BUDGET,
 };
 
 struct CliArgs {
@@ -34,6 +35,9 @@ fn parse_args(raw: &[String]) -> Result<CliArgs, RustGenError> {
         if arg == "--check" {
             check_only = true;
         } else if let Some(dir) = arg.strip_prefix("--files=") {
+            if dir.is_empty() {
+                return Err(RustGenError::new("missing value for --files="));
+            }
             files_dir = Some(PathBuf::from(dir));
         } else if arg == "--manifest=standalone" {
             manifest_mode = ManifestMode::Standalone;
@@ -89,7 +93,7 @@ fn run(args: &CliArgs) -> Result<(), RustGenError> {
     let expected_reads = rocq_arm_reads(&spec, &shape)?;
     let mut emitted = emit_rust_crate(&spec, &shape, &domains, &core_list, args.manifest_mode)?;
     verify_reads(&emitted, &domains, &expected_reads)?;
-    let (check_rs, _plans) = emit_check_rs(
+    let (check_rs, plans) = emit_check_rs(
         core_list.crate_name(),
         &spec,
         &shape,
@@ -98,13 +102,17 @@ fn run(args: &CliArgs) -> Result<(), RustGenError> {
         DEFAULT_ARM_BUDGET,
     )?;
     emitted.insert_file("src/bin/check.rs".to_owned(), check_rs);
-    if let Some(_dir) = &args.files_dir {
-        return Err(RustGenError::new(
-            "`--files=<dir>` lemma emission is added in Task Group 4",
-        ));
-    }
     let out_dir = args.rocq_folder.join("out").join(core_list.crate_name());
-    if args.check_only {
+    if let Some(dir) = &args.files_dir {
+        let lemmas = emit_lemmas(&spec, &shape, &domains, &expected_reads, &plans)?;
+        if args.check_only {
+            check_on_disk(&out_dir, emitted.files())?;
+            check_lemmas_on_disk(dir, &lemmas)
+        } else {
+            write_to_disk(&out_dir, emitted.files())?;
+            write_lemmas_to_dir(dir, &lemmas)
+        }
+    } else if args.check_only {
         check_on_disk(&out_dir, emitted.files())
     } else {
         write_to_disk(&out_dir, emitted.files())

@@ -6,6 +6,7 @@
 mod check_emit;
 mod core_list;
 mod domains;
+mod lemmas_emit;
 mod reads_check;
 mod rocq_reader;
 mod rust_emit;
@@ -16,6 +17,7 @@ pub use core_list::{CoreList, InstanceArg};
 pub use domains::{
     to_pascal_case, to_snake_case, CoreDomains, FieldDomain, IntWidth, RustNames, SetWidth,
 };
+pub use lemmas_emit::{check_lemmas_on_disk, emit_lemmas, write_lemmas_to_dir};
 pub use reads_check::{rocq_arm_reads, verify_reads};
 pub use rocq_reader::{
     Arg, AstTerm, Binder, MatchBranch, PrintedDef, PrintedField, PrintedInductive, PrintedRecord,
