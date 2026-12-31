@@ -311,12 +311,6 @@ fn check_ident(
             "a proposition has no Rust counterpart",
         ));
     }
-    if name.contains("proj1_sig") || name.contains("sumbool") || name.contains("eq_dec") {
-        return Err(RustGenError::at(
-            place,
-            format!("`{name}` has no Rust counterpart"),
-        ));
-    }
     Err(RustGenError::at(
         place,
         format!("`{name}` has no Rust counterpart"),

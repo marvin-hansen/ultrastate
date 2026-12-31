@@ -65,6 +65,25 @@ impl Set {
         }
     }
 
+    /// Returns a copy with `x` removed if `x` lies in `lo..lo+width`.
+    #[must_use]
+    pub fn without(self, lo: i64, width: usize, x: i64) -> Self {
+        match x.checked_sub(lo).and_then(|d| usize::try_from(d).ok()) {
+            Some(idx) if idx < width => Self(self.0 & !((1 as SetBits) << idx)),
+            Some(_) | None => self,
+        }
+    }
+
+    /// Returns a copy with `x`'s membership set to `present` if `x` lies in `lo..lo+width`.
+    #[must_use]
+    pub fn set_to(self, lo: i64, width: usize, x: i64, present: bool) -> Self {
+        if present {
+            self.with(lo, width, x)
+        } else {
+            self.without(lo, width, x)
+        }
+    }
+
     /// Builds a set from a predicate over `lo..=hi`.
     #[must_use]
     pub fn from_pred<F: FnMut(i64) -> bool>(lo: i64, hi: i64, mut pred: F) -> Self {

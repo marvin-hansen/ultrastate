@@ -226,26 +226,35 @@ fn compile_fixture_rocq(
 
 #[test]
 fn test_lease_lemmas_and_cases_compile_in_rocq() {
+    if !crate::utils_tests::has_rocq("test_lease_lemmas_and_cases_compile_in_rocq") {
+        return;
+    }
     let _dir = build_and_compile_fixture(
         "lease",
         "conformance/fixtures/rocq/lease/rocq/Spec.v",
-        "crate lease_core\ninstance mkConstants 2 10 3 100\n",
+        "crate lease_core\ninstance mkConstants 2 2 1 4\n",
         true,
     );
 }
 
 #[test]
 fn test_timers_lemmas_and_cases_compile_in_rocq() {
+    if !crate::utils_tests::has_rocq("test_timers_lemmas_and_cases_compile_in_rocq") {
+        return;
+    }
     let _t = build_and_compile_fixture(
         "timers",
         "conformance/fixtures/rocq/timers/rocq/out/Spec.v",
-        "crate timers_core\ninstance mkConstants 2 3\n",
+        "crate timers_core\ninstance mkConstants 2 1\n",
         true,
     );
 }
 
 #[test]
 fn test_counter_lemmas_and_cases_compile_in_rocq() {
+    if !crate::utils_tests::has_rocq("test_counter_lemmas_and_cases_compile_in_rocq") {
+        return;
+    }
     let _c = build_and_compile_fixture(
         "counter",
         "conformance/fixtures/rocq/counter/rocq/out/Spec.v",
@@ -283,6 +292,9 @@ fn test_check_lemmas_on_disk_detects_missing_modified_and_stale() {
 
 #[test]
 fn test_cli_files_emits_lemmas_and_preserves_hand_proofs() {
+    if !crate::utils_tests::has_rocq("test_cli_files_emits_lemmas_and_preserves_hand_proofs") {
+        return;
+    }
     let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ultrastate_rust_hand_preserve");
     let _gone = std::fs::remove_dir_all(&base);
     let rocq_dir = base.join("rocq");

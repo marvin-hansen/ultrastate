@@ -4,4 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(test)]
+mod shape_edge_tests;
+#[cfg(test)]
 mod shape_tests;

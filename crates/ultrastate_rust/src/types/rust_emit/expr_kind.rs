@@ -120,6 +120,9 @@ impl LowerCtx<'_> {
         if is_int_builtin(qname) {
             return ValKind::Int;
         }
+        if qname == "UltraState.Update.upd" && args.len() >= 3 {
+            return self.infer_kind(args[args.len() - 3].term());
+        }
         let Some(short) = qname.strip_prefix(PROOF_PREFIX) else {
             return ValKind::Unknown;
         };
@@ -183,12 +186,17 @@ impl LowerCtx<'_> {
                 return match fdom {
                     FieldDomain::Fun { value, .. } => domain_to_val_kind(value),
                     FieldDomain::Set { .. } => ValKind::Bool,
+                    FieldDomain::Set2D {
+                        inner_lo, inner_hi, ..
+                    } => ValKind::Domain(FieldDomain::Set {
+                        lo: *inner_lo,
+                        hi: *inner_hi,
+                    }),
                     FieldDomain::IntRange { .. }
                     | FieldDomain::Bool
                     | FieldDomain::Enum(_)
                     | FieldDomain::Record(_)
                     | FieldDomain::Inductive(_)
-                    | FieldDomain::Set2D { .. }
                     | FieldDomain::Seq { .. }
                     | FieldDomain::Table { .. }
                     | FieldDomain::OptRecord { .. } => ValKind::Unknown,
@@ -282,6 +290,11 @@ pub(super) fn maybe_narrow(expr: &str, dom: &FieldDomain) -> String {
     } else {
         expr.to_owned()
     }
+}
+
+pub(super) fn is_const_true(term: &AstTerm) -> bool {
+    matches!(term, AstTerm::Bool(true))
+        || matches!(term, AstTerm::Ident(n) if n == "Corelib.Init.Datatypes.true")
 }
 
 pub(super) fn is_const_false(term: &AstTerm) -> bool {

@@ -370,7 +370,6 @@ impl<'a> LowerCtx<'a> {
 
     pub(super) fn empty_list_expr(&self) -> String {
         match &self.expected {
-            Some(ValKind::NodeOut) => "None".to_owned(),
             Some(ValKind::Domain(FieldDomain::Seq { max_len, elem })) => {
                 format!(
                     "{}::EMPTY",
@@ -378,7 +377,8 @@ impl<'a> LowerCtx<'a> {
                 )
             }
             Some(
-                ValKind::Int
+                ValKind::NodeOut
+                | ValKind::Int
                 | ValKind::Bool
                 | ValKind::Node
                 | ValKind::Unknown

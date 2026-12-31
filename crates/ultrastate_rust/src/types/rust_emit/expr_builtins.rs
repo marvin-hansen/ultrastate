@@ -7,7 +7,7 @@
 
 use super::expr::LowerCtx;
 use super::expr_kind::ValKind;
-use crate::{Arg, AstTerm, RustGenError};
+use crate::{Arg, AstTerm, FieldDomain, RustGenError};
 
 fn is_binary_or_compound(term: &AstTerm) -> bool {
     match term {
@@ -121,9 +121,39 @@ impl LowerCtx<'_> {
                 lower_arg(args[0].term(), Some(ValKind::Int))?,
                 lower_arg(args[1].term(), Some(ValKind::Int))?
             ),
+            "UltraState.Update.upd" => return self.lower_set_upd(place, args),
             _ => return self.try_lower_list_builtin(place, qname, args),
         };
         Ok(Some(out))
+    }
+
+    fn lower_set_upd(&self, place: &str, args: &[Arg]) -> Result<Option<String>, RustGenError> {
+        let Some(ValKind::Domain(FieldDomain::Set { lo, hi })) = &self.expected else {
+            return Ok(None);
+        };
+        if args.len() < 3 {
+            return Err(RustGenError::at(place, "malformed `upd` on set"));
+        }
+        let n = args.len();
+        let w = usize::try_from((hi - lo + 1).max(0)).unwrap_or(0);
+        let base = self
+            .with_expected(self.expected.clone())
+            .lower(place, args[n - 3].term())?;
+        let key = self
+            .with_expected(Some(ValKind::Int))
+            .lower(place, args[n - 2].term())?;
+        let val_term = args[n - 1].term();
+        let expr = if super::expr_kind::is_const_true(val_term) {
+            format!("{base}.with({lo}, {w}, {key})")
+        } else if super::expr_kind::is_const_false(val_term) {
+            format!("{base}.without({lo}, {w}, {key})")
+        } else {
+            let val = self
+                .with_expected(Some(ValKind::Bool))
+                .lower(place, val_term)?;
+            format!("{base}.set_to({lo}, {w}, {key}, {val})")
+        };
+        Ok(Some(expr))
     }
 
     pub(super) fn lower_cons(&self, place: &str, args: &[Arg]) -> Result<String, RustGenError> {

@@ -102,7 +102,7 @@ fn run(args: &CliArgs) -> Result<(), RustGenError> {
         DEFAULT_ARM_BUDGET,
     )?;
     emitted.insert_file("src/bin/check.rs".to_owned(), check_rs);
-    let out_dir = args.rocq_folder.join("out").join(core_list.crate_name());
+    let out_dir = resolve_out_dir(&args.rocq_folder, core_list.crate_name());
     if let Some(dir) = &args.files_dir {
         let lemmas = emit_lemmas(&spec, &shape, &domains, &expected_reads, &plans)?;
         if args.check_only {
@@ -117,6 +117,18 @@ fn run(args: &CliArgs) -> Result<(), RustGenError> {
     } else {
         write_to_disk(&out_dir, emitted.files())
     }
+}
+
+fn resolve_out_dir(rocq_folder: &Path, crate_name: &str) -> PathBuf {
+    let folder = if rocq_folder.file_name() == Some(std::ffi::OsStr::new("rocq")) {
+        rocq_folder
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."))
+    } else {
+        rocq_folder
+    };
+    folder.join("out").join(crate_name)
 }
 
 fn check_on_disk(
@@ -169,5 +181,39 @@ fn main() {
     if let Err(err) = run(&args) {
         eprintln!("rust_gen: {err}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_out_dir;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn test_resolve_out_dir_forms() {
+        assert_eq!(
+            resolve_out_dir(Path::new("a/b/rocq"), "c"),
+            PathBuf::from("a/b/out/c")
+        );
+        assert_eq!(
+            resolve_out_dir(Path::new("rocq"), "c"),
+            PathBuf::from("./out/c")
+        );
+        assert_eq!(
+            resolve_out_dir(Path::new("./rocq"), "c"),
+            PathBuf::from("./out/c")
+        );
+        assert_eq!(
+            resolve_out_dir(Path::new("/rocq"), "c"),
+            PathBuf::from("/out/c")
+        );
+        assert_eq!(
+            resolve_out_dir(Path::new("a/rocq/"), "c"),
+            PathBuf::from("a/out/c")
+        );
+        assert_eq!(
+            resolve_out_dir(Path::new("a/spec"), "c"),
+            PathBuf::from("a/spec/out/c")
+        );
     }
 }

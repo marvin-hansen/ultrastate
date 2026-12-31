@@ -33,6 +33,9 @@ fn temp_spec_dir(name: &str, spec_text: &str) -> PathBuf {
 
 #[test]
 fn test_read_lease_timers_counter_and_paxos_single() {
+    if !crate::utils_tests::has_rocq("test_read_lease_timers_counter_and_paxos_single") {
+        return;
+    }
     let root = repo_root();
     let cases = [
         (
@@ -80,6 +83,9 @@ fn test_read_lease_timers_counter_and_paxos_single() {
 
 #[test]
 fn test_false_assumptions_refused() {
+    if !crate::utils_tests::has_rocq("test_false_assumptions_refused") {
+        return;
+    }
     let folder = repo_root().join("conformance/fixtures/rocq/lease/rocq");
     let bad = CoreList::parse("crate lease_core\ninstance mkConstants 0 10 3 100\n").unwrap();
     let err = reader(&folder).read_spec(&folder, &bad).unwrap_err();
@@ -88,6 +94,10 @@ fn test_false_assumptions_refused() {
 
 #[test]
 fn test_section_let_type_ascription_and_state_with_prod_ignored() {
+    if !crate::utils_tests::has_rocq("test_section_let_type_ascription_and_state_with_prod_ignored")
+    {
+        return;
+    }
     let spec_v = "\
 From Stdlib Require Import ZArith List Bool.
 Import ListNotations.
@@ -131,6 +141,11 @@ Record State := mkState { st_node : Node; pairs : Z -> Z * Z -> Prop }.
 
 #[test]
 fn test_at_match_multi_binders_binary_z_and_transitive_assumptions() {
+    if !crate::utils_tests::has_rocq(
+        "test_at_match_multi_binders_binary_z_and_transitive_assumptions",
+    ) {
+        return;
+    }
     let spec_v = "\
 From Stdlib Require Import ZArith List Bool.
 Import ListNotations.
@@ -173,6 +188,9 @@ Definition Step (a b : bool) (l : list Z) : Z :=
 
 #[test]
 fn test_fix_coinductive_and_mutual_inductive_handling() {
+    if !crate::utils_tests::has_rocq("test_fix_coinductive_and_mutual_inductive_handling") {
+        return;
+    }
     let root = repo_root();
 
     let fix_v = "\
@@ -208,6 +226,9 @@ with Event : Set := mkB : Node -> Event.
 
 #[test]
 fn test_opaque_and_axiom_definitions_refused() {
+    if !crate::utils_tests::has_rocq("test_opaque_and_axiom_definitions_refused") {
+        return;
+    }
     let opaque_v = "\
 From Stdlib Require Import ZArith.
 Open Scope Z_scope.
@@ -244,6 +265,9 @@ Parameter InitNode : Z.
 
 #[test]
 fn test_dependent_match_as_parsed_with_has_as_flag() {
+    if !crate::utils_tests::has_rocq("test_dependent_match_as_parsed_with_has_as_flag") {
+        return;
+    }
     let dep_v = "\
 From Stdlib Require Import ZArith Bool.
 Definition Step (b : bool) : if b then Z else bool :=

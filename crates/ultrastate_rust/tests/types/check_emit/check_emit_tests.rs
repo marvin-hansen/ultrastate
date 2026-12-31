@@ -22,6 +22,9 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn test_lease_plans_cover1_cover2_chunking_and_budget_refusal() {
+    if !crate::utils_tests::has_rocq("test_lease_plans_cover1_cover2_chunking_and_budget_refusal") {
+        return;
+    }
     let folder = repo_root().join("conformance/fixtures/rocq/lease/rocq");
     let core = CoreList::parse("crate lease_core\ninstance mkConstants 2 10 3 100\n").unwrap();
     let tool = RocqTool::find(&folder, None, None).unwrap();
@@ -49,6 +52,9 @@ fn test_lease_plans_cover1_cover2_chunking_and_budget_refusal() {
 
 #[test]
 fn test_lease_check_binary_emits_chunked_v_files() {
+    if !crate::utils_tests::has_rocq("test_lease_check_binary_emits_chunked_v_files") {
+        return;
+    }
     let folder = repo_root().join("conformance/fixtures/rocq/lease/rocq");
     let core = CoreList::parse("crate lease_core\ninstance mkConstants 2 10 3 100\n").unwrap();
     let tool = RocqTool::find(&folder, None, None).unwrap();
@@ -112,6 +118,9 @@ fn test_lease_check_binary_emits_chunked_v_files() {
 
 #[test]
 fn test_paxos_single_opt_record_budget_and_ordering() {
+    if !crate::utils_tests::has_rocq("test_paxos_single_opt_record_budget_and_ordering") {
+        return;
+    }
     let folder = repo_root().join("examples/paxos/paxos_single/rocq");
     let core =
         CoreList::parse("crate paxos_single_core\ninstance mkConstants 3 1 1 false\n").unwrap();

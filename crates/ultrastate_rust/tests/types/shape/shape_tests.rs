@@ -45,6 +45,9 @@ Open Scope Z_scope.
 
 #[test]
 fn test_validate_four_real_specs() {
+    if !crate::utils_tests::has_rocq("test_validate_four_real_specs") {
+        return;
+    }
     let root = repo_root();
     let specs = [
         (
@@ -75,11 +78,16 @@ fn test_validate_four_real_specs() {
         let spec = RocqReader::new(tool).read_spec(&folder, &core).unwrap();
         let shape = CoreShape::validate(&spec).unwrap();
         assert_eq!(shape.is_cluster(), cluster, "{rel}");
+        assert_eq!(shape.step_event_param(), "e", "{rel}");
+        assert!(shape.uses_constants_param(), "{rel}");
     }
 }
 
 #[test]
 fn test_refuses_extra_step_param_and_extra_node_out_field() {
+    if !crate::utils_tests::has_rocq("test_refuses_extra_step_param_and_extra_node_out_field") {
+        return;
+    }
     let var_spec = format!(
         "{HEADER}\
 Class Constants := mkConstants {{ N : Z }}.
@@ -124,6 +132,9 @@ Definition Assumptions : Prop := True.
 
 #[test]
 fn test_refuses_all_unsupported_rocq_constructs() {
+    if !crate::utils_tests::has_rocq("test_refuses_all_unsupported_rocq_constructs") {
+        return;
+    }
     let base_ok = "\
 Class Constants := mkConstants { N : Z }.
 Inductive Event : Set := Go.
@@ -164,6 +175,9 @@ Definition Assumptions : Prop := True.\n"
 
 #[test]
 fn test_refuses_dep_match_bigint_and_missing_of_message() {
+    if !crate::utils_tests::has_rocq("test_refuses_dep_match_bigint_and_missing_of_message") {
+        return;
+    }
     let base_ok = "\
 Class Constants := mkConstants { N : Z }.
 Inductive Event : Set := Go.
@@ -222,6 +236,10 @@ Definition Assumptions : Prop := True.\n"
 
 #[test]
 fn test_refuses_recursive_param_coind_applied_and_prop_in_step() {
+    if !crate::utils_tests::has_rocq("test_refuses_recursive_param_coind_applied_and_prop_in_step")
+    {
+        return;
+    }
     let rec_v = format!(
         "{HEADER}\
 Class Constants := mkConstants {{ N : Z }}.\n\
@@ -291,6 +309,9 @@ Definition Assumptions : Prop := True.\n"
 
 #[test]
 fn test_refuses_prod_applied_fun_and_prop_in_step() {
+    if !crate::utils_tests::has_rocq("test_refuses_prod_applied_fun_and_prop_in_step") {
+        return;
+    }
     let prod_v = format!(
         "{HEADER}\
 Class Constants := mkConstants {{ N : Z }}.\n\

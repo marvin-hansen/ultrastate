@@ -39,6 +39,9 @@ fn temp_spec_dir(name: &str, spec_text: &str) -> PathBuf {
 
 #[test]
 fn test_domains_for_lease_timers_counter_and_paxos_single() {
+    if !crate::utils_tests::has_rocq("test_domains_for_lease_timers_counter_and_paxos_single") {
+        return;
+    }
     let lease = analyze_fixture(
         "conformance/fixtures/rocq/lease/rocq",
         "crate lease_core\ninstance mkConstants 2 10 3 100\n",
@@ -97,6 +100,9 @@ fn test_domains_for_lease_timers_counter_and_paxos_single() {
 
 #[test]
 fn test_offset_set_table_seq_and_multi_out_domains() {
+    if !crate::utils_tests::has_rocq("test_offset_set_table_seq_and_multi_out_domains") {
+        return;
+    }
     let spec_v = "\
 From Stdlib Require Import ZArith List Bool.
 From UltraState Require Import Ranges Majority Update Finite Sequences Tables Cluster.
@@ -167,6 +173,9 @@ End S.
 
 #[test]
 fn test_unsized_field_and_keyword_collision_refused() {
+    if !crate::utils_tests::has_rocq("test_unsized_field_and_keyword_collision_refused") {
+        return;
+    }
     let root = repo_root();
     let unsized_v = "\
 From Stdlib Require Import ZArith List Bool.
@@ -218,6 +227,9 @@ Definition Assumptions {C : Constants} : Prop := True.
 
 #[test]
 fn test_opt_record_and_domain_refusals() {
+    if !crate::utils_tests::has_rocq("test_opt_record_and_domain_refusals") {
+        return;
+    }
     let root = repo_root();
     let opt_v = "\
 From Stdlib Require Import ZArith List Bool.
@@ -283,6 +295,9 @@ Definition Assumptions {C : Constants} : Prop := 0 <= N.
 
 #[test]
 fn test_duplicate_domain_collision_and_i32_refusal() {
+    if !crate::utils_tests::has_rocq("test_duplicate_domain_collision_and_i32_refusal") {
+        return;
+    }
     let root = repo_root();
     let core = CoreList::parse("crate d\ninstance mkConstants 3\n").unwrap();
     let dup_v = "\

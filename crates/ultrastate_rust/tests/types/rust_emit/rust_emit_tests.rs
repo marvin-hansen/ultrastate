@@ -55,6 +55,9 @@ fn generate_fixture(tag: &str, rel: &str, core_txt: &str, mode: ManifestMode) ->
 
 #[test]
 fn test_emit_and_cargo_check_lease_timers_counter_paxos() {
+    if !crate::utils_tests::has_rocq("test_emit_and_cargo_check_lease_timers_counter_paxos") {
+        return;
+    }
     let cases = [
         (
             "lease",
@@ -236,6 +239,9 @@ fn test_ops_and_fill() {
 
 #[test]
 fn test_all_31_ops_edge_semantics_and_canonical_seq_fill() {
+    if !crate::utils_tests::has_rocq("test_all_31_ops_edge_semantics_and_canonical_seq_fill") {
+        return;
+    }
     let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ultrastate_rust_ops_31");
     let _gone = std::fs::remove_dir_all(&base);
     let rocq_dir = base.join("rocq");
@@ -278,6 +284,9 @@ fn test_all_31_ops_edge_semantics_and_canonical_seq_fill() {
 
 #[test]
 fn test_cli_check_drift_detection() {
+    if !crate::utils_tests::has_rocq("test_cli_check_drift_detection") {
+        return;
+    }
     let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ultrastate_rust_cli_drift");
     let _gone = std::fs::remove_dir_all(&base);
     let rocq_dir = base.join("rocq");
@@ -322,7 +331,7 @@ fn test_cli_check_drift_detection() {
         "rust_gen --check failed:\n{}",
         String::from_utf8_lossy(&ok.stderr)
     );
-    let lib_path = rocq_dir.join("out/lease_core/src/lib.rs");
+    let lib_path = base.join("out/lease_core/src/lib.rs");
     let drifted = format!(
         "{}\n// drifted\n",
         std::fs::read_to_string(&lib_path).unwrap()
@@ -346,6 +355,10 @@ fn test_cli_check_drift_detection() {
 
 #[test]
 fn test_standalone_manifest_has_explicit_metadata_and_zero_deps() {
+    if !crate::utils_tests::has_rocq("test_standalone_manifest_has_explicit_metadata_and_zero_deps")
+    {
+        return;
+    }
     let folder = repo_root().join("conformance/fixtures/rocq/lease/rocq");
     let core = CoreList::parse("crate lease_core\ninstance mkConstants 2 10 3 100\n").unwrap();
     let tool = RocqTool::find(&folder, None, None).unwrap();

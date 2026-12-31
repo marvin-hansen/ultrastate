@@ -27,6 +27,17 @@ impl LowerCtx<'_> {
         if let Some(expr) = self.try_lower_builtin(place, qname, args)? {
             return Ok(expr);
         }
+        if args.len() == 1 {
+            if let Some((local, ValKind::Domain(FieldDomain::Set { lo, hi }))) =
+                self.locals.get(qname)
+            {
+                let k = self
+                    .with_expected(Some(ValKind::Int))
+                    .lower(place, args[0].term())?;
+                let w = usize::try_from((hi - lo + 1).max(0)).unwrap_or(0);
+                return Ok(format!("{local}.contains({lo}, {w}, {k})"));
+            }
+        }
         let Some(short) = qname.strip_prefix(PROOF_PREFIX) else {
             return Err(RustGenError::at(
                 place,
@@ -246,12 +257,26 @@ impl LowerCtx<'_> {
                 let w = usize::try_from((hi - lo + 1).max(0)).unwrap_or(0);
                 Ok(format!("{obj}.{rf}.contains({lo}, {w}, {k})"))
             }
+            FieldDomain::Set2D {
+                outer_lo, outer_hi, ..
+            } => {
+                let len = usize::try_from((outer_hi - outer_lo + 1).max(0)).unwrap_or(0);
+                if len == 0 {
+                    return Err(RustGenError::at(
+                        place,
+                        format!("empty Set2D outer domain on `{field_rocq}`"),
+                    ));
+                }
+                Ok(format!(
+                    "{obj}.{rf}[({k}).checked_sub({outer_lo}).and_then(|d| usize::try_from(d).ok()).unwrap_or(0).min({})]",
+                    len - 1
+                ))
+            }
             FieldDomain::IntRange { .. }
             | FieldDomain::Bool
             | FieldDomain::Enum(_)
             | FieldDomain::Record(_)
             | FieldDomain::Inductive(_)
-            | FieldDomain::Set2D { .. }
             | FieldDomain::Seq { .. }
             | FieldDomain::Table { .. }
             | FieldDomain::OptRecord { .. } => Err(RustGenError::at(

@@ -4,4 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(test)]
+mod feature_targets_tests;
+#[cfg(test)]
 mod rust_emit_tests;

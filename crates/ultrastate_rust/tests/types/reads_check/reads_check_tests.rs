@@ -22,6 +22,9 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn test_reads_check_excludes_bin_and_refuses_extra_read() {
+    if !crate::utils_tests::has_rocq("test_reads_check_excludes_bin_and_refuses_extra_read") {
+        return;
+    }
     let folder = repo_root().join("conformance/fixtures/rocq/lease/rocq");
     let core = CoreList::parse("crate lease_core\ninstance mkConstants 2 10 3 100\n").unwrap();
     let tool = RocqTool::find(&folder, None, None).unwrap();
@@ -65,6 +68,9 @@ fn test_reads_check_excludes_bin_and_refuses_extra_read() {
 
 #[test]
 fn test_reads_check_let_shadowing_does_not_mark_node_read() {
+    if !crate::utils_tests::has_rocq("test_reads_check_let_shadowing_does_not_mark_node_read") {
+        return;
+    }
     let spec_v = "\
 From Stdlib Require Import ZArith List Bool.
 Import ListNotations.

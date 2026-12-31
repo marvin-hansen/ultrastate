@@ -87,4 +87,26 @@ fn test_parse_core_list_refusals() {
         .unwrap_err()
         .to_string()
         .contains("unknown directive"));
+    assert_eq!(InstanceArg::Int(0).to_gallina(), "0");
+    assert!(CoreList::parse("\n\nunknown x\n")
+        .unwrap_err()
+        .to_string()
+        .contains("core.txt:3"));
+    for bad in ["_", "9mk", "mk-bad"] {
+        assert!(
+            CoreList::parse(&format!("crate foo\ninstance {bad} 1\n"))
+                .unwrap_err()
+                .to_string()
+                .contains("invalid constructor name"),
+            "{bad}"
+        );
+    }
+    for good in ["_mk", "a_b", "a'b"] {
+        assert_eq!(
+            CoreList::parse(&format!("crate foo\ninstance {good} 1\n"))
+                .unwrap()
+                .constructor(),
+            good
+        );
+    }
 }
