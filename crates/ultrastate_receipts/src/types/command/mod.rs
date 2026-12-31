@@ -39,8 +39,8 @@ usage: ultrastate_receipts <command> [--root DIR] ...
   gate [FOLDER]... [--only NAME...] [--build DIR] [--cases DIR] [--rocq PROGRAM]
        [--jobs N] [--memory-mb N] [--seconds N]
                               prove the Rocq lemmas of each FOLDER that holds a rocq/, or of every
-                              one below the root, and record them; NAME is a lemma, theorem or
-                              comparison; exit 0 proved, 1 not proved, 2 could not run
+                              one below the root, and record them; NAME is a lemma, theorem,
+                              executable or comparison; exit 0 proved, 1 not proved, 2 could not run
   gate --self-test            run the gate on conformance/fixtures/rocq; exit 1 unless it refuses
                               each error of conformance/refused/rocq.txt
   pins [NAME]...              the commits the root pins, of tla-rs and tlapm unless named

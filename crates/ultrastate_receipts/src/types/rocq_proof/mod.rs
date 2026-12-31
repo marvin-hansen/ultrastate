@@ -41,6 +41,8 @@ impl RocqProof {
     /// The file of the proof's folder that shows, where the specification is written in Rocq, that
     /// its assumptions can hold and that it takes a step.
     pub const WITNESS: &'static str = "Witness.v";
+    /// The hand-written executable form of a specification written in Rocq.
+    pub const EXEC: &'static str = "Exec.v";
     /// The folder of the shared library, from the root, where none is given.
     pub const LIBRARY: &'static str = "rocq/lib";
     /// The list of the axioms a proof may rest on, from the root.
@@ -96,5 +98,11 @@ impl RocqProof {
             Some(library) => library.clone(),
             None => join(&self.root, Self::LIBRARY),
         }
+    }
+
+    /// Whether the proof's folder holds a top-level `Exec.v`.
+    #[must_use]
+    pub fn has_exec(&self) -> bool {
+        self.folder().join(Self::EXEC).is_file()
     }
 }

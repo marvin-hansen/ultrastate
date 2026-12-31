@@ -16,16 +16,33 @@ use crate::types::rocq_gate::probe::{self, Verdict};
 impl<W: Write> Schedule<'_, W> {
     /// The units that the probe of `id` loads beside those that `id` requires: the statement of a
     /// lemma of a translated specification speaks of the whole invariant, that of the comparison
-    /// of nothing else.
+    /// loads `TypeOK_*` units when present, and a hand-written `Exec.v` waits for `Spec.vo` so
+    /// Rocq can print `Proof.Spec.State`.
     pub(super) fn probe_needs(&self, id: &UnitId) -> BTreeSet<UnitId> {
         let is_probed = self.units.get(id).is_some_and(|each| each.is_probed);
-        let is_lemma = self.plan.units().get(id).is_some_and(|unit| unit.is_lemma);
-        let whole = UnitId::Proof("Inv".to_owned());
-        if is_probed && is_lemma && !self.plan.is_rocq() && self.plan.holds("Inv") {
-            BTreeSet::from([whole])
-        } else {
-            BTreeSet::new()
+        if !is_probed {
+            return BTreeSet::new();
         }
+        let is_lemma = self.plan.units().get(id).is_some_and(|unit| unit.is_lemma);
+        if is_lemma && !self.plan.is_rocq() && self.plan.holds("Inv") {
+            return BTreeSet::from([UnitId::Proof("Inv".to_owned())]);
+        }
+        if *id == UnitId::Proof("Exec".to_owned()) {
+            if self.plan.is_rocq() {
+                if self.plan.holds("Spec") {
+                    return BTreeSet::from([UnitId::Proof("Spec".to_owned())]);
+                }
+            } else if self.plan.list().invariant().is_some() {
+                return self
+                    .plan
+                    .conjuncts()
+                    .into_iter()
+                    .filter(|name| name.starts_with("TypeOK_"))
+                    .map(UnitId::Proof)
+                    .collect();
+            }
+        }
+        BTreeSet::new()
     }
 
     /// The text of the probe of `id`, or why there is no statement for it.
@@ -37,7 +54,18 @@ impl<W: Write> Schedule<'_, W> {
             UnitId::Proof(name) => match name.as_str() {
                 SAFETY => Ok(probe::theorems(properties)),
                 WITNESS => Ok(probe::witness()),
-                "Exec" => Ok(probe::equivalences(&self.plan.spec(), properties)),
+                "Exec" => {
+                    let type_ok: Vec<String> = if self.plan.list().invariant().is_some() {
+                        self.plan
+                            .conjuncts()
+                            .into_iter()
+                            .filter(|each| each.starts_with("TypeOK_"))
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    Ok(probe::equivalences(&self.plan.spec(), properties, &type_ok))
+                }
                 _ if self.plan.is_rocq() => Ok(probe::own_lemma(name)),
                 _ => probe::lemma(name, &self.plan.spec(), &self.plan.conjuncts(), properties),
             },

@@ -32,8 +32,9 @@ impl RocqProof {
         };
         let differences = text.differences(&values)?;
         let source = values.source();
+        let has_exec = values.has_exec();
         let mut problems: Vec<String> = differences.values().cloned().collect();
-        problems.extend(text.source_problem(source).map(str::to_owned));
+        problems.extend(text.source_problem(source, has_exec).map(str::to_owned));
         if problems.is_empty() {
             return Ok(Comparison::new(Status::Current, problems));
         }
@@ -56,6 +57,8 @@ impl RocqProof {
             let why = format!("no record {}", self.file().display());
             return Err(ReceiptError::invalid(why));
         };
-        Ok(RocqText::parse(&record)?.summary(self.source()?, self.has_invariant()?))
+        let source = self.source()?;
+        let has_exec = source == crate::RocqSource::Rocq && self.has_exec();
+        Ok(RocqText::parse(&record)?.summary(source, self.has_invariant()?, has_exec))
     }
 }

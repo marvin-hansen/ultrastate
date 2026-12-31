@@ -6,6 +6,8 @@
 #[cfg(test)]
 mod case_files_tests;
 #[cfg(test)]
+mod executable_tests;
+#[cfg(test)]
 mod probe_tests;
 #[cfg(test)]
 mod proof_list_tests;

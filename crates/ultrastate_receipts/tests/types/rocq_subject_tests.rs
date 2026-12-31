@@ -25,11 +25,24 @@ fn a_record_holds_one_comparison_one_theorem_and_each_lemma_once() {
     assert!(!lemma("a", "S.v").replaces(&theorem("a")));
     assert!(!theorem("a").replaces(&lemma("a", "S.v")));
     assert!(!comparison(1).replaces(&theorem("a")));
+    let exec = |file: &str| RocqSubject::Executable {
+        file: file.to_owned(),
+    };
+    assert!(exec("Exec.v").replaces(&exec("Other.v")));
+    assert!(!exec("Exec.v").replaces(&theorem("a")));
+    assert!(!exec("Exec.v").replaces(&comparison(1)));
 }
 
 #[test]
 fn the_file_that_proved_it() {
     assert_eq!(lemma("L", "hand/L.v").file(), Some("hand/L.v"));
     assert_eq!(theorem("a").file(), Some("S.v"));
+    assert_eq!(
+        RocqSubject::Executable {
+            file: "Exec.v".to_owned()
+        }
+        .file(),
+        Some("Exec.v")
+    );
     assert_eq!(RocqSubject::Comparison(Vec::new()).file(), None);
 }

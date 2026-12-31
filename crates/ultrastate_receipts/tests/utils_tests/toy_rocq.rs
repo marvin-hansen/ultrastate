@@ -192,11 +192,12 @@ pub fn compare(proof: &RocqProof) -> (Status, Vec<String>) {
     (comparison.status(), comparison.problems().to_vec())
 }
 
-/// The name of a claim: `comparison`, or that of its lemma or theorem.
+/// The name of a claim: `comparison`, `executable`, or that of its lemma or theorem.
 pub fn name_of(claim: &RocqClaim) -> String {
-    use ultrastate_receipts::RocqSubject::{Comparison, Lemma, Theorem};
+    use ultrastate_receipts::RocqSubject::{Comparison, Executable, Lemma, Theorem};
     match claim.subject() {
         Comparison(_) => "comparison".to_owned(),
         Lemma { name, .. } | Theorem { name, .. } => name.clone(),
+        Executable { .. } => "executable".to_owned(),
     }
 }

@@ -23,27 +23,42 @@ pub enum RocqSubject {
         /// The file that proved it, from the folder `rocq/`.
         file: String,
     },
+    /// Rocq accepted the hand-written executable form of a `source rocq` specification.
+    Executable {
+        /// The file that proved it, from the folder `rocq/`.
+        file: String,
+    },
 }
 
 impl RocqSubject {
-    /// Whether a record holds only one of the two: both are the comparison, both the theorem, or
-    /// both a lemma of one name.
+    /// Whether a record holds only one of the two: both are the comparison, both the theorem,
+    /// both the executable form, or both a lemma of one name.
     #[must_use]
     pub fn replaces(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Comparison(_), Self::Comparison(_))
-            | (Self::Theorem { .. }, Self::Theorem { .. }) => true,
+            | (Self::Theorem { .. }, Self::Theorem { .. })
+            | (Self::Executable { .. }, Self::Executable { .. }) => true,
             (Self::Lemma { name, .. }, Self::Lemma { name: known, .. }) => name == known,
-            (Self::Comparison(_) | Self::Lemma { .. } | Self::Theorem { .. }, _) => false,
+            (
+                Self::Comparison(_)
+                | Self::Lemma { .. }
+                | Self::Theorem { .. }
+                | Self::Executable { .. },
+                _,
+            ) => false,
         }
     }
 
-    /// The file that proved a lemma or the theorem; `None` for the comparison.
+    /// The file that proved a lemma, the theorem, or the executable form; `None` for the
+    /// comparison.
     #[must_use]
     pub fn file(&self) -> Option<&str> {
         match self {
             Self::Comparison(_) => None,
-            Self::Lemma { file, .. } | Self::Theorem { file, .. } => Some(file),
+            Self::Lemma { file, .. } | Self::Theorem { file, .. } | Self::Executable { file } => {
+                Some(file)
+            }
         }
     }
 }

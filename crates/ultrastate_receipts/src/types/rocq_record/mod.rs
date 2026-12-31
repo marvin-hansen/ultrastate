@@ -83,6 +83,12 @@ impl RocqRecord {
         self.values.source()
     }
 
+    /// Whether this is a `source rocq` folder holding `rocq/Exec.v`.
+    #[must_use]
+    pub const fn has_exec(&self) -> bool {
+        self.values.has_exec()
+    }
+
     /// Why no claim of the file counts: it was edited or cannot be read.
     #[must_use]
     pub fn problem(&self) -> Option<&str> {
@@ -110,17 +116,21 @@ impl RocqRecord {
     }
 
     /// Whether the known claims prove the specification: the theorem and, for a TLA+
-    /// specification, the comparison.
+    /// specification, the comparison, and for a `source rocq` folder with `Exec.v`, the
+    /// executable form.
     #[must_use]
     pub fn proved(&self) -> bool {
-        self.text.proved(self.source())
+        self.text.proved(self.source(), self.values.has_exec())
     }
 
     /// What the known claims prove, as one sentence.
     #[must_use]
     pub fn summary(&self) -> String {
-        self.text
-            .summary(self.source(), self.values.has_invariant())
+        self.text.summary(
+            self.source(),
+            self.values.has_invariant(),
+            self.values.has_exec(),
+        )
     }
 
     /// An error unless the library's file `name` had the SHA-256 `value` when the record was
@@ -150,6 +160,12 @@ impl RocqRecord {
         let compared = matches!(claim.subject(), RocqSubject::Comparison(_));
         if compared && self.source() == RocqSource::Rocq {
             let why = "the specification is the Rocq text: there is no TLA+ to compare";
+            return Err(ReceiptError::invalid(why));
+        }
+        let exec = matches!(claim.subject(), RocqSubject::Executable { .. });
+        if exec && self.source() == RocqSource::Tla {
+            let why =
+                "the specification is written in TLA+: there is no hand-written executable form";
             return Err(ReceiptError::invalid(why));
         }
         let mut values = current(&self.values, &claim)?;
@@ -191,9 +207,13 @@ impl RocqRecord {
             path => path,
         };
         let shared = self.values.shared();
-        let text = self
-            .text
-            .sealed(&title, self.source(), self.values.has_invariant(), shared)?;
+        let text = self.text.sealed(
+            &title,
+            self.source(),
+            self.values.has_invariant(),
+            self.values.has_exec(),
+            shared,
+        )?;
         write_whole(&self.proof.file(), text.as_bytes())
     }
 }

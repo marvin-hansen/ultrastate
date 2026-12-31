@@ -78,6 +78,15 @@ fn the_record_of_a_specification_written_in_rocq_says_so() {
         error.to_string(),
         "the specification is the Rocq text: there is no TLA+ to compare"
     );
+    let tla_record = toy.open();
+    let exec_claim =
+        ultrastate_receipts::RocqClaim::executable("out/Exec.v", ["out/Spec.v".to_owned()])
+            .unwrap();
+    let tla_err = tla_record.pending(exec_claim).unwrap_err();
+    assert_eq!(
+        tla_err.to_string(),
+        "the specification is written in TLA+: there is no hand-written executable form"
+    );
 }
 
 #[test]

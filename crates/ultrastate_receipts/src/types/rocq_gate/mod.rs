@@ -117,7 +117,7 @@ impl RocqGate {
     }
 
     /// The gate that decides the claims `only`, and what they require, instead of all: the names
-    /// of lemmas, `theorem` or `comparison`.
+    /// of lemmas, `theorem`, `executable` or `comparison`.
     #[must_use]
     pub fn with_only(mut self, only: Vec<String>) -> Self {
         self.only = only;
@@ -139,9 +139,15 @@ impl RocqGate {
             folders
         };
         let mut status = 0;
+        let only_exec = !self.only.is_empty() && self.only.iter().all(|name| name == "executable");
         for folder in folders {
             let proved = self.prove(folder, out)?;
-            status |= u8::from(!proved.is_proved());
+            let ok = if only_exec {
+                proved.outcomes().values().all(Outcome::holds)
+            } else {
+                proved.is_proved()
+            };
+            status |= u8::from(!ok);
         }
         Ok(status)
     }

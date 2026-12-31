@@ -66,6 +66,20 @@ impl RocqClaim {
         Self::proved(RocqSubject::Theorem { name, file }, rests_on)
     }
 
+    /// The claim that Rocq accepted the hand-written executable form in `file`, which rests on
+    /// the files `rests_on`, named as those of [`Self::lemma`].
+    pub fn executable(
+        file: &str,
+        rests_on: impl IntoIterator<Item = String>,
+    ) -> Result<Self, ReceiptError> {
+        Self::proved(
+            RocqSubject::Executable {
+                file: file.to_owned(),
+            },
+            rests_on,
+        )
+    }
+
     /// The claim of a lemma or the theorem, which rests on its own file and `rests_on`.
     fn proved(
         subject: RocqSubject,
@@ -118,7 +132,10 @@ impl RocqClaim {
             Kind::Configuration | Kind::Module | Kind::Core | Kind::Proof | Kind::Row => {
                 let listed = source == RocqSource::Rocq
                     && key.1 == RocqProof::LIST
-                    && matches!(self.subject, RocqSubject::Theorem { .. });
+                    && matches!(
+                        self.subject,
+                        RocqSubject::Theorem { .. } | RocqSubject::Executable { .. }
+                    );
                 listed || self.rests_on.contains(key)
             }
         }
