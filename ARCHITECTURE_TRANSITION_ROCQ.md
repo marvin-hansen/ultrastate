@@ -144,7 +144,7 @@ libraries [`rocq/step`](rocq/step) and [`rocq/cluster`](rocq/cluster):
    specs, and CI-safe `has_rocq` guards. Deferred follow-up: complete remaining mutation testing
    batches B/C and the full 582-mutant run (`scripts/mutants.sh --full --crate ultrastate_rust`,
    Task 5.4; Batch A `core_list` + `shape` completed).
-3. **Step 3 (Completed — [`add-rocq-core-gate-and-receipt`](openspec/changes/add-rocq-core-gate-and-receipt/proposal.md)):**
+3. **Step 3 (Completed — [`add-rocq-core-gate-and-receipt`](openspec/changes/archive/2027-01-02-add-rocq-core-gate-and-receipt/proposal.md)):**
    implemented the `--core` gate in `ultrastate_receipts` and `scripts/rocq-gate.sh`, manifest audit,
    gate-owned `UltraStep` probes, `core.receipt.md` (`check`, `stale --targets cores`), 11 planted
    errors in `conformance/refused/rust.txt`, and `conformance/fixtures/rocq/lease/rocq/core.receipt.md`
