@@ -6,12 +6,12 @@
 //! Parses `Start.v`, `States_<k>.v`, and `states.txt` back through checked core
 //! constructors and enforces all 6 read-back invariants.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 use ultrastate_sweep::{Covering, Model};
 
-use crate::explore::{self, ClusterModel, ClusterState, NODE_COUNT};
+use crate::explore::{self, ClusterControl, ClusterModel, ClusterState, NODE_COUNT};
 
 #[derive(Clone, Debug)]
 enum Sexpr {
@@ -242,10 +242,10 @@ else if let Some(v) = line.strip_prefix("steps ") { steps = Some(v.parse::<usize
 Ok((states.ok_or("missing states")?, files.ok_or("missing files")?, per_file.ok_or("missing per_file")?, steps.ok_or("missing steps")?))
 }
 
-fn check_covering_closure(model: &ClusterModel, kept: &[ClusterState], succs: &[ClusterState]) -> Result<(), String> {
+fn check_covering_closure(ctx: &CheckCtx<'_>, succs: &[ClusterState]) -> Result<(), String> {
 for s in succs {
-let sc = model.control(s);
-let covered = kept.iter().any(|k| model.control(k) == sc && model.covers(k, s));
+let sc = ctx.model.control(s);
+let covered = ctx.by_control.get(&sc).is_some_and(|ks| ks.iter().any(|k| ctx.model.covers(k, s)));
 if !covered { return Err("invariant 5 failed: successor is neither kept nor covered by a kept state".to_owned()); }
 }
 Ok(())
@@ -253,8 +253,8 @@ Ok(())
 
 struct CheckCtx<'a> {
 model: &'a ClusterModel,
-kept: &'a [ClusterState],
-kept_set: BTreeSet<ClusterState>,
+kept_set: BTreeSet<&'a ClusterState>,
+    by_control: HashMap<ClusterControl, Vec<&'a ClusterState>>,
 seen: BTreeSet<ClusterState>,
 }
 
@@ -289,7 +289,7 @@ if !written_set.insert(ws.clone()) { return Err(format!("invariant 4 failed: {fn
 }
 if written_set != expected_succs { return Err(format!("invariant 4 failed: {fname} successor mismatch")); }
 let all_succ_vec: Vec<ClusterState> = expected_succs.into_iter().collect();
-check_covering_closure(ctx.model, ctx.kept, &all_succ_vec)?;
+check_covering_closure(ctx, &all_succ_vec)?;
 Ok(steps)
 }
 
@@ -330,7 +330,9 @@ let idx = stem.parse::<usize>().map_err(|_| format!("invalid States file `{name}
 if idx == 0 || idx > txt_files { return Err(format!("unexpected extra States file `{name}`")); }
 }
 }
-let mut ctx = CheckCtx { model, kept, kept_set: kept.iter().cloned().collect(), seen: BTreeSet::new() };
+    let mut by_control: HashMap<ClusterControl, Vec<&ClusterState>> = HashMap::with_capacity(kept.len());
+for k in kept { by_control.entry(model.control(k)).or_default().push(k); }
+let mut ctx = CheckCtx { model, kept_set: kept.iter().collect(), by_control, seen: BTreeSet::new() };
 let (mut sum_states, mut sum_steps) = (0usize, 0usize);
 for k in 1..=txt_files {
 let fname = format!("States_{k}.v");

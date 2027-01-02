@@ -104,6 +104,14 @@ fn test_parse_core_list_cluster_refusals() {
             "invalid cluster name",
         ),
         (
+            "crate c\ninstance mkC 1\ncluster a-b\n",
+            "invalid cluster name",
+        ),
+        (
+            "crate c\ninstance mkC 1\nsearch covering\nstill invariant 1bad\n",
+            "`still` expects",
+        ),
+        (
             "crate c\ninstance mkC 1\nsearch full extra\n",
             "`full` or `covering`",
         ),
@@ -112,6 +120,18 @@ fn test_parse_core_list_cluster_refusals() {
         let err = CoreList::parse(text).unwrap_err().to_string();
         assert!(err.contains(needle), "{needle} not in {err}");
     }
+}
+
+#[test]
+fn test_parse_core_list_still_and_cluster_idents() {
+    for good in ["_c", "a_b", "a'b"] {
+        let parsed =
+            CoreList::parse(&format!("crate c\ninstance mkC 1\ncluster {good}\n")).unwrap();
+        assert_eq!(parsed.cluster().cluster_name(), Some(good));
+    }
+    let proved =
+        CoreList::parse("crate c\ninstance mkC 1\nsearch covering\nstill proved\n").unwrap();
+    assert_eq!(proved.cluster().still_mode(), Some(&StillMode::Proved));
     let inv =
         CoreList::parse("crate c\ninstance mkC 1\nsearch covering\nstill invariant Inv\n").unwrap();
     assert_eq!(

@@ -200,7 +200,7 @@ pub(super) fn validate_result(
     }
     let mut seen = BTreeSet::new();
     for (name, status) in result.properties() {
-        if !is_rocq_ident(name) || name.contains('`') {
+        if !is_rocq_ident(name) {
             return Err(ReceiptError::invalid(format!(
                 "invalid property name `{name}` in {}",
                 ClusterReceipt::RECORD

@@ -315,3 +315,133 @@ fn checkout_discovers_reports_and_targets_clusters() {
     assert_eq!(code, 0);
     assert!(String::from_utf8_lossy(&out).starts_with("stale\n"));
 }
+
+#[test]
+fn getters_cluster_library_and_root_title_work() {
+    let toy = ToyClusterGate::new(COVERING_CORE_TXT);
+    let receipt = ClusterReceipt::new(toy.example(), toy.root(), None);
+    assert_eq!(receipt.config_file(), toy.example().join("rocq/core.txt"));
+    assert_eq!(
+        receipt.crate_folder("counter_core").unwrap(),
+        toy.example().join("out/counter_core")
+    );
+    let sample = sample_covering_result();
+    assert_eq!(sample.successors(), 5);
+
+    let alt_lib = toy.root().join("alt/lib");
+    std::fs::create_dir_all(&alt_lib).unwrap();
+    let r_lib = ClusterReceipt::new(toy.example(), toy.root(), Some(&alt_lib));
+    assert_eq!(r_lib.cluster_library(), toy.root().join("alt/cluster"));
+
+    let custom_no_sib = toy.root().join("custom/shared");
+    std::fs::create_dir_all(&custom_no_sib).unwrap();
+    let r_no_sib = ClusterReceipt::new(toy.example(), toy.root(), Some(&custom_no_sib));
+    assert_eq!(r_no_sib.cluster_library(), toy.root().join("rocq/cluster"));
+
+    let custom_with_sib = toy.root().join("withsib/shared");
+    let custom_cluster = toy.root().join("withsib/cluster");
+    std::fs::create_dir_all(&custom_with_sib).unwrap();
+    std::fs::create_dir_all(&custom_cluster).unwrap();
+    let r_sib = ClusterReceipt::new(toy.example(), toy.root(), Some(&custom_with_sib));
+    assert_eq!(r_sib.cluster_library(), custom_cluster);
+
+    let root_toy = ToyClusterGate::new(COVERING_CORE_TXT);
+    let root_dir = root_toy.example();
+    let root_receipt =
+        ClusterReceipt::new(root_dir, root_dir, Some(&root_toy.root().join("rocq/lib")));
+    let _c = root_toy.put("examples/demo/rocq-version", &root_toy.read("rocq-version"));
+    let _a = root_toy.put("examples/demo/rocq-axioms.txt", "");
+    let _cl = root_toy.put(&format!("examples/demo/{CLUSTER}"), &root_toy.read(CLUSTER));
+    let root_sealed = root_receipt.seal(&sample_covering_result()).unwrap();
+    assert!(
+        root_sealed.starts_with("# Rocq cluster receipt of `.`\n"),
+        "{root_sealed}"
+    );
+}
+
+#[test]
+fn validate_result_rejects_bad_sweep_and_property_name() {
+    let toy = ToyClusterGate::new(COVERING_CORE_TXT);
+    let receipt = ClusterReceipt::new(toy.example(), toy.root(), None);
+    for bad_sweep in ["kept=3\nnext", "kept=3\rnext", "kept=`3`", ""] {
+        let bad = ClusterResult::new(
+            SearchMode::Covering,
+            3,
+            1,
+            5,
+            bad_sweep.to_owned(),
+            Some("Next_covers".to_owned()),
+            vec![],
+        );
+        assert!(receipt.seal(&bad).is_err(), "accepted `{bad_sweep:?}`");
+    }
+    let bad_prop = ClusterResult::new(
+        SearchMode::Covering,
+        3,
+        1,
+        5,
+        "kept=3".to_owned(),
+        Some("Next_covers".to_owned()),
+        vec![("bad`name".to_owned(), PropertyStatus::NotCovered)],
+    );
+    assert!(receipt.seal(&bad_prop).is_err());
+}
+
+#[test]
+fn compare_meta_catches_tampered_fields() {
+    let toy = ToyClusterGate::new(COVERING_CORE_TXT);
+    let receipt = ClusterReceipt::new(toy.example(), toy.root(), None);
+    let sealed = receipt.seal(&sample_covering_result()).unwrap();
+    assert!(
+        sealed.starts_with("# Rocq cluster receipt of `examples/demo`\n"),
+        "{sealed}"
+    );
+    let body = sealed.rsplit_once("\nContent:").unwrap().0;
+    let reseal = |s: &str| {
+        let mut inp = s.as_bytes();
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let cmd = Command::parse(&["seal".to_owned(), "-".to_owned()], toy.root()).unwrap();
+        assert_eq!(cmd.run(&mut inp, &mut out, &mut err).unwrap(), 0);
+        String::from_utf8(out).unwrap()
+    };
+    for (from, to, needle) in [
+        (
+            "Crate: `counter_core`",
+            "Crate: `other_core`",
+            "Crate differs",
+        ),
+        (
+            "Instance: `mkConstants 2 2`",
+            "Instance: `mkConstants 9 9`",
+            "Instance differs",
+        ),
+        ("StatesKept: `3`", "StatesKept: `bad`", "invalid StatesKept"),
+        (
+            "FullIsFull: `covered by FullIsFull_covered`",
+            "FullIsFull: `covered by Other_covered`",
+            "disagrees with core.txt",
+        ),
+        (
+            "FullIsFull: `covered by FullIsFull_covered`",
+            "FullIsFull: `not covered`",
+            "declared `covered`",
+        ),
+        ("StatesKept: `3`", "StatesKept: ``", "invalid Result line"),
+        (
+            "StatesKept: `3`",
+            "StatesKept: `3`4`",
+            "invalid Result line",
+        ),
+    ] {
+        let tampered = reseal(&format!("{}\n", body.replace(from, to)));
+        let _p = toy.put("examples/demo/rocq/cluster.receipt.md", &tampered);
+        let cmp = receipt.compare().unwrap();
+        assert_eq!(cmp.status(), Status::Stale, "{from} -> {to}");
+        assert!(
+            cmp.problems().iter().any(|p| p.contains(needle)),
+            "missing `{needle}` in {:?}",
+            cmp.problems()
+        );
+    }
+}

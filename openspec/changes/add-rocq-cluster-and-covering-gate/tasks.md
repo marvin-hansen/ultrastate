@@ -133,7 +133,7 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
 
 ## 5. Reference receipts, CI wiring, external-repo check, docs, and verification
 
-- [ ] 5.1 Generate and commit standalone `conformance/fixtures/rocq/counter/out/counter_core/`
+- [x] 5.1 Generate and commit standalone `conformance/fixtures/rocq/counter/out/counter_core/`
   and seal the reference 3-receipt chain (`rocq.receipt.md`, `core.receipt.md`, and
   `cluster.receipt.md`) on `conformance/fixtures/rocq/counter/` (no legacy `gen` crate; covers
   both `FullIsFull` `covered` and `HeardOfFull` `not covered`; verify `RocqGate::self_test` still
@@ -142,21 +142,21 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
   covering and states) end-to-end in temporary copies without modifying
   `examples/paxos/paxos_single/out/`, and validate covering lemmas on `paxos_multi` and `vsr`
   (`still computed`).
-- [ ] 5.2 Run an end-to-end external-repo smoke test using only installed/built `rust_gen` and
+- [x] 5.2 Run an end-to-end external-repo smoke test using only installed/built `rust_gen` and
   `ultrastate_receipts` binaries with `--root`, `--library`, and `--manifest=standalone`
   (`--sweep-path`) in a temp directory outside the workspace (zero Python or shell scripts copied).
-- [ ] 5.3 Update thin wrapper `scripts/rocq-gate.sh` (and `scripts/tests/rocq_gate_tests.py`),
+- [x] 5.3 Update thin wrapper `scripts/rocq-gate.sh` (and `scripts/tests/rocq_gate_tests.py`),
   `.github/workflows/rocq-proofs.yml` (`paths:` adding `rocq/cluster/**`,
   `conformance/fixtures/cluster/**`, `conformance/refused/cluster.txt`, and handling
   `*/rocq/cluster.receipt.md` in `inputs.everything` and artifacts),
   `docs/ultrastate_receipts.md`, `rocq/README.md`, and `ARCHITECTURE_TRANSITION_ROCQ.md` (keeping
   `C7`/`C8`/`C12` status accurate until Phase 3/node work finishes).
-- [ ] 5.4 Run `python3 scripts/license-headers.py --check`, `make format`, `make fix`,
+- [x] 5.4 Run `python3 scripts/license-headers.py --check`, `make format`, `make fix`,
   `make check-receipts`, `cargo test -p ultrastate_rust`, `cargo test -p ultrastate_receipts`,
   `python3 -m unittest discover -s scripts/tests -p 'rocq_gate_tests.py' -v`, and real
   `gate --self-test`, `gate --core --self-test`, `gate --covering --self-test`,
   `gate --states --self-test`, and `gate --cluster --self-test`.
-- [ ] 5.5 Update `.cargo/mutants.toml` for the new pure-Rust decision-heavy modules in
+- [x] 5.5 Update `.cargo/mutants.toml` for the new pure-Rust decision-heavy modules in
   `cluster_receipt`, `cluster_gate`, and `ultrastate_rust` (sharding, covering, `Text.v`,
   `states_read`), run targeted `scripts/mutants.sh` checks, and kill survivors or document verified
   equivalents.

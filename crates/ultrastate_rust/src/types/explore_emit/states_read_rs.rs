@@ -25,21 +25,29 @@ pub(super) fn emit_states_read_rs(
 ) -> Result<String, RustGenError> {
     let is_covering = core_list.cluster().search_mode() == Some(SearchMode::Covering);
     let mut out = String::from(HEADER);
-    out.push_str(
-        "//! Parses `Start.v`, `States_<k>.v`, and `states.txt` back through checked core\n\
-         //! constructors and enforces all 6 read-back invariants.\n\n\
-         use std::collections::{BTreeMap, BTreeSet};\n\
-         use std::fs;\n\
-         use std::path::Path;\n",
-    );
     if is_covering {
-        out.push_str("use ultrastate_sweep::{Covering, Model};\n\n");
+        out.push_str(
+            "//! Parses `Start.v`, `States_<k>.v`, and `states.txt` back through checked core\n\
+             //! constructors and enforces all 6 read-back invariants.\n\n\
+             use std::collections::{BTreeMap, BTreeSet, HashMap};\n\
+             use std::fs;\n\
+             use std::path::Path;\n\
+             use ultrastate_sweep::{Covering, Model};\n\n\
+             use crate::explore::{self, ClusterControl, ClusterModel, ClusterState, NODE_COUNT};\n\n",
+        );
     } else {
-        out.push_str("use ultrastate_sweep::Model;\n\n");
+        out.push_str(
+            "//! Parses `Start.v`, `States_<k>.v`, and `states.txt` back through checked core\n\
+             //! constructors and enforces all 6 read-back invariants.\n\n\
+             use std::collections::{BTreeMap, BTreeSet};\n\
+             use std::fs;\n\
+             use std::path::Path;\n\
+             use ultrastate_sweep::Model;\n\n\
+             use crate::explore::{self, ClusterModel, ClusterState, NODE_COUNT};\n\n",
+        );
     }
     out.push_str(
-        "use crate::explore::{self, ClusterModel, ClusterState, NODE_COUNT};\n\n\
-         #[derive(Clone, Debug)]\n\
+        "#[derive(Clone, Debug)]\n\
          enum Sexpr {\n\
              Atom(String),\n\
              List(Vec<Sexpr>),\n\
@@ -272,23 +280,23 @@ fn emit_changes_and_cases_parsers(out: &mut String, schema: &ClusterSchema) {
 
 fn emit_verify_all(out: &mut String, is_covering: bool) {
     emit_closure_and_meta_reader(out, is_covering);
-    emit_verify_fns(out);
+    emit_verify_init_and_case(out, is_covering);
+    emit_verify_file_and_all(out, is_covering);
 }
 
 fn emit_closure_and_meta_reader(out: &mut String, is_covering: bool) {
     let closure_fn = if is_covering {
-        "fn check_covering_closure(model: &ClusterModel, kept: &[ClusterState], succs: &[ClusterState]) -> Result<(), String> {\n\
+        "fn check_covering_closure(ctx: &CheckCtx<'_>, succs: &[ClusterState]) -> Result<(), String> {\n\
              for s in succs {\n\
-                 let sc = model.control(s);\n\
-                 let covered = kept.iter().any(|k| model.control(k) == sc && model.covers(k, s));\n\
+                 let sc = ctx.model.control(s);\n\
+                 let covered = ctx.by_control.get(&sc).is_some_and(|ks| ks.iter().any(|k| ctx.model.covers(k, s)));\n\
                  if !covered { return Err(\"invariant 5 failed: successor is neither kept nor covered by a kept state\".to_owned()); }\n\
              }\n\
              Ok(())\n}\n\n"
     } else {
-        "fn check_covering_closure(_model: &ClusterModel, kept: &[ClusterState], succs: &[ClusterState]) -> Result<(), String> {\n\
-             let kept_set: BTreeSet<&ClusterState> = kept.iter().collect();\n\
+        "fn check_covering_closure(ctx: &CheckCtx<'_>, succs: &[ClusterState]) -> Result<(), String> {\n\
              for s in succs {\n\
-                 if !kept_set.contains(s) { return Err(\"invariant 5 failed: successor is not a kept state\".to_owned()); }\n\
+                 if !ctx.kept_set.contains(s) { return Err(\"invariant 5 failed: successor is not a kept state\".to_owned()); }\n\
              }\n\
              Ok(())\n}\n\n"
     };
@@ -308,20 +316,22 @@ fn emit_closure_and_meta_reader(out: &mut String, is_covering: bool) {
     out.push_str(closure_fn);
 }
 
-fn emit_verify_fns(out: &mut String) {
-    emit_verify_init_and_case(out);
-    emit_verify_file_and_all(out);
-}
-
-fn emit_verify_init_and_case(out: &mut String) {
-    out.push_str(
-        "struct CheckCtx<'a> {\n\
+fn emit_verify_init_and_case(out: &mut String, is_covering: bool) {
+    let by_control_field = if is_covering {
+        "    by_control: HashMap<ClusterControl, Vec<&'a ClusterState>>,\n"
+    } else {
+        ""
+    };
+    out.push_str(&format!(
+        "struct CheckCtx<'a> {{\n\
              model: &'a ClusterModel,\n\
-             kept: &'a [ClusterState],\n\
-             kept_set: BTreeSet<ClusterState>,\n\
+             kept_set: BTreeSet<&'a ClusterState>,\n\
+         {by_control_field}\
              seen: BTreeSet<ClusterState>,\n\
-         }\n\n\
-         fn verify_init(model: &ClusterModel, dir: &Path) -> Result<(), String> {\n\
+         }}\n\n"
+    ));
+    out.push_str(
+        "fn verify_init(model: &ClusterModel, dir: &Path) -> Result<(), String> {\n\
              let init = model.init_states().into_iter().next().ok_or_else(|| \"empty init_states\".to_owned())?;\n\
              let start_src = fs::read_to_string(dir.join(\"Start.v\")).map_err(|e| format!(\"Start.v: {e}\"))?;\n\
              let start_defs = parse_defs(&start_src)?;\n\
@@ -350,59 +360,66 @@ fn emit_verify_init_and_case(out: &mut String) {
              }\n\
              if written_set != expected_succs { return Err(format!(\"invariant 4 failed: {fname} successor mismatch\")); }\n\
              let all_succ_vec: Vec<ClusterState> = expected_succs.into_iter().collect();\n\
-             check_covering_closure(ctx.model, ctx.kept, &all_succ_vec)?;\n\
+             check_covering_closure(ctx, &all_succ_vec)?;\n\
              Ok(steps)\n}\n\n",
     );
 }
 
-fn emit_verify_file_and_all(out: &mut String) {
-    out.push_str(
+fn emit_verify_file_and_all(out: &mut String, is_covering: bool) {
+    let ctx_init = if is_covering {
+        "    let mut by_control: HashMap<ClusterControl, Vec<&ClusterState>> = HashMap::with_capacity(kept.len());\n\
+             for k in kept { by_control.entry(model.control(k)).or_default().push(k); }\n\
+             let mut ctx = CheckCtx { model, kept_set: kept.iter().collect(), by_control, seen: BTreeSet::new() };\n"
+    } else {
+        "    let mut ctx = CheckCtx { model, kept_set: kept.iter().collect(), seen: BTreeSet::new() };\n"
+    };
+    out.push_str(&format!(
         "fn verify_states_file(\n\
              ctx: &mut CheckCtx<'_>,\n\
              dir: &Path,\n\
              fname: &str,\n\
              want_fs: usize,\n\
-         ) -> Result<(usize, usize), String> {\n\
-             let src = fs::read_to_string(dir.join(fname)).map_err(|e| format!(\"{fname}: {e}\"))?;\n\
+         ) -> Result<(usize, usize), String> {{\n\
+             let src = fs::read_to_string(dir.join(fname)).map_err(|e| format!(\"{{fname}}: {{e}}\"))?;\n\
              let (lemma_states, lemma_steps) = parse_agree_counts(&src)?;\n\
              let defs = parse_defs(&src)?;\n\
              let cases_expr = defs.get(\"cases'\").ok_or_else(|| \"missing cases'\".to_owned())?;\n\
              let groups = parse_cons_list(&defs, cases_expr, |e| Ok(e.clone()))?;\n\
              let mut file_states = 0usize;\n\
              let mut file_steps = 0usize;\n\
-             for g in &groups {\n\
-                 for (st, written_succs, written_truths) in parse_cases_list(&defs, g)? {\n\
+             for g in &groups {{\n\
+                 for (st, written_succs, written_truths) in parse_cases_list(&defs, g)? {{\n\
                      file_states += 1;\n\
                      file_steps += verify_case(ctx, fname, &st, &written_succs, &written_truths)?;\n\
-                 }\n\
-             }\n\
-             if file_states != want_fs { return Err(format!(\"invariant 2 failed: {fname} has {file_states} states, expected {want_fs}\")); }\n\
-             if file_states != lemma_states || file_steps != lemma_steps { return Err(format!(\"invariant 6 failed: {fname} Agree counts mismatch\")); }\n\
-             Ok((file_states, file_steps))\n}\n\n\
-         pub(crate) fn verify_all(model: &ClusterModel, dir: &Path, kept: &[ClusterState], expected_per_file: usize) -> Result<(), String> {\n\
+                 }}\n\
+             }}\n\
+             if file_states != want_fs {{ return Err(format!(\"invariant 2 failed: {{fname}} has {{file_states}} states, expected {{want_fs}}\")); }}\n\
+             if file_states != lemma_states || file_steps != lemma_steps {{ return Err(format!(\"invariant 6 failed: {{fname}} Agree counts mismatch\")); }}\n\
+             Ok((file_states, file_steps))\n}}\n\n\
+         pub(crate) fn verify_all(model: &ClusterModel, dir: &Path, kept: &[ClusterState], expected_per_file: usize) -> Result<(), String> {{\n\
              verify_init(model, dir)?;\n\
              let (txt_states, txt_files, txt_per_file, txt_steps) = read_states_txt(dir)?;\n\
-             if txt_per_file != expected_per_file { return Err(\"invariant 6 failed: per_file differs\".to_owned()); }\n\
-             let expected_files = if kept.is_empty() { 0 } else { kept.len().div_ceil(expected_per_file) };\n\
-             if txt_files != expected_files { return Err(\"invariant 6 failed: file count differs\".to_owned()); }\n\
-             for entry in fs::read_dir(dir).map_err(|e| format!(\"read dir: {e}\"))? {\n\
-                 let name = entry.map_err(|e| format!(\"dir entry: {e}\"))?.file_name().to_string_lossy().into_owned();\n\
-                 if let Some(stem) = name.strip_prefix(\"States_\").and_then(|s| s.strip_suffix(\".v\")) {\n\
-                     let idx = stem.parse::<usize>().map_err(|_| format!(\"invalid States file `{name}`\"))?;\n\
-                     if idx == 0 || idx > txt_files { return Err(format!(\"unexpected extra States file `{name}`\")); }\n\
-                 }\n\
-             }\n\
-             let mut ctx = CheckCtx { model, kept, kept_set: kept.iter().cloned().collect(), seen: BTreeSet::new() };\n\
+             if txt_per_file != expected_per_file {{ return Err(\"invariant 6 failed: per_file differs\".to_owned()); }}\n\
+             let expected_files = if kept.is_empty() {{ 0 }} else {{ kept.len().div_ceil(expected_per_file) }};\n\
+             if txt_files != expected_files {{ return Err(\"invariant 6 failed: file count differs\".to_owned()); }}\n\
+             for entry in fs::read_dir(dir).map_err(|e| format!(\"read dir: {{e}}\"))? {{\n\
+                 let name = entry.map_err(|e| format!(\"dir entry: {{e}}\"))?.file_name().to_string_lossy().into_owned();\n\
+                 if let Some(stem) = name.strip_prefix(\"States_\").and_then(|s| s.strip_suffix(\".v\")) {{\n\
+                     let idx = stem.parse::<usize>().map_err(|_| format!(\"invalid States file `{{name}}`\"))?;\n\
+                     if idx == 0 || idx > txt_files {{ return Err(format!(\"unexpected extra States file `{{name}}`\")); }}\n\
+                 }}\n\
+             }}\n\
+         {ctx_init}\
              let (mut sum_states, mut sum_steps) = (0usize, 0usize);\n\
-             for k in 1..=txt_files {\n\
-                 let fname = format!(\"States_{k}.v\");\n\
-                 let want_fs = if k < txt_files { expected_per_file } else { kept.len() - expected_per_file * (txt_files - 1) };\n\
+             for k in 1..=txt_files {{\n\
+                 let fname = format!(\"States_{{k}}.v\");\n\
+                 let want_fs = if k < txt_files {{ expected_per_file }} else {{ kept.len() - expected_per_file * (txt_files - 1) }};\n\
                  let (fs_n, sp_n) = verify_states_file(&mut ctx, dir, &fname, want_fs)?;\n\
                  sum_states += fs_n;\n\
                  sum_steps += sp_n;\n\
-             }\n\
-             if ctx.seen.len() != ctx.kept_set.len() { return Err(\"invariant 2 failed: kept state missing from files\".to_owned()); }\n\
-             if sum_states != txt_states || sum_steps != txt_steps { return Err(\"invariant 6 failed: states.txt totals mismatch\".to_owned()); }\n\
-             Ok(())\n}\n",
-    );
+             }}\n\
+             if ctx.seen.len() != ctx.kept_set.len() {{ return Err(\"invariant 2 failed: kept state missing from files\".to_owned()); }}\n\
+             if sum_states != txt_states || sum_steps != txt_steps {{ return Err(\"invariant 6 failed: states.txt totals mismatch\".to_owned()); }}\n\
+             Ok(())\n}}\n"
+    ));
 }
