@@ -11,6 +11,7 @@
 //! `<crate>/build.rs` or `build = ...` key exists, and its sibling `rocq/rocq.receipt.md` is
 //! current.
 
+mod cluster_directives;
 mod compare;
 mod core_config;
 mod toml_build;
@@ -25,6 +26,7 @@ use crate::utils::pins::rocq_pin;
 use crate::utils::text_files::{read_text, write_whole};
 use crate::{Kind, NamedLine, ReceiptError, Record, RocqProof, RocqSource, SpecPaths};
 
+pub use cluster_directives::{SearchMode, StillMode};
 pub(crate) use compare::crate_build_problems;
 pub use core_config::CoreConfig;
 pub(crate) use toml_build::{parse_table_header, split_key_path, split_toml_kv, strip_toml_line};

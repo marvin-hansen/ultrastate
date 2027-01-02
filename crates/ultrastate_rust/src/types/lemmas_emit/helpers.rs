@@ -15,7 +15,7 @@ pub(super) const HEADER: &str = "\
  *)
 ";
 
-pub(super) fn format_z(n: i64) -> String {
+pub(crate) fn format_z(n: i64) -> String {
     if n < 0 {
         format!("({n})")
     } else {
@@ -44,7 +44,7 @@ pub(super) fn format_instance_expr(
 }
 
 /// Returns the raw Gallina type of a field or event constructor argument.
-pub(super) fn rocq_raw_type(dom: &FieldDomain) -> String {
+pub(crate) fn rocq_raw_type(dom: &FieldDomain) -> String {
     match dom {
         FieldDomain::IntRange { .. } => "Z".to_owned(),
         FieldDomain::Bool => "bool".to_owned(),
@@ -317,7 +317,7 @@ fn domain_prop_at(expr: &str, dom: &FieldDomain, depth: usize) -> String {
 }
 
 /// Builds a left-associated Gallina nested tuple expression from non-empty `parts` (`tt` if empty).
-pub(super) fn tuple_expr(parts: &[String]) -> String {
+pub(crate) fn tuple_expr(parts: &[String]) -> String {
     let Some((first, rest)) = parts.split_first() else {
         return "tt".to_owned();
     };
@@ -329,7 +329,7 @@ pub(super) fn tuple_expr(parts: &[String]) -> String {
 }
 
 /// Builds a left-associated Gallina product type from non-empty `parts` (`unit` if empty).
-pub(super) fn tuple_type(parts: &[String]) -> String {
+pub(crate) fn tuple_type(parts: &[String]) -> String {
     let Some((first, rest)) = parts.split_first() else {
         return "unit".to_owned();
     };

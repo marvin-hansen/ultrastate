@@ -27,7 +27,7 @@ pub use types::checkout::{Checkout, Report, Targets, PROVE, PROVE_ROCQ};
 pub use types::command::{Command, Source, USAGE};
 pub use types::comparison::Comparison;
 pub use types::core_gate::{CoreCase, CoreGate, CoreProved, CORE_CASES};
-pub use types::core_receipt::{CoreConfig, CoreReceipt, CoreSnapshot, RUST};
+pub use types::core_receipt::{CoreConfig, CoreReceipt, CoreSnapshot, SearchMode, StillMode, RUST};
 pub use types::crate_receipt::{CrateReceipt, Key, CHECKS, COVERING};
 pub use types::gate::{Caps, Job, JobEnd, JobReport, Runner};
 pub use types::kind::Kind;

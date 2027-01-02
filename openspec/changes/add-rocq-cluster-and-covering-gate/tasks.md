@@ -6,12 +6,12 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
 
 ## 0. Prerequisites
 
-- [ ] 0.1 Confirm `add-rocq-core-gate-and-receipt` (PR #5) is merged on `main`, and verify pinned
+- [x] 0.1 Confirm `add-rocq-core-gate-and-receipt` (PR #5) is merged on `main`, and verify pinned
   `rocq` matching `rocq-version` is installed for local Rocq integration tests.
 
 ## 1. Unblock `paxos_single` (`StartPolling`) and parse cluster `core.txt` directives
 
-- [ ] 1.1 Add zero-axiom intensional `subset_of_ext` to `rocq/step/Cover.v` (leaving `rocq/lib/`
+- [x] 1.1 Add zero-axiom intensional `subset_of_ext` to `rocq/step/Cover.v` (leaving `rocq/lib/`
   and existing `rocq.receipt.md` records untouched). Update
   `crates/ultrastate_rust/src/types/check_emit/` and `lemmas_emit/` to encode `Set`-typed
   (`Z -> bool`) event arguments intensionally via `UltraState.Finite.mem [...]` in canonical
@@ -21,7 +21,7 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
   `Cases_<Arm>_<digits>.v` files (with per-shard `Definition n<j> : Node := ...` /
   `o<j> : NodeOut := ...` sharing and local `vm_compute` count/check lemmas) imported by an
   umbrella `Cases_<Arm>.v`.
-- [ ] 1.2 Update `CoreGate` (`crates/ultrastate_receipts/src/types/core_gate/`) to accept shard
+- [x] 1.2 Update `CoreGate` (`crates/ultrastate_receipts/src/types/core_gate/`) to accept shard
   files matching `^Cases_<Arm>_[1-9][0-9]*\.v$` compiled in parallel via `rocq dep`, handle
   `UltraState.Finite.mem [...]` + per-shard `Forall` `SubsetOf` (`subset_of_ext`) in
   `probe_cover`, require **exactly one** of `src/bin/check.rs` or `src/bin/check/main.rs` (refusing
@@ -30,12 +30,12 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
   `git = "https://github.com/ultragraphdb/ultrastate.git"` + 40-hex `rev` behind `[features]
   explore` (refusing `branch`, `tag`, `package`, `registry`, arbitrary local paths, or third-party
   `git` URLs).
-- [ ] 1.3 Extend `CoreList` (`crates/ultrastate_rust`) and `CoreConfig` (`crates/ultrastate_receipts`)
+- [x] 1.3 Extend `CoreList` (`crates/ultrastate_rust`) and `CoreConfig` (`crates/ultrastate_receipts`)
   to parse and validate `cluster`, `set`, `search full | covering`, `covered <Property>`, and
   `still proved | still computed | still invariant <Name>` (keeping `restart` reserved for the
   node/program change). Enforce refusal rules for `still invariant`, missing `still`, single-machine
   covering, clusters without histories, and `covered` properties lacking `<Property>_explored`.
-- [ ] 1.4 Add mirrored pure-Rust unit tests in `ultrastate_rust` and `ultrastate_receipts` covering
+- [x] 1.4 Add mirrored pure-Rust unit tests in `ultrastate_rust` and `ultrastate_receipts` covering
   intensional `mem [...]` emission, unconstrained `Set` event-arg refusal, `Cases_<Arm>_<digits>.v`
   sharding, shard allowlist enforcement, `check.rs` XOR `check/main.rs` refusal, `git`+`rev` and
   `<library_parent>/crates/ultrastate_sweep` manifest rules, `core.txt` directive parsing/refusals,

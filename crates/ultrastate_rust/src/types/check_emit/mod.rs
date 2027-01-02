@@ -10,6 +10,7 @@ mod enumerate;
 mod fillings;
 mod gallina;
 mod lib_cases;
+mod shards;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -137,6 +138,7 @@ pub fn emit_check_rs(
     expected_reads: &BTreeMap<String, BTreeSet<String>>,
     arm_budget: usize,
 ) -> Result<(String, Vec<ArmCasePlan>), RustGenError> {
+    crate::types::lemmas_emit::validate_event_set_subset_of(spec, shape, domains)?;
     let plans = plan_arm_cases(shape, domains, expected_reads, arm_budget)?;
     let mut out = String::from(
         "// Copyright (c) 2026. Marvin Hansen. All Rights Reserved.\n\
@@ -167,8 +169,7 @@ pub fn emit_check_rs(
     ));
     for plan in &plans {
         out.push_str(&format!(
-            "    write_file(&dir.join(\"Cases_{}.v\"), &emit_cases_{}());\n",
-            plan.arm,
+            "    emit_cases_{}(dir);\n",
             crate::to_snake_case(&plan.arm)
         ));
     }
@@ -182,7 +183,11 @@ pub fn emit_check_rs(
          }\n\n",
     );
     lib_cases::append_lib_cases(&mut out, crate_name, domains.set_width().is_some());
-    gallina::append_formatters(&mut out, crate_name, spec, shape, domains)?;
+    let has_plain_arm = plans
+        .iter()
+        .any(|p| !shards::has_set_event_arg(domains.event_args(&p.arm).unwrap_or(&[])));
+    shards::append_shard_helpers(&mut out, has_plain_arm);
+    gallina::append_formatters(&mut out, crate_name, spec, shape, domains, has_plain_arm)?;
     gallina::append_init_and_arms(&mut out, crate_name, spec, shape, domains, &plans)?;
     Ok((out, plans))
 }

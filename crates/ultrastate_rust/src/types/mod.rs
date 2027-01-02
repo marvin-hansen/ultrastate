@@ -13,7 +13,7 @@ mod rust_emit;
 mod shape;
 
 pub use check_emit::{emit_check_rs, plan_arm_cases, ArmCasePlan, CHUNK_SIZE, DEFAULT_ARM_BUDGET};
-pub use core_list::{CoreList, InstanceArg};
+pub use core_list::{ClusterDirectives, CoreList, InstanceArg, SearchMode, StillMode};
 pub use domains::{
     to_pascal_case, to_snake_case, CoreDomains, FieldDomain, IntWidth, RustNames, SetWidth,
 };
