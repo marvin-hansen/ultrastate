@@ -126,11 +126,12 @@ pub fn plan_arm_cases(
     Ok(plans)
 }
 
-/// Emits `<folder>/out/<crate>/src/bin/check.rs` using built-in `std` only.
+/// Emits `src/bin/check.rs` helper functions (excluding `fn main()`) for reuse by single-machine
+/// and multi-file cluster check binaries.
 ///
 /// # Errors
 /// Returns [`RustGenError`] if any arm exceeds `arm_budget` or uses an unenumerable domain.
-pub fn emit_check_rs(
+pub(crate) fn emit_check_core_fns(
     crate_name: &str,
     spec: &crate::PrintedSpec,
     shape: &CoreShape,
@@ -140,33 +141,16 @@ pub fn emit_check_rs(
 ) -> Result<(String, Vec<ArmCasePlan>), RustGenError> {
     crate::types::lemmas_emit::validate_event_set_subset_of(spec, shape, domains)?;
     let plans = plan_arm_cases(shape, domains, expected_reads, arm_budget)?;
-    let mut out = String::from(
-        "// Copyright (c) 2026. Marvin Hansen. All Rights Reserved.\n\
-         //\n\
-         // Licensed under the Apache License, Version 2.0 (the \"License\").\n\
-         // SPDX-License-Identifier: Apache-2.0\n\
-         \n\
-         //! Case emitter binary (built-in `std` only): writes `Lib.v`, `Init.v`, and chunked\n\
-         //! `Cases_<Arm>.v` files for Rocq to check as the oracle.\n\
-         \n",
-    );
-    out.push_str(&format!(
-        "use std::fs;\n\
-         use std::path::Path;\n\
-         \n\
-         const CHUNK_SIZE: usize = {CHUNK_SIZE};\n\
-         \n\
-         fn main() {{\n\
-             let args: Vec<String> = std::env::args().skip(1).collect();\n\
-             let out_dir = args.first().map_or(\".\", String::as_str);\n\
-             let dir = Path::new(out_dir);\n\
-             if let Err(err) = fs::create_dir_all(dir) {{\n\
+    let mut out = format!(
+        "const CHUNK_SIZE: usize = {CHUNK_SIZE};\n\n\
+         pub(crate) fn emit_all_core_cases(dir: &std::path::Path) {{\n\
+             if let Err(err) = std::fs::create_dir_all(dir) {{\n\
                  eprintln!(\"cannot create output dir: {{err}}\");\n\
                  std::process::exit(1);\n\
              }}\n\
              write_file(&dir.join(\"Lib.v\"), &emit_lib_v());\n\
              write_file(&dir.join(\"Init.v\"), &emit_init_v());\n"
-    ));
+    );
     for plan in &plans {
         out.push_str(&format!(
             "    emit_cases_{}(dir);\n",
@@ -175,8 +159,8 @@ pub fn emit_check_rs(
     }
     out.push_str(
         "}\n\n\
-         fn write_file(path: &Path, text: &str) {\n\
-             if let Err(err) = fs::write(path, text) {\n\
+         pub(crate) fn write_file(path: &std::path::Path, text: &str) {\n\
+             if let Err(err) = std::fs::write(path, text) {\n\
                  eprintln!(\"cannot write {}: {err}\", path.display());\n\
                  std::process::exit(1);\n\
              }\n\
@@ -189,6 +173,39 @@ pub fn emit_check_rs(
     shards::append_shard_helpers(&mut out, has_plain_arm);
     gallina::append_formatters(&mut out, crate_name, spec, shape, domains, has_plain_arm)?;
     gallina::append_init_and_arms(&mut out, crate_name, spec, shape, domains, &plans)?;
+    Ok((out, plans))
+}
+
+/// Emits `<folder>/out/<crate>/src/bin/check.rs` using built-in `std` only.
+///
+/// # Errors
+/// Returns [`RustGenError`] if any arm exceeds `arm_budget` or uses an unenumerable domain.
+pub fn emit_check_rs(
+    crate_name: &str,
+    spec: &crate::PrintedSpec,
+    shape: &CoreShape,
+    domains: &CoreDomains,
+    expected_reads: &BTreeMap<String, BTreeSet<String>>,
+    arm_budget: usize,
+) -> Result<(String, Vec<ArmCasePlan>), RustGenError> {
+    let (core_fns, plans) =
+        emit_check_core_fns(crate_name, spec, shape, domains, expected_reads, arm_budget)?;
+    let mut out = String::from(
+        "// Copyright (c) 2026. Marvin Hansen. All Rights Reserved.\n\
+         //\n\
+         // Licensed under the Apache License, Version 2.0 (the \"License\").\n\
+         // SPDX-License-Identifier: Apache-2.0\n\
+         \n\
+         //! Case emitter binary (built-in `std` only): writes `Lib.v`, `Init.v`, and chunked\n\
+         //! `Cases_<Arm>.v` files for Rocq to check as the oracle.\n\
+         \n\
+         fn main() {\n\
+             let args: Vec<String> = std::env::args().skip(1).collect();\n\
+             let out_dir = args.first().map_or(\".\", String::as_str);\n\
+             emit_all_core_cases(std::path::Path::new(out_dir));\n\
+         }\n\n",
+    );
+    out.push_str(&core_fns);
     Ok((out, plans))
 }
 

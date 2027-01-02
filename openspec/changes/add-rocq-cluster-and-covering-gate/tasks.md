@@ -45,18 +45,18 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
 
 ## 2. `UltraCluster` covering lemmas, `Text.v`, and `#[cfg(feature = "explore")]` explorer in `rust_gen`
 
-- [ ] 2.1 Extend `RocqReader` (`crates/ultrastate_rust`) to read `Spec.v` + `Exec.v` declarations
+- [x] 2.1 Extend `RocqReader` (`crates/ultrastate_rust`) to read `Spec.v` + `Exec.v` declarations
   needed for clusters (`State`, `StateX`, `Init`, `Take`, `Next`, `StateXOK`, `<Property>`,
   `<Property>_explored`, and `stillX` when `still computed`).
-- [ ] 2.2 Implement `<dir>/covering/` emission (`files.txt`, `Names.v`, `Covers.v`, `Order.v`,
+- [x] 2.2 Implement `<dir>/covering/` emission (`files.txt`, `Names.v`, `Covers.v`, `Order.v`,
   `NodeEq_<Arm>.v`, `NodeEq.v`, `Take.v`, `Next.v`, `Still.v`, `Covered_<Property>.v`) using
   `rocq/cluster/{Equal.v,Covering.v}`, preserving `rocq/cluster/hand/<File>.v` overrides under
   generated contracts and supporting `exists` over set-typed histories via `hand/`.
-- [ ] 2.3 Implement `<dir>/states/Text.v` emission (`sizes'`, `Node'` with
+- [x] 2.3 Implement `<dir>/states/Text.v` emission (`sizes'`, `Node'` with
   `UltraCluster.Written.Bits`, `C<i>'`/`N<i>'`, `State'`, `Change'`, `read'`, `inside_<Type>'`,
   `inside'`, `state_same'`, `after'`, `truths'`, `compare'`, `agree_means`, `inside_ok`,
   `agree_inside`), refusing subsets inside non-`Node` records, `Message`, or `list`.
-- [ ] 2.4 Refactor cluster check-binary emission to multi-file `out/<crate>/src/bin/check/{main,explore,states_emit,states_read}.rs`
+- [x] 2.4 Refactor cluster check-binary emission to multi-file `out/<crate>/src/bin/check/{main,explore,states_emit,states_read}.rs`
   (leaving single-machine crates at `src/bin/check.rs` and keeping `src/lib.rs` `#![no_std]`,
   `#![forbid(unsafe_code)]`, zero-dependency, and unscanned in `src/bin/`). Wire
   `#[cfg(feature = "explore")]` to `ultrastate_sweep` (`ExpansionObserver` single-threaded full BFS
@@ -64,7 +64,7 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
   `states [<n>]` and `read [<n>]` enforcing all 6 read-back invariants through checked core
   constructors, and add `--sweep-path <dir>` / `--sweep-rev <40-hex>` to `rust_gen` for
   `--manifest=standalone` external-repo crates.
-- [ ] 2.5 Add mirrored pure-Rust unit tests (plus `has_rocq`-guarded tests on `counter`,
+- [x] 2.5 Add mirrored pure-Rust unit tests (plus `has_rocq`-guarded tests on `counter`,
   `paxos_single`, `paxos_multi`, and `vsr` `still computed`) covering covering lemma generation,
   hand-proof preservation, `Text.v` emission/refusals, standalone manifest flags, `explore`
   state emission, and all 6 read-back invariants (including rejecting an unseen state).

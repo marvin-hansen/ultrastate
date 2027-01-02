@@ -7,7 +7,7 @@
 
 use crate::{CoreDomains, CoreShape, FieldDomain, PrintedDef, PrintedSpec, RustGenError};
 
-pub(super) const HEADER: &str = "\
+pub(crate) const HEADER: &str = "\
 (* Copyright (c) 2026. Marvin Hansen. All Rights Reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the \"License\").
@@ -23,7 +23,7 @@ pub(crate) fn format_z(n: i64) -> String {
     }
 }
 
-pub(super) fn format_instance_expr(
+pub(crate) fn format_instance_expr(
     shape: &CoreShape,
     domains: &CoreDomains,
 ) -> Result<String, RustGenError> {
@@ -61,7 +61,7 @@ pub(crate) fn rocq_raw_type(dom: &FieldDomain) -> String {
 
 /// Maps an event constructor name to its `(message_ctor, args)` when it is a cluster arrival
 /// event via `of_message`.
-pub(super) fn arrival_message_for<'a>(shape: &'a CoreShape, arm: &str) -> Option<&'a str> {
+pub fn arrival_message_for<'a>(shape: &'a CoreShape, arm: &str) -> Option<&'a str> {
     shape
         .event_map()
         .iter()
