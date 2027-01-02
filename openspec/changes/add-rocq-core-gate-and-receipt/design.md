@@ -5,8 +5,8 @@ Prerequisites: `complete-rocq-exec-and-hand-gate` and `add-ultrastate-rust-core-
 `core_sha256`. `crates/ultrastate_rust` generates `<folder>/out/<crate>` (with its single-crate check binary) and
 `<dir>/lemmas/`.
 
-This change establishes fact **B** of `docs/PROOF_TRANSFER.md` for Rocq-generated cores without trusting `rust_gen`,
-and seals it in `rocq/core.receipt.md` beside `rocq/rocq.receipt.md`.
+This change establishes fact **B** of `docs/PROOF_TRANSFER.md` for Rocq-generated cores without trusting generated
+core logic or lemma scripts, and seals it in `rocq/core.receipt.md` beside `rocq/rocq.receipt.md`.
 
 ## Goals / Non-Goals
 

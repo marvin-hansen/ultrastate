@@ -117,7 +117,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
 - [ ] 4.3 Update `.github/workflows/rocq-proofs.yml` (add `conformance/fixtures/core/**`,
   `conformance/refused/rust.txt`, `crates/ultrastate_reads/**`, `crates/ultrastate_rust/**`, and
   `examples/**/out/**` to `paths:`; handle `*/rocq/core.receipt.md` in `inputs.everything` and
-  artifact upload), `docs/ultrastate_receipts.md`, and `openspec/notes/transition_rocq.md` for
+  artifact upload), `docs/ultrastate_receipts.md`, and `ARCHITECTURE_TRANSITION_ROCQ.md` for
   Stage 2 completion (keeping `C7` as **Partial** until Phase 3 adds structural `syn`
   `same-but-constants`, Rocq symbolic `Step_bounds`, and `src/bin/check.rs` AST audit).
 - [ ] 4.4 Run `scripts/license-headers.py --check`, `make format`, `make fix`,

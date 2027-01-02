@@ -5,8 +5,8 @@ crate, or an admitted lemma in `rocq/core/hand/` would silently break the link b
 (`Spec.v`) and the Rust core (`out/<crate>`).
 
 To complete Stage 2 of `ARCHITECTURE.md` and `rocq/README.md`, `ultrastate_receipts` and `scripts/rocq-gate.sh` need a
-`--core` gate that checks `UltraStep` lemmas and exhaustive cases through gate-owned probe statements (keeping
-`rust_gen` outside the trusted computing base), seals the outcome in `rocq/core.receipt.md`, pins planted core errors in
+`--core` gate that checks `UltraStep` lemmas and exhaustive cases through gate-owned probe statements (without
+trusting generated core logic or lemma scripts), seals the outcome in `rocq/core.receipt.md`, pins planted core errors in
 `conformance/refused/rust.txt`, and exposes `stale --targets cores` so unchanged cores never re-run Rocq.
 
 ## What Changes
@@ -90,7 +90,7 @@ To complete Stage 2 of `ARCHITECTURE.md` and `rocq/README.md`, `ultrastate_recei
   - Validate end-to-end on `timers`, `counter`, and `examples/paxos/paxos_single` (`mkConstants 3 1 1 false`) inside
     temporary copies / build directories so no uncommitted `out/<crate>` pollutes `checkout_list.rs`.
   - Update `.github/workflows/rocq-proofs.yml` (`paths:`, `inputs.everything` forgetting, and new-record artifact
-    collection), `docs/ultrastate_receipts.md`, and `openspec/notes/transition_rocq.md`.
+    collection), `docs/ultrastate_receipts.md`, and `ARCHITECTURE_TRANSITION_ROCQ.md`.
 
 Not in this change:
 
@@ -127,5 +127,5 @@ Not in this change:
 - `.github/workflows/rocq-proofs.yml`: adds core paths (`conformance/fixtures/core/**`,
   `conformance/refused/rust.txt`, `crates/ultrastate_reads/**`, `crates/ultrastate_rust/**`, `examples/**/out/**`) and
   `*/rocq/core.receipt.md` handling.
-- `docs/ultrastate_receipts.md` and `openspec/notes/transition_rocq.md` (plus `rocq/README.md` if historical counts
+- `docs/ultrastate_receipts.md` and `ARCHITECTURE_TRANSITION_ROCQ.md` (plus `rocq/README.md` if historical counts
   differ).
