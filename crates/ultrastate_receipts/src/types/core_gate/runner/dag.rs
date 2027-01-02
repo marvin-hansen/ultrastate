@@ -44,7 +44,7 @@ pub(crate) fn build_libraries(
         sweep_folder(&ws.root().join(prefix), ws.root(), &kept)?;
     }
     sources.sort();
-    let failed = compile_dag(ws, tool, &sources, &texts, true, runner)?;
+    let failed = compile_dag(ws, tool, &sources, &texts, true, None, runner)?;
     if let Some((unit, why)) = failed.into_iter().next() {
         return Err(ReceiptError::invalid(format!(
             "shared Rocq library `{unit}` failed to compile: {why}"
@@ -89,6 +89,7 @@ pub(super) fn compile_dag(
     units: &[String],
     texts: &BTreeMap<String, Vec<u8>>,
     cache_keys: bool,
+    only_roots: Option<&BTreeSet<String>>,
     runner: Runner,
 ) -> Result<BTreeMap<String, String>, ReceiptError> {
     if units.is_empty() {
@@ -106,7 +107,10 @@ pub(super) fn compile_dag(
     })?;
     let deps = read_deps(&dep_out);
     let unit_set: BTreeSet<String> = units.iter().cloned().collect();
-    let mut remaining: BTreeSet<String> = unit_set.clone();
+    let mut remaining = match only_roots {
+        Some(roots) => transitive_closure(roots, &unit_set, &deps),
+        None => unit_set.clone(),
+    };
     let mut failed: BTreeMap<String, String> = BTreeMap::new();
     while !remaining.is_empty() {
         let wave = ready_wave(&remaining, &unit_set, &deps)?;
@@ -148,6 +152,32 @@ pub(super) fn compile_dag(
         })?;
     }
     Ok(failed)
+}
+
+fn transitive_closure(
+    roots: &BTreeSet<String>,
+    unit_set: &BTreeSet<String>,
+    deps: &BTreeMap<String, BTreeSet<String>>,
+) -> BTreeSet<String> {
+    let mut visited = BTreeSet::new();
+    let mut stack: Vec<String> = roots
+        .iter()
+        .filter(|u| unit_set.contains(*u))
+        .cloned()
+        .collect();
+    while let Some(unit) = stack.pop() {
+        if !visited.insert(unit.clone()) {
+            continue;
+        }
+        if let Some(needs) = deps.get(&unit) {
+            for dep in needs {
+                if unit_set.contains(dep) && !visited.contains(dep) {
+                    stack.push(dep.clone());
+                }
+            }
+        }
+    }
+    visited
 }
 
 fn ready_wave(

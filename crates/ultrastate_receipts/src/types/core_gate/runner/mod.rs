@@ -8,7 +8,7 @@
 mod build;
 mod dag;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::plan::{CorePlan, FieldBounds};
 use super::printed_core::PrintedCoreSpec;
@@ -18,6 +18,11 @@ use crate::{Caps, ReceiptError, Runner};
 
 pub(crate) use build::{build_and_run_check, CoreWorkspace};
 pub(crate) use dag::{build_libraries, compile_and_print_spec};
+
+struct StagedUnits {
+    units: Vec<String>,
+    texts: BTreeMap<String, Vec<u8>>,
+}
 
 /// A scheduled probe claim to run after its `Proof` dependencies compile.
 struct ProbeSpec {
@@ -42,28 +47,27 @@ pub(crate) fn compile_and_probe_core(
     emitted_cases: &[String],
     instance: &str,
     axioms_text: &str,
+    only_claim: Option<&str>,
     runner: Runner,
 ) -> Result<(BTreeMap<String, Outcome>, u64, u64), ReceiptError> {
-    let mut texts = BTreeMap::new();
-    let mut units = Vec::new();
-    for (name, bytes) in plan.files() {
-        let rel = ws.rel_file(name);
-        ws.write(&rel, bytes)?;
-        let _t = texts.insert(rel.clone(), bytes.clone());
-        units.push(rel);
-    }
-    for name in emitted_cases {
-        let rel = ws.rel_file(name);
-        let path = ws.files_dir().join(name);
-        let bytes = std::fs::read(&path).map_err(|error| ReceiptError::io(&path, &error))?;
-        let _t = texts.insert(rel.clone(), bytes);
-        units.push(rel);
-    }
-    units.sort();
-    let failed_units = dag::compile_dag(ws, tool, &units, &texts, false, runner)?;
-
-    let domain_bounds = plan.domain_bounds();
-    let probes = build_probes(ws, spec, plan, domain_bounds, instance)?;
+    let staged = stage_units(ws, plan, emitted_cases)?;
+    let mut probes = build_probes(ws, spec, plan, plan.domain_bounds(), instance)?;
+    let only_roots = only_claim.map(|target| {
+        probes.retain(|p| p.claim == target);
+        probes
+            .iter()
+            .flat_map(|p| p.needs_units.iter().cloned())
+            .collect::<BTreeSet<String>>()
+    });
+    let failed_units = dag::compile_dag(
+        ws,
+        tool,
+        &staged.units,
+        &staged.texts,
+        false,
+        only_roots.as_ref(),
+        runner,
+    )?;
     let listed = listed_axioms(axioms_text);
     let mut outcomes = BTreeMap::new();
     let mut ready = Vec::new();
@@ -108,6 +112,30 @@ pub(crate) fn compile_and_probe_core(
         Ok(Vec::new())
     })?;
     Ok((outcomes, total_cases, total_lemmas))
+}
+
+fn stage_units(
+    ws: &CoreWorkspace,
+    plan: &CorePlan,
+    emitted_cases: &[String],
+) -> Result<StagedUnits, ReceiptError> {
+    let mut texts = BTreeMap::new();
+    let mut units = Vec::new();
+    for (name, bytes) in plan.files() {
+        let rel = ws.rel_file(name);
+        ws.write(&rel, bytes)?;
+        let _t = texts.insert(rel.clone(), bytes.clone());
+        units.push(rel);
+    }
+    for name in emitted_cases {
+        let rel = ws.rel_file(name);
+        let path = ws.files_dir().join(name);
+        let bytes = std::fs::read(&path).map_err(|error| ReceiptError::io(&path, &error))?;
+        let _t = texts.insert(rel.clone(), bytes);
+        units.push(rel);
+    }
+    units.sort();
+    Ok(StagedUnits { units, texts })
 }
 
 fn interpret_verdict(

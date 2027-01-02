@@ -82,10 +82,10 @@ private fields on public types, no `prelude`, mirrored `tests/`).
 
 ## 3. `conformance/refused/rust.txt` and planted-error suite
 
-- [ ] 3.1 Create `conformance/refused/rust.txt` listing the 11 planted core errors (with Rocq
+- [x] 3.1 Create `conformance/refused/rust.txt` listing the 11 planted core errors (with Rocq
   correctly recorded as the oracle for `tampered-rust-arm`, `missing-cover-case`,
   `omitted-second-filling`, `violated-assumptions`, and `library-edge-mismatch`).
-- [ ] 3.2 Commit `conformance/fixtures/core/lease/lemmas/` as the pre-generated self-test lemma
+- [x] 3.2 Commit `conformance/fixtures/core/lease/lemmas/` as the pre-generated self-test lemma
   base and add the 11 planted-error fixtures under `conformance/fixtures/core/`:
   `tampered-rust-arm` (`out/lease_core/src/step.rs`), `extra-field-read`
   (`out/lease_core/src/step.rs`), `missing-cover-case` (`out/lease_core/src/bin/check.rs`),
@@ -95,7 +95,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
   `second-instance` (`rocq/core.txt`), `violated-assumptions` (`rocq/core.txt`, caught by
   `@Proof.Spec.Assumptions (<instance>)`), `library-edge-mismatch` (`out/lease_core/src/ops.rs`),
   and `tampered-manifest` (`out/lease_core/Cargo.toml` or `out/lease_core/build.rs`).
-- [ ] 3.3 Update `RocqGate::self_test::on_fixture`
+- [x] 3.3 Update `RocqGate::self_test::on_fixture`
   (`crates/ultrastate_receipts/src/types/rocq_gate/self_test/mod.rs`) to strip
   `rocq/rocq.receipt.md` and `rocq/core.receipt.md` when copying fixture bases, and implement
   `core_gate/self_test.rs` to exclude `"lease"` from the planted-case folder check, strip

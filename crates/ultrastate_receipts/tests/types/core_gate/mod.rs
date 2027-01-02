@@ -11,3 +11,5 @@ mod manifest_tests;
 mod plan_probe_tests;
 #[cfg(test)]
 mod reads_tests;
+#[cfg(test)]
+mod self_test_tests;

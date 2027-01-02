@@ -12,6 +12,9 @@ mod printed_core;
 mod probe;
 mod reads;
 mod runner;
+mod self_test;
+
+pub use self_test::{CoreCase, CORE_CASES};
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -32,6 +35,9 @@ use crate::utils::pins::rocq_pin;
 use crate::utils::text_files::read_text;
 use crate::{Caps, CoreReceipt, ReceiptError, RocqProof, RocqSource, Status, RUST};
 
+/// The list of planted core errors compiled into this gate.
+const REFUSED: &str = include_str!("../../../../../conformance/refused/rust.txt");
+
 /// Result of running [`CoreGate::verify`] on one core folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CoreProved {
@@ -51,13 +57,13 @@ impl CoreProved {
         }
     }
 
-    fn failed(claim: impl Into<String>, outcome: Outcome) -> Self {
+    fn single(claim: impl Into<String>, outcome: Outcome, lemmas: u64) -> Self {
         let mut outcomes = BTreeMap::new();
         let _prev = outcomes.insert(claim.into(), outcome);
         Self {
             outcomes,
             cases: 0,
-            lemmas: 0,
+            lemmas,
             skipped: false,
         }
     }
@@ -106,6 +112,7 @@ pub struct CoreGate {
     jobs: usize,
     caps: Caps,
     expected_refused: Option<String>,
+    only_claim: Option<String>,
 }
 
 impl CoreGate {
@@ -123,7 +130,8 @@ impl CoreGate {
             rustc: "rustc".into(),
             jobs: (cores / 2).max(1),
             caps: Caps::default(),
-            expected_refused: None,
+            expected_refused: Some(REFUSED.to_owned()),
+            only_claim: None,
         }
     }
 
@@ -214,12 +222,15 @@ impl CoreGate {
             Err(problems) => {
                 let outcome = Outcome::Refused(problems.join("; "));
                 emit(out, &format!("{label}: manifest: {outcome}\n"))?;
-                return Ok(CoreProved::failed("manifest", outcome));
+                return Ok(CoreProved::single("manifest", outcome, 0));
             }
         };
+        if self.only_claim.as_deref() == Some("manifest") {
+            return Ok(CoreProved::single("manifest", Outcome::Proved, 0));
+        }
         let proved =
             self.run_checks_and_probes(&receipt, &before, manifest.edition(), label, out)?;
-        if !proved.is_proved() {
+        if self.only_claim.is_some() || !proved.is_proved() {
             return Ok(proved);
         }
         let after = receipt.snapshot()?;
@@ -269,9 +280,10 @@ impl CoreGate {
         let runner = make_runner(self.jobs, self.caps);
         let (lib, step) = (receipt.library(), receipt.step_library());
         build_libraries(&ws, &tool, &lib, &step, runner)?;
-        let spec_rel = match receipt.rocq_proof().source()? {
-            RocqSource::Rocq => "Spec.v",
-            RocqSource::Tla => "out/Spec.v",
+        let spec_rel = if receipt.rocq_proof().source()? == RocqSource::Rocq {
+            "Spec.v"
+        } else {
+            "out/Spec.v"
         };
         let spec = compile_and_print_spec(
             &ws,
@@ -280,15 +292,21 @@ impl CoreGate {
             instance,
             runner,
         )?;
-        let axioms_text = read_text(&join(&self.root, RocqProof::AXIOMS))?;
-        let assumptions = run_assumptions_probe(&ws, &tool, &spec, instance, &axioms_text, runner)?;
+        let axioms = read_text(&join(&self.root, RocqProof::AXIOMS))?;
+        let assumptions = run_assumptions_probe(&ws, &tool, &spec, instance, &axioms, runner)?;
         if !assumptions.holds() {
             return failed_claim(out, label, "Assumptions", assumptions);
+        }
+        if self.only_claim.as_deref() == Some("Assumptions") {
+            return Ok(CoreProved::single("Assumptions", assumptions, 1));
         }
         let hand_dir = receipt.folder().join(CoreReceipt::HAND_FOLDER);
         let plan = CorePlan::load(files_dir, &hand_dir, &spec).map_err(ReceiptError::invalid)?;
         if let Err(why) = verify_core_reads(before.crate_folder(), &spec, plan.arm_contracts()) {
             return failed_claim(out, label, "reads", Outcome::Refused(why));
+        }
+        if self.only_claim.as_deref() == Some("reads") {
+            return Ok(CoreProved::single("reads", Outcome::Proved, 0));
         }
         let emitted = match build_and_run_check(
             &ws,
@@ -302,15 +320,9 @@ impl CoreGate {
             Ok(files) => files,
             Err(outcome) => return failed_claim(out, label, "check", outcome),
         };
+        let only = self.only_claim.as_deref();
         let (mut outcomes, cases, probe_lemmas) = compile_and_probe_core(
-            &ws,
-            &tool,
-            &spec,
-            &plan,
-            &emitted,
-            instance,
-            &axioms_text,
-            runner,
+            &ws, &tool, &spec, &plan, &emitted, instance, &axioms, only, runner,
         )?;
         let _a = outcomes.insert("Assumptions".to_owned(), assumptions);
         let proved = CoreProved {
@@ -321,13 +333,6 @@ impl CoreGate {
         };
         emit_outcomes(out, label, &proved)?;
         Ok(proved)
-    }
-
-    /// Runs the planted-error self-test (implemented in Task 3.3).
-    pub fn self_test(&self, _out: &mut impl Write) -> Result<u8, ReceiptError> {
-        Err(ReceiptError::invalid(
-            "core gate self-test is not yet implemented",
-        ))
     }
 
     fn check_list(&self) -> Result<(), ReceiptError> {
@@ -352,7 +357,7 @@ fn failed_claim(
     outcome: Outcome,
 ) -> Result<CoreProved, ReceiptError> {
     emit(out, &format!("{label}: {claim}: {outcome}\n"))?;
-    Ok(CoreProved::failed(claim, outcome))
+    Ok(CoreProved::single(claim, outcome, 0))
 }
 
 fn emit_outcomes(
