@@ -8,8 +8,8 @@ after archiving
 [`2026-12-31-add-ultrastate-rust-core-gen`](openspec/changes/archive/2026-12-31-add-ultrastate-rust-core-gen/proposal.md)
 (PR #4 at `e028713`),
 [`2027-01-02-add-rocq-core-gate-and-receipt`](openspec/changes/archive/2027-01-02-add-rocq-core-gate-and-receipt/proposal.md)
-(PR #5), and implementing
-[`add-rocq-cluster-and-covering-gate`](openspec/changes/add-rocq-cluster-and-covering-gate/proposal.md)
+(PR #5), and
+[`2027-01-02-add-rocq-cluster-and-covering-gate`](openspec/changes/archive/2027-01-02-add-rocq-cluster-and-covering-gate/proposal.md)
 against criteria `C1`–`C12`, inventories active temporary bridges, and sets out the remaining
 phases and retirement criteria.
 
@@ -152,7 +152,7 @@ libraries [`rocq/step`](rocq/step) and [`rocq/cluster`](rocq/cluster):
    gate-owned `UltraStep` probes, `core.receipt.md` (`check`, `stale --targets cores`), 11 planted
    errors in `conformance/refused/rust.txt`, and `conformance/fixtures/rocq/lease/rocq/core.receipt.md`
    (`88,590` cases, `18` lemmas).
-4. **Step 4a (Completed — [`add-rocq-cluster-and-covering-gate`](openspec/changes/add-rocq-cluster-and-covering-gate/proposal.md)):**
+4. **Step 4a (Completed — [`2027-01-02-add-rocq-cluster-and-covering-gate`](openspec/changes/archive/2027-01-02-add-rocq-cluster-and-covering-gate/proposal.md)):**
    unblocked `paxos_single` `StartPolling` via intensional `UltraState.Finite.mem [...]` +
    `subset_of_ext` (`rocq/step/Cover.v`) and `Cases_<Arm>_<digits>.v` sharding; added `UltraCluster`
    covering lemma generation, `Text.v`, multi-file `src/bin/check/` with `#[cfg(feature = "explore")]`
