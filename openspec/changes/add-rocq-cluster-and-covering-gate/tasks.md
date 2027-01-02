@@ -71,17 +71,17 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
 
 ## 3. `ClusterReceipt`, `Checkout` integration, and `ClusterGate`
 
-- [ ] 3.1 Add `crates/ultrastate_receipts/src/types/cluster_receipt/` reading, writing, sealing,
+- [x] 3.1 Add `crates/ultrastate_receipts/src/types/cluster_receipt/` reading, writing, sealing,
   and comparing `rocq/cluster.receipt.md` (recording `Search`, `Crate`, `Instance`, `StatesKept`,
   `StateFiles`, `Successors`, `Sweep` without wall-time, `Conditions`, per-property statuses,
   `rocq-version`, `core.txt`, `proof.txt`, `Spec.v`, `Exec.v`, `rocq/cluster/hand/`, `rocq/lib/`,
   `rocq/step/`, `rocq/cluster/`, `core_sha256`, `<crate>/build.rs` absence, `rocq-axioms.txt`,
   `conformance/refused/cluster.txt`, trailing `Content:` hash, and sibling `rocq/core.receipt.md`
   currency). Discover existing `rocq/cluster.receipt.md` files only.
-- [ ] 3.2 Extend `Checkout::cluster_receipts`, `Checkout::list_problems` (`known`),
+- [x] 3.2 Extend `Checkout::cluster_receipts`, `Checkout::list_problems` (`known`),
   `Checkout::report`, and `Targets::Clusters` (`stale --targets clusters` with `PROVE_ROCQ` /
   `"check-rocq-proofs"`).
-- [ ] 3.3 Implement `crates/ultrastate_receipts/src/types/cluster_gate/` (`covering`, `states`,
+- [x] 3.3 Implement `crates/ultrastate_receipts/src/types/cluster_gate/` (`covering`, `states`,
   `cluster`, `probe`, `runner`, `self_test`) with zero dependency on `ultrastate_rust`:
   - `gate --covering <folder> --files <dir>` (gate-owned `Covers`, `Covers_refl`, `Covers_trans`,
     `Next_covers`, `Still` with `StateXOK -> StateOK (den sx)` and `Message_eqb_ok`,
@@ -99,11 +99,11 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
     missing `cluster/`), and enforce the same `check.rs` XOR `check/main.rs` and
     `ultrastate_sweep` `path` (`<library_parent>/crates/ultrastate_sweep`) / `git`+`rev` manifest
     rules.
-- [ ] 3.4 Extend `crates/ultrastate_receipts/src/types/command/command_gate.rs` with `--covering`,
+- [x] 3.4 Extend `crates/ultrastate_receipts/src/types/command/command_gate.rs` with `--covering`,
   `--states`, `--cluster`, `--explorer` (`--states` only; refused on `--cluster`), `--cargo`, and
   `--self-test` grammar and refusals, and update `RocqGate::self_test::on_fixture` and
   `CoreGate::self_test` to strip `rocq/cluster.receipt.md`.
-- [ ] 3.5 Add mirrored pure-Rust unit tests (using fake `rocq`/`cargo`/`explorer` harness, no
+- [x] 3.5 Add mirrored pure-Rust unit tests (using fake `rocq`/`cargo`/`explorer` harness, no
   `rocq` required in CI) covering `ClusterReceipt`, `Targets::Clusters`, CLI grammar (including
   refusing `--explorer` on `--cluster`), source/`--files` immutability, covering/states/cluster
   probe generation, preconditions, and `states.txt` cross-check refusals.

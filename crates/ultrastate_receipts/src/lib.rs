@@ -24,6 +24,10 @@ mod utils;
 
 pub use errors::{ReceiptError, UsageError};
 pub use types::checkout::{Checkout, Report, Targets, PROVE, PROVE_ROCQ};
+pub use types::cluster_gate::{ClusterGate, ClusterProved};
+pub use types::cluster_receipt::{
+    ClusterReceipt, ClusterResult, ClusterSnapshot, PropertyStatus, CLUSTER,
+};
 pub use types::command::{Command, Source, USAGE};
 pub use types::comparison::Comparison;
 pub use types::core_gate::{CoreCase, CoreGate, CoreProved, CORE_CASES};

@@ -26,6 +26,10 @@ use toml_scan::{
 pub(crate) struct AuditedManifest {
     edition: String,
     check_entry: PathBuf,
+    edition_workspace: bool,
+    has_explore_feature: bool,
+    sweep_workspace: bool,
+    sweep_path: Option<String>,
 }
 
 impl AuditedManifest {
@@ -35,6 +39,22 @@ impl AuditedManifest {
 
     pub(crate) fn check_entry(&self) -> &Path {
         &self.check_entry
+    }
+
+    pub(crate) const fn edition_workspace(&self) -> bool {
+        self.edition_workspace
+    }
+
+    pub(crate) const fn has_explore_feature(&self) -> bool {
+        self.has_explore_feature
+    }
+
+    pub(crate) const fn sweep_workspace(&self) -> bool {
+        self.sweep_workspace
+    }
+
+    pub(crate) fn sweep_path(&self) -> Option<&str> {
+        self.sweep_path.as_deref()
     }
 }
 
@@ -121,6 +141,10 @@ pub(crate) fn audit_manifest(
         Ok(AuditedManifest {
             edition,
             check_entry: PathBuf::from(check_entry),
+            edition_workspace: state.edition_workspace,
+            has_explore_feature: state.sweep.seen && state.explore_enables_sweep,
+            sweep_workspace: state.sweep.workspace_true,
+            sweep_path: state.sweep.path,
         })
     } else {
         Err(state.problems)

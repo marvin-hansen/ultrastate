@@ -6,9 +6,9 @@
 //! Gate-owned verification of a generated Rust core against `Spec.v`, sealing
 //! `rocq/core.receipt.md`.
 
-mod manifest;
+pub(crate) mod manifest;
 mod plan;
-mod printed_core;
+pub(crate) mod printed_core;
 mod probe;
 mod reads;
 mod runner;
