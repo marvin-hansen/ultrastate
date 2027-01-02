@@ -95,45 +95,40 @@ fn node_eqb_proof_script(
             }
         }
     }
-    let goal_prep = if spec.has_node_eq() {
-        "  unfold Proof.Spec.NodeEq, UltraState.Majority.Member in *; cbn in *;\n  repeat split;"
-    } else {
-        "  destruct a, b; cbn in *; f_equal;"
-    };
+    if !spec.has_node_eq() {
+        return format!(
+            "  intros a b H. unfold Proof.Names.node_eqb in H.\n\
+             {hints}\
+               UltraStep.Cover.cover_facts.\n\
+               destruct a, b; cbn in *; f_equal; assumption."
+        );
+    }
     format!(
         "  intros a b H. unfold Proof.Names.node_eqb in H.\n\
          {hints}\
-           repeat (apply Bool.andb_true_iff in H; destruct H as [H ?]).\n\
-           repeat match goal with\n\
-             | K : List.forallb _ (UltraState.Ranges.zr _ _) = true |- _ =>\n\
-                 rewrite List.forallb_forall in K\n\
-             end.\n\
-         {goal_prep}\n\
+           UltraStep.Cover.cover_facts.\n\
+           unfold Proof.Spec.NodeEq, UltraState.Majority.Member; cbn;\n\
+           repeat split;\n\
            repeat match goal with\n\
              | |- forall _, _ => intros ? ?\n\
              end;\n\
            first [\n\
-             match goal with\n\
-             | K : forall x, List.In x (UltraState.Ranges.zr _ _) -> _ |- _ =>\n\
+             assumption | reflexivity | lia\n\
+           | match goal with\n\
+             | K : forall u, List.In u (UltraState.Ranges.zr ?lo ?hi) -> _ |- ?f _ ?x ?y = ?f _ ?x ?y =>\n\
                  let Q := fresh in\n\
-                 assert (Q := K _ (proj2 (UltraState.Ranges.zr_in _ _ _) ltac:(lia)));\n\
-                 cbv beta in Q;\n\
-                 try (rewrite List.forallb_forall in Q;\n\
-                      let Q2 := fresh in\n\
-                      assert (Q2 := Q _ (proj2 (UltraState.Ranges.zr_in _ _ _) ltac:(lia)));\n\
-                      cbv beta in Q2; exact (UltraStep.Cover.same_eq _ _ _ Q2));\n\
-                 exact (UltraStep.Cover.same_eq _ _ _ Q)\n\
-             | K : ?eqb ?u ?v = true |- ?u = ?v =>\n\
-                 exact (UltraStep.Cover.same_eq eqb _ _ K)\n\
-             end\n\
-           | match goal with\n\
-             | K : ?eqb ?u ?v = true |- ?u = ?v =>\n\
-                 exact (Bool.eqb_prop _ _ K)\n\
-             end\n\
-           | match goal with\n\
-             | K : ?eqb ?u ?v = true |- ?u = ?v =>\n\
-                 exact (proj1 (Z.eqb_eq _ _) K)\n\
-             end\n\
-           | reflexivity | assumption | lia ]."
+                 assert (Q := K x (proj2 (UltraState.Ranges.zr_in x lo hi) ltac:(lia)));\n\
+                 cbv beta in Q; UltraStep.Cover.cover_facts;\n\
+                 match type of Q with\n\
+                 | forall v, List.In v (UltraState.Ranges.zr ?lo2 ?hi2) -> _ =>\n\
+                     let Q2 := fresh in\n\
+                     assert (Q2 := Q y (proj2 (UltraState.Ranges.zr_in y lo2 hi2) ltac:(lia)));\n\
+                     cbv beta in Q2; UltraStep.Cover.cover_facts; exact Q2\n\
+                 end\n\
+             | K : forall u, List.In u (UltraState.Ranges.zr ?lo ?hi) -> _ |- ?f _ ?x = ?f _ ?x =>\n\
+                 let Q := fresh in\n\
+                 assert (Q := K x (proj2 (UltraState.Ranges.zr_in x lo hi) ltac:(lia)));\n\
+                 cbv beta in Q; UltraStep.Cover.cover_facts; exact Q\n\
+             end ]."
     )
 }

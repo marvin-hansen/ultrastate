@@ -270,21 +270,30 @@ impl ToyCoreGate {
         self.put(&code_key, &exit_code.to_string());
     }
 
-    pub fn verify_result(&self) -> Result<(CoreProved, String), ultrastate_receipts::ReceiptError> {
-        let gate = CoreGate::new(self.root())
+    pub fn gate(&self) -> CoreGate {
+        CoreGate::new(self.root())
             .with_build(&self.build)
             .with_files(&self.files)
             .with_rocq(&self.fake_rocq)
             .with_rustc(&self.fake_rustc)
             .with_expected_refused("# stub refused list\n")
-            .with_jobs(1, Caps::default());
+            .with_jobs(1, Caps::default())
+    }
+
+    pub fn verify_result(&self) -> Result<(CoreProved, String), ultrastate_receipts::ReceiptError> {
         let mut out = Vec::new();
-        let proved = gate.verify(&self.example, &mut out)?;
+        let proved = self.gate().verify(&self.example, &mut out)?;
         Ok((proved, String::from_utf8_lossy(&out).into_owned()))
     }
 
     pub fn verify(&self) -> (CoreProved, String) {
         self.verify_result().unwrap()
+    }
+
+    pub fn run(&self) -> (u8, String) {
+        let mut out = Vec::new();
+        let code = self.gate().run(&self.example, &mut out).unwrap();
+        (code, String::from_utf8_lossy(&out).into_owned())
     }
 
     pub fn probe(&self, name: &str) -> String {

@@ -23,6 +23,8 @@ fn single_machine_probes_state_before_loading_modules() {
     let import_pos = names.find("From Proof Require Import Names.").unwrap();
     assert!(stated_pos < import_pos);
     assert!(names.contains("UltraStep.Cover.same_eq _ _ _ Ho"));
+    assert!(names.contains("UltraStep.Cover.cover_facts"));
+    assert!(names.contains("destruct a, b; cbn in *; f_equal; assumption."));
 
     let closed = toy.probe("Step_closed");
     assert!(
@@ -123,6 +125,10 @@ Module Proof.Spec := Struct Record Constants : Set := mkConstants { N : Corelib.
 
     let names = toy.probe("Names");
     assert!(names.contains("Proof.Spec.NodeEq a b"));
+    assert!(names.contains("UltraStep.Cover.cover_facts"));
+    assert!(names.contains("unfold Proof.Spec.NodeEq, UltraState.Majority.Member; cbn;"));
+    assert!(names.contains("UltraState.Ranges.zr_in x lo hi"));
+    assert!(!names.contains("cbn in *"));
 
     let init = toy.probe("Init");
     assert!(init.contains("fun '(p, n) => Proof.Names.node_eqb (Proof.Spec.InitNode p) n"));

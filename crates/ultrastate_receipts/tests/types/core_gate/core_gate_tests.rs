@@ -70,6 +70,18 @@ fn current_core_receipt_skips_execution_and_stale_sibling_blocks() {
     let toy = ToyCoreGate::new();
     let (proved, log) = toy.verify();
     assert!(proved.is_proved(), "{log}");
+    assert!(proved.lemmas() > 0, "{log}");
+    assert_eq!(proved.lemmas(), 16, "{log}");
+    assert!(
+        log.contains("examples/demo: Assumptions: proved\n"),
+        "{log}"
+    );
+    assert!(
+        log.contains("examples/demo: Step_closed: proved\n"),
+        "{log}"
+    );
+    assert!(log.contains("examples/demo: sealed ("), "{log}");
+    assert!(log.contains("16 lemmas)\n"), "{log}");
     assert_eq!(
         CoreReceipt::new(toy.example(), toy.root(), None)
             .compare()
@@ -171,6 +183,41 @@ fn open_and_refused_probes_write_no_receipt() {
             Status::Missing
         );
     }
+}
+
+#[test]
+fn core_gate_run_returns_exit_status_and_emits_outcomes() {
+    let pass = ToyCoreGate::new();
+    let (pass_code, pass_log) = pass.run();
+    assert_eq!(pass_code, 0, "{pass_log}");
+    assert!(
+        pass_log.contains("examples/demo: Assumptions: proved\n"),
+        "{pass_log}"
+    );
+    assert!(pass_log.contains("examples/demo: sealed ("), "{pass_log}");
+    assert_eq!(
+        CoreReceipt::new(pass.example(), pass.root(), None)
+            .compare()
+            .unwrap()
+            .status(),
+        Status::Current
+    );
+
+    let fail = ToyCoreGate::new();
+    fail.set_probe_override("Lib", 1, "Error: vm_compute failed\n");
+    let (fail_code, fail_log) = fail.run();
+    assert_eq!(fail_code, 1, "{fail_log}");
+    assert!(
+        fail_log.contains("examples/demo: Lib: refused:"),
+        "{fail_log}"
+    );
+    assert_eq!(
+        CoreReceipt::new(fail.example(), fail.root(), None)
+            .compare()
+            .unwrap()
+            .status(),
+        Status::Missing
+    );
 }
 
 fn has_pinned_rocq(repo: &Path) -> bool {

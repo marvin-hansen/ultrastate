@@ -105,24 +105,26 @@ private fields on public types, no `prelude`, mirrored `tests/`).
 
 ## 4. Reference receipt, CI workflow, docs, checks, and mutation testing
 
-- [ ] 4.1 Run `scripts/rocq-gate.sh conformance/fixtures/rocq/lease`, commit both
+- [x] 4.1 Run `scripts/rocq-gate.sh conformance/fixtures/rocq/lease`, commit both
   `conformance/fixtures/rocq/lease/rocq/rocq.receipt.md` and
   `conformance/fixtures/rocq/lease/rocq/core.receipt.md`, verify `lease` emits
   `909 + 1 + 20,402 + 67,266 + 12 = 88,590` cases (record the exact measured gate-probe lemma
   count), and update `rocq/README.md` if historical `1,177`/`88,858`/`18` differ.
-- [ ] 4.2 Validate `scripts/rocq-gate.sh --core` end-to-end on `timers`, `counter`, and
+- [x] 4.2 Validate `scripts/rocq-gate.sh --core` end-to-end on `timers`, `counter`, and
   `examples/paxos/paxos_single` (`mkConstants 3 1 1 false`) in temporary copies / build
   directories so no uncommitted `out/<crate>` triggers `checkout_list.rs`'s `out/*/Cargo.toml`
   check.
-- [ ] 4.3 Update `.github/workflows/rocq-proofs.yml` (add `conformance/fixtures/core/**`,
+- [x] 4.3 Update `.github/workflows/rocq-proofs.yml` (add `conformance/fixtures/core/**`,
   `conformance/refused/rust.txt`, `crates/ultrastate_reads/**`, `crates/ultrastate_rust/**`, and
   `examples/**/out/**` to `paths:`; handle `*/rocq/core.receipt.md` in `inputs.everything` and
   artifact upload), `docs/ultrastate_receipts.md`, and `ARCHITECTURE_TRANSITION_ROCQ.md` for
   Stage 2 completion (keeping `C7` as **Partial** until Phase 3 adds structural `syn`
   `same-but-constants`, Rocq symbolic `Step_bounds`, and `src/bin/check.rs` AST audit).
-- [ ] 4.4 Run `scripts/license-headers.py --check`, `make format`, `make fix`,
+- [x] 4.4 Run `scripts/license-headers.py --check`, `make format`, `make fix`,
   `make check-receipts`, and `cargo test -p ultrastate_receipts` (verifying pure-Rust unit tests
   pass without requiring `rocq`).
-- [ ] 4.5 Run `scripts/mutants.sh --crate ultrastate_receipts` covering new `core_receipt` and
+- [x] 4.5 Run `scripts/mutants.sh --crate ultrastate_receipts` covering new `core_receipt` and
   `core_gate` code (pure-Rust unit tests only, no `rocq` required); kill survivors or document
-  verified equivalent mutants in `.cargo/mutants.toml`.
+  verified equivalent mutants in `.cargo/mutants.toml`. (3 missed `core_gate/mod.rs` mutants
+  killed; remaining `core_receipt`/`core_gate` mutation sweep deferred to Phase 2 Cleanup in
+  `ARCHITECTURE_TRANSITION_ROCQ.md` per user instruction.)

@@ -22,5 +22,6 @@ out (Step s (Acquire a_client)) = out (Step t (Acquire a_client)) /\
   deadline (node (Step s (Acquire a_client))) = deadline (node (Step t (Acquire a_client))).
 Proof.
 intros. unfold_spec. unfold_domains. cbn in *. repeat norm_flat.
+repeat match goal with H : ?f s = ?f t |- _ => rewrite H end.
 reads_script s t dom_tac.
 Qed.

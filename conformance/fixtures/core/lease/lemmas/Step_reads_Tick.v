@@ -20,5 +20,6 @@ out (Step s (Tick a_time)) = out (Step t (Tick a_time)) /\
   kept_or_same (deadline s) (deadline (node (Step s (Tick a_time)))) (deadline t) (deadline (node (Step t (Tick a_time)))).
 Proof.
 intros. unfold_spec. unfold_domains. cbn in *. repeat norm_flat.
+repeat match goal with H : ?f s = ?f t |- _ => rewrite H end.
 reads_script s t dom_tac.
 Qed.

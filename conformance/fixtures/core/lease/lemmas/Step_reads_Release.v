@@ -20,5 +20,6 @@ out (Step s (Release a_client)) = out (Step t (Release a_client)) /\
   kept_or_same (deadline s) (deadline (node (Step s (Release a_client)))) (deadline t) (deadline (node (Step t (Release a_client)))).
 Proof.
 intros. unfold_spec. unfold_domains. cbn in *. repeat norm_flat.
+repeat match goal with H : ?f s = ?f t |- _ => rewrite H end.
 reads_script s t dom_tac.
 Qed.
