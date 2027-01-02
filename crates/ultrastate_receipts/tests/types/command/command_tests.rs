@@ -186,7 +186,7 @@ fn a_command_line_it_does_not_take() {
     );
     assert_eq!(
         refused("--root /r stale --targets some"),
-        "--targets takes stale, all, proofs or rocq, not `some`"
+        "--targets takes stale, all, proofs, rocq or cores, not `some`"
     );
     assert_eq!(
         refused("--root /r stale more"),

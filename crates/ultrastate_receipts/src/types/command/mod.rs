@@ -20,7 +20,7 @@ pub const USAGE: &str = "\
 usage: ultrastate_receipts <command> [--root DIR] ...
   check                       compare every receipt and proof record; exit 1 on a failure
   stale [--targets WHICH]     the make targets to run, as one line of JSON (stale, all, proofs,
-                              rocq)
+                              rocq, cores)
   stale --rows                the scheduled rows without a current entry, one a line
   adopt FOLDER                take over the better receipts and records kept in FOLDER
   status FILE                 the status of one receipt or record, and its problems

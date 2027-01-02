@@ -12,7 +12,7 @@ use super::command_names::names_of_model;
 use super::command_write::{pins, seal, write_named, write_proof};
 use crate::utils::paths::join;
 use crate::{
-    Checkout, Command, CrateReceipt, NamedLine, ProofRecord, ReceiptError, RocqProof,
+    Checkout, Command, CoreReceipt, CrateReceipt, NamedLine, ProofRecord, ReceiptError, RocqProof,
     ScheduledReceipt,
 };
 
@@ -175,6 +175,8 @@ fn status(root: &Path, file: &Path, library: Option<&Path>) -> Result<String, Re
         ProofRecord::new(example).compare(root)?
     } else if let Some(proof) = RocqProof::of_record(&file, root, library) {
         proof.compare()?
+    } else if let Some(core) = CoreReceipt::of_record(&file, root, library) {
+        core.compare()?
     } else {
         CrateReceipt::new(&file).compare(root)?
     };

@@ -8,7 +8,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
 
 ## 1. `CoreReceipt`, `Checkout::check`, and `Targets::Cores`
 
-- [ ] 1.1 Add `crates/ultrastate_receipts/src/types/core_receipt/` (`mod.rs`, `compare.rs`)
+- [x] 1.1 Add `crates/ultrastate_receipts/src/types/core_receipt/` (`mod.rs`, `compare.rs`)
   reading, writing, sealing, and comparing `rocq/core.receipt.md` (`cases` = sum of Rocq-evaluated
   `Lib.lib_case_count` + `length Init.init_cases` + `sum(Cases_<Arm>.cases_<Arm>_count)`, `lemmas` =
   exact count of verified gate probe claims, `rocq-version`, `core.txt`, `Spec.v`/`out/Spec.v`,
@@ -16,12 +16,12 @@ private fields on public types, no `prelude`, mirrored `tests/`).
   `conformance/refused/rust.txt`, trailing `Content:` SHA-256, sibling `rocq/rocq.receipt.md`
   currency, and explicit `<crate>/build.rs` absence + no `build = ...` in `Cargo.toml` to close
   `core_sha256`'s blind spot). Discover existing `rocq/core.receipt.md` files only.
-- [ ] 1.2 Extend `Checkout::check`, `crates/ultrastate_receipts/src/types/checkout/checkout_list.rs`
+- [x] 1.2 Extend `Checkout::check`, `crates/ultrastate_receipts/src/types/checkout/checkout_list.rs`
   (adding `self.core_receipts()` to `known`), and
   `crates/ultrastate_receipts/src/types/checkout/checkout_targets.rs` with `Targets::Cores`
   (`stale --targets cores`, using `PROVE_ROCQ` / `"check-rocq-proofs"` as `"target"` and in
   `Checkout::report`).
-- [ ] 1.3 Add mirrored pure-Rust unit tests (no `rocq` binary required so `.github/workflows/ci.yml`
+- [x] 1.3 Add mirrored pure-Rust unit tests (no `rocq` binary required so `.github/workflows/ci.yml`
   passes) covering current, edited, missing, changed `rocq/step/`, changed `core/hand/`, edited
   core crate, `<crate>/build.rs` added after sealing, added `rust.txt` line, stale sibling
   `rocq.receipt.md`, `checkout_list.rs` acceptance of `rocq/core.receipt.md`, and
