@@ -2,8 +2,11 @@
 
 This note tracks UltraState's migration to the target reference architecture in
 [`ARCHITECTURE.md`](../../ARCHITECTURE.md). It records the architectural decision, measures `main`
-at commit `10ad8ab` (after archiving
-[`2026-12-30-add-rocq-proof-gate`](../changes/archive/2026-12-30-add-rocq-proof-gate/proposal.md))
+at commit `00814b6` (after archiving
+[`2026-12-31-complete-rocq-exec-and-hand-gate`](../changes/archive/2026-12-31-complete-rocq-exec-and-hand-gate/proposal.md)
+in PR #3 at `230e4fb` and
+[`2026-12-31-add-ultrastate-rust-core-gen`](../changes/archive/2026-12-31-add-ultrastate-rust-core-gen/proposal.md)
+at `7850668`, merged upstream in PR #4 at `e028713`)
 against criteria `C1`–`C12`, inventories active temporary bridges, and sets out the remaining
 phases and retirement criteria.
 
@@ -44,24 +47,24 @@ Option A wins for four reasons:
 | Bounded `TLA+ ↔ Rocq` seam (`--cases`: ~40,000 `Step` pairs, ~2,000 states per config) vs. exhaustive `TLA+ ↔ Rust` comparison | Treat `Spec.v` as authoritative once stabilized, or emit a thin `α`/`tla-rs` check harness over `rust_gen`'s output without keeping a second Rust generator |
 | Slower early iteration and no liveness/atomics in Rocq | Use `tla-rs` for early design and liveness, translation-only `proof.txt` (no `invariant`) for fast `Spec.v`/`Exec.v` checks, `ultrastate_sim` for I/O faults, and `loom` for atomics |
 
-## Current Implementation Measured Against Target (`10ad8ab`)
+## Current Implementation Measured Against Target (`00814b6` / PR #4 `e028713`)
 
 ### Compliance Scorecard (`C1`–`C12`)
 
 | ID | Status | Current Implementation / Evidence on `main` | Remaining Gap |
 |---|---|---|---|
-| C1 | Done | `ultrastate_rocq` (`rocq_gen`) translates TLA+ to `Spec.v`; `source rocq` + `Witness.v` fixture `lease` proved by `ultrastate_receipts` | Hand-written `Exec.v` claim gate (`--only executable`) not yet built |
-| C2 | Partial | Cluster (`paxos_single`, `paxos_multi`, `vsr`) and single machine (`timers`, `lease`) supported | Pure decision-function specification shape not yet designed or generated |
-| C3 | Partial | `Exec.v` proves `init_ok`, `next_sound`, `next_complete`, `<Property>_ok`, and `Assumptions_ok` | `StateXOK`, `Next_same`, `<Property>_same`, `<Property>_explored`, and `stillX`/`stillX_ok` not yet emitted |
-| C4 | Done | Rules R1–R24 (`Tables.v`, `Sequences.v`, partial-path `EXCEPT`); translation-only `proof.txt`; `--cases` verified on [`paxos_single`](../../examples/paxos/paxos_single/rocq/rocq.receipt.md) (117,046 cases + 8 lemmas), [`paxos_multi`](../../examples/paxos/paxos_multi/rocq/rocq.receipt.md) (118,288 cases), [`vsr`](../../examples/vsr/rocq/rocq.receipt.md) (78,783 cases) | Production VSR extensions (epochs, checkpoints, membership changes) will stress rules further |
-| C5 | Done | Capped parallel Rocq gate in `ultrastate_receipts` + `scripts/rocq-gate.sh`, `Print Assumptions`, claim skipping, `--root`/`--library`, self-test over `lease`/`counter`/`timers` and 21 planted errors in [`conformance/refused/rocq.txt`](../../conformance/refused/rocq.txt) | Extend gate modes to `--core`, `--covering`, `--states`, `--cluster`, `--program`, and `--only executable` |
-| C6 | Not Started | `ultrastate_codegen` (`gen`) still generates TLA+-derived Rust cores; `rust_gen` does not exist on `main` | Build `rust_gen` reading Rocq-printed `Spec.v` with 64-bit/unsigned sizing, sets >64, in-place steps, `Option`/pairs, standalone crates |
-| C7 | Staged | [`rocq/step/`](../../rocq/step/) (`Step.v`, `Cover.v`) staged; `core.txt` format documented in [`rocq/README.md`](../../rocq/README.md) | Emit core check harness and implement `--core` gate, `Step_reads`/`Step_closed`/`Domain_read`/`Step_index`/`Cover`, and `same-but-constants` |
+| C1 | Done | `ultrastate_rocq` (`rocq_gen`) translates TLA+ to `Spec.v`; `source rocq` + `Witness.v` + hand-written `Exec.v` (`--only executable`, PR #3) proved on fixture `lease` by `ultrastate_receipts` | None |
+| C2 | Partial | Cluster (`paxos_single`, `paxos_multi`, `vsr`, `counter`) and single machine (`timers`, `lease`) supported | Pure decision-function specification shape not yet designed or generated |
+| C3 | Done | `Exec.v` proves `init_ok`, `next_sound`, `next_complete`, `<Property>_ok`, `Assumptions_ok`, `Next_same`, `<Property>_same`, `<Property>_explored`, `StateXOK` (tied by `reflexivity` to `TypeOK` conjuncts when `invariant` is present), and optional `stillX`/`stillX_ok` (PR #3) | None |
+| C4 | Done | Rules R1–R24 (`Tables.v`, `Sequences.v`, partial-path `EXCEPT`); translation-only `proof.txt` (reading `TypeOK` directly without `invariant`); `--cases` verified on [`paxos_single`](../../examples/paxos/paxos_single/rocq/rocq.receipt.md) (117,046 cases + 8 lemmas), [`paxos_multi`](../../examples/paxos/paxos_multi/rocq/rocq.receipt.md) (118,288 cases), [`vsr`](../../examples/vsr/rocq/rocq.receipt.md) (78,783 cases) | Production VSR extensions (epochs, checkpoints, membership changes) will stress rules further |
+| C5 | Done | Capped parallel Rocq gate in `ultrastate_receipts` + `scripts/rocq-gate.sh`, `Print Assumptions`, claim skipping, `--root`/`--library`, `--only executable`, self-test over `lease`/`counter`/`timers` and 25 planted errors in [`conformance/refused/rocq.txt`](../../conformance/refused/rocq.txt) (including 4 `hand-*` fixtures from PR #3) | Extend gate modes to `--core` ([`add-rocq-core-gate-and-receipt`](../changes/add-rocq-core-gate-and-receipt/proposal.md)), `--covering`, `--states`, `--cluster`, and `--program` |
+| C6 | Partial | `crates/ultrastate_rust` (`rust_gen`, PR #4) reads Rocq-printed `Spec.v` + `core.txt` (`--check`, `--files`, `--manifest=standalone`, `--root`/`--library`) and emits `#![no_std]`, `#![forbid(unsafe_code)]`, zero-dependency Rust cores (`Int <= i32` with `i64` intermediates, `Set <= 64` offset-shifted, `[Set; n]`, bounded `list` with canonical `FILL`, `is_table`/`tabulate`/`look`, all 31 named Rocq functions, single-crate `src/bin/check.rs`); standalone [`lease_core`](../../conformance/fixtures/rocq/lease/out/lease_core/) committed (`Int = i8`, `Option<Grant>`); validated on `timers`, `counter`, `examples/paxos/paxos_single`, and synthetic feature specs | Unsigned/64-bit sizing, sets >64 members, in-place `&mut` steps, `Option`/pair results, `<name>_node` generation, migrating `paxos_single`/`paxos_multi`/`vsr` off `gen`, and finishing deferred `ultrastate_rust` mutation testing (Task 5.4: Batch A `core_list` + `shape` completed; Batches B/C + full run pending) |
+| C7 | Partial | `rust_gen`'s `src/bin/check.rs` emits chunked `Lib.v`, `Init.v`, and `Cases_<Arm>.v` (`cover1`/`cover2`); pre-write `ultrastate_reads` check verifies library modules strictly excluding `src/bin/`; `--files` emits `UltraStep` lemmas (`Names.v`, `Step_reads_<Arm>.v`, `Step_closed.v`, `Domain_read.v`, `Step_index.v`, `Cover_<Arm>.v`, preserving `rocq/core/hand/*.v`), compiled in Rocq 9.3.1 on `lease`, `timers`, `counter`, and synthetic `table` | Gate-owned `--core` gate, `core.receipt.md`, and `conformance/refused/rust.txt` ([`add-rocq-core-gate-and-receipt`](../changes/add-rocq-core-gate-and-receipt/proposal.md)), plus `same-but-constants` across shipped sizes |
 | C8 | Partial / Staged | `ultrastate_sweep` implements full BFS, rank-ordered covering search, symmetry, certificates, and `*.covering.md`; [`rocq/cluster/`](../../rocq/cluster/) staged | Wire Rocq-proved `Next_covers`/`Still`/`<Property>_covered`, `Text.v`/`Start.v`/`States_<k>.v`, and `--covering`/`--states`/`--cluster` gates |
 | C9 | Not Started | Restart preservation argued in prose in [`docs/PROOF_TRANSFER.md`](../../docs/PROOF_TRANSFER.md); contract designed in [`rocq/README.md`](../../rocq/README.md) | Generate `<name>_node`, emit `Restart_stored`/`Number_kept`/`Number_set`/`Restart_agrees`, and implement `--program` gate |
 | C10 | Done | `ultrastate_sim` holds seeded chooser, RNG, digest, simulated disk (plus Gap 9 extensions), `PacketLink`, 11 shared `Fault` constants, `Sockets` + `PacketMarks` + 6 two-phase hooks ([`2026-12-30-relocate-network-simulator`](../changes/archive/2026-12-30-relocate-network-simulator/proposal.md), merged in `b01470e`), and `Clock`, `Machine`, `Cluster`, `ScriptedPeer`, and opt-in `IoQueue` ([`2026-12-30-add-cluster-sim-and-io-queue`](../changes/archive/2026-12-30-add-cluster-sim-and-io-queue/proposal.md)) | Remaining node integration (`<name>_node` trait binding in Phase 2) tracks under `C9`/`C11` |
 | C11 | Not Started | Fixture `timers` covers a single machine in `Spec.v`, without a caller contract or side-by-side runner | Define single-machine caller contract and side-by-side core/caller exploration harness |
-| C12 | Partial | `rocq.receipt.md` implemented (`check`, `stale`, offline SHA-256 chain); legacy `*.receipt.md`, `*.covering.md`, `proof.receipt.md` still active | Implement `core.receipt.md`, `cluster.receipt.md`, `program.receipt.md`; retire legacy generator, `ultrastate_reads`, and TLAPS |
+| C12 | Partial | `rocq.receipt.md` implemented (`check`, `stale`, offline SHA-256 chain, plus optional `executable` claim from PR #3); legacy `*.receipt.md`, `*.covering.md`, `proof.receipt.md` still active | Implement `core.receipt.md` ([`add-rocq-core-gate-and-receipt`](../changes/add-rocq-core-gate-and-receipt/proposal.md)), `cluster.receipt.md`, and `program.receipt.md`; retire legacy generator, `ultrastate_reads`, and TLAPS |
 
 ### Active Temporary Bridges and Workarounds on `main`
 
@@ -71,7 +74,9 @@ These components remain in production only until Phases 2–5 replace them:
   `paxos_multi`, and `vsr` crates and `_check` crates. Frozen for new backend features; receives
   maintenance only.
 - **`crates/ultrastate_reads`:** trusted Rust source parser validating read-set isolation for `gen`
-  crates; replaced by kernel-checked `UltraStep` lemmas (`Step_reads_<Arm>`, `Step_closed`).
+  crates and serving as `rust_gen`'s pre-write library read-set check (strictly excluding
+  `src/bin/`); will also be used by the `--core` gate until retired alongside legacy bridges in
+  favor of kernel-checked `UltraStep` lemmas (`Step_reads_<Arm>`, `Step_closed`).
 - **TLAPS proofs and `scripts/proof-gate.py` (`proof.receipt.md`):** active unbounded safety proofs
   for `paxos_single`, `paxos_multi`, and `vsr` until full Rocq proofs replace them.
 - **`ultrastate_tla` static covering-eligibility analyzer:** trusted static check emitting
@@ -101,15 +106,32 @@ at commit `10ad8ab`:
 Matches the design already documented in [`rocq/README.md`](../../rocq/README.md) and the staged
 libraries [`rocq/step/`](../../rocq/step/) and [`rocq/cluster/`](../../rocq/cluster/):
 
-1. Extend `Exec.v` with `StateXOK`, `Next_same`, `<Property>_same`, `<Property>_explored`, and
-   optional `stillX`/`stillX_ok`; add the `--only executable` gate for hand-written `Exec.v`.
-2. Build `rust_gen` reading Rocq-printed `Spec.v` + `core.txt`, including unsigned/64-bit sizing,
-   in-place steps, standalone crates, and `--root` external repository support.
-3. Emit `<name>_core`, `<name>_node`, and Rocq validation lemma files (`UltraStep`,
-   `UltraCluster`, `Text.v`, restart lemmas).
-4. Add `--core`, `--covering`, `--states`, `--cluster`, and `--program` gates to
-   `ultrastate_receipts` and `scripts/rocq-gate.sh`, plus `core.receipt.md`, `cluster.receipt.md`,
-   `program.receipt.md`, and `conformance/refused/{cluster,rust}.txt`.
+1. **Step 1 (Completed — PR #3,
+   [`2026-12-31-complete-rocq-exec-and-hand-gate`](../changes/archive/2026-12-31-complete-rocq-exec-and-hand-gate/proposal.md),
+   merged at `230e4fb`):** extended `Exec.v` with `Next_same`, `<Property>_same`,
+   `<Property>_explored`, `StateXOK` (tied by `reflexivity` to `TypeOK` conjuncts when `invariant`
+   is present), and optional `stillX`/`stillX_ok`; added the isolated `--only executable` gate for
+   hand-written `Exec.v`, `conformance/fixtures/rocq/lease/rocq/Exec.v`, and 4 `hand-*` planted
+   errors in `conformance/refused/rocq.txt` (25 total).
+2. **Step 2 (Completed — PR #4,
+   [`2026-12-31-add-ultrastate-rust-core-gen`](../changes/archive/2026-12-31-add-ultrastate-rust-core-gen/proposal.md),
+   archived at `7850668`, merged upstream at `e028713`):** implemented `crates/ultrastate_rust`
+   (`rust_gen`) reading Rocq-printed `Spec.v` + `core.txt`, single-crate `src/bin/check.rs`,
+   library-only `ultrastate_reads` verification, `--files` `UltraStep` lemma emitter (`Names.v`,
+   `Step_reads_<Arm>.v`, `Step_closed.v`, `Domain_read.v`, `Step_index.v`, `Cover_<Arm>.v`,
+   preserving `rocq/core/hand/*.v`), standalone `conformance/fixtures/rocq/lease/out/lease_core`,
+   validation across `timers`, `counter`, `examples/paxos/paxos_single`, and synthetic feature
+   specs, and CI-safe `has_rocq` guards. Deferred follow-up: complete remaining mutation testing
+   batches B/C and the full 582-mutant run (`scripts/mutants.sh --full --crate ultrastate_rust`,
+   Task 5.4; Batch A `core_list` + `shape` completed).
+3. **Step 3 (Next — open change
+   [`add-rocq-core-gate-and-receipt`](../changes/add-rocq-core-gate-and-receipt/proposal.md)):**
+   implement the `--core` gate in `ultrastate_receipts` and `scripts/rocq-gate.sh`, manifest audit,
+   gate-owned `UltraStep` probes, `core.receipt.md` (`check`, `stale --targets cores`), 11 planted
+   errors in `conformance/refused/rust.txt`, and `conformance/fixtures/rocq/lease/rocq/core.receipt.md`.
+4. **Step 4 (Pending):** add `UltraCluster` lemma generation, `Text.v`/`Start.v`/`States_<k>.v`,
+   `<name>_node` and restart lemmas, `--covering`, `--states`, `--cluster`, and `--program` gates,
+   `cluster.receipt.md`, `program.receipt.md`, and `conformance/refused/cluster.txt`.
 
 ### Phase 3 — Tables, Pure Functions & Single-Machine Contracts
 
@@ -118,8 +140,9 @@ Addresses Longshore follow-ups 1 and 2 in
 
 1. Add `same-but-constants` checking for Rocq-generated cores used at shipped sizes beyond the
    exhaustively compared instance.
-2. Add multiplication, `min`/`max`, wrap-around power-of-two arithmetic, bit sets past 64 members,
-   and `option`/pair result types.
+2. Widen `rust_gen` beyond its Stage 2 subset with unsigned/64-bit sizing, in-place `&mut` steps,
+   multiplication, `min`/`max`, wrap-around power-of-two arithmetic, bit sets past 64 members, and
+   `option`/pair result types.
 3. Add pure decision-function specifications (direct functional theorems, no fabricated state
    machine).
 4. Define the single-machine caller contract and side-by-side core/caller exploration harness.
