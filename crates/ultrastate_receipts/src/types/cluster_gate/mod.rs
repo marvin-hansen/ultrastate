@@ -17,6 +17,8 @@ mod self_test;
 mod states;
 mod states_meta;
 
+pub use self_test::{ClusterCase, ClusterCaseKind, CLUSTER_CASES};
+
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::Write;
@@ -25,6 +27,8 @@ use std::path::{Path, PathBuf};
 use crate::types::rocq_gate::Outcome;
 use crate::utils::paths::join;
 use crate::{Caps, PropertyStatus, ReceiptError, CLUSTER};
+
+const REFUSED: &str = include_str!("../../../../../conformance/refused/cluster.txt");
 
 /// Result of running [`ClusterGate`] verification for covering, states, or cluster mode.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -159,7 +163,7 @@ impl ClusterGate {
             explorer: None,
             jobs: (cores / 2).max(1),
             caps: Caps::default(),
-            expected_refused: None,
+            expected_refused: Some(REFUSED.to_owned()),
             only_claim: None,
         }
     }
@@ -229,7 +233,6 @@ impl ClusterGate {
 
     /// Restricts verification to a single claim name (used by self-tests).
     #[must_use]
-    #[expect(dead_code, reason = "called by ClusterGate self-test cases")]
     pub(crate) fn with_only_claim(mut self, claim: impl Into<String>) -> Self {
         self.only_claim = Some(claim.into());
         self

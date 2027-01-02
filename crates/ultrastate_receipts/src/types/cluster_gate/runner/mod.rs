@@ -9,7 +9,7 @@ mod dag;
 mod explorer;
 
 pub(super) use dag::compile_dag;
-pub(super) use explorer::stage_and_run_explorer;
+pub(super) use explorer::{rewrite_staged_manifest, stage_and_run_explorer};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

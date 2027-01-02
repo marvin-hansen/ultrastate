@@ -110,9 +110,9 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
 
 ## 4. `conformance/refused/cluster.txt` and pure-Rust self-test fixtures
 
-- [ ] 4.1 Create `conformance/refused/cluster.txt` (3-column tab-separated, sorted alphabetically)
+- [x] 4.1 Create `conformance/refused/cluster.txt` (3-column tab-separated, sorted alphabetically)
   listing every planted covering, state-comparison, read-back, and cluster gate error.
-- [ ] 4.2 Commit compact pre-generated clean bases (`paxos_single`, `paxos_multi`,
+- [x] 4.2 Commit compact pre-generated clean bases (`paxos_single`, `paxos_multi`,
   `still-computed` with `rocq_gen`-generated `Exec.v` holding `stillX`/`stillX_ok`, and
   `states-paxos_single`) and minimal overlay planted-error fixtures under
   `conformance/fixtures/cluster/` generated strictly via Rust (no `scripts/plant-states.py`):
@@ -124,7 +124,7 @@ Python scripts (`scripts/plant-states.py`) and **no** new shell orchestrators
   `wrong-property-truth`, `extra-successor`, `missing-successor`, `wrong-lemma-count`,
   `admitted-states-lemma`, `unlisted-states-axiom`, `text-missing-property`,
   `unseen-state-read-back`), and cluster errors (`stale-core-receipt`, `unproved-covered-claim`).
-- [ ] 4.3 Implement `CLUSTER_CASES` and `ClusterGate::self_test` for `--covering --self-test`,
+- [x] 4.3 Implement `CLUSTER_CASES` and `ClusterGate::self_test` for `--covering --self-test`,
   `--states --self-test`, and `--cluster --self-test`, enforcing 1:1 agreement with
   `conformance/refused/cluster.txt` and `conformance/fixtures/cluster/`, stripping all three
   receipt files in temp copies, and verifying `unseen-state-read-back` against committed

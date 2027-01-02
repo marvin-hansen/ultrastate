@@ -9,3 +9,5 @@ mod cluster_gate_cli_tests;
 mod cluster_gate_states_tests;
 #[cfg(test)]
 mod cluster_gate_tests;
+#[cfg(test)]
+mod self_test_tests;

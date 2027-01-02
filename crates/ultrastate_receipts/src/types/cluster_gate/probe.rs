@@ -295,9 +295,9 @@ pub(crate) fn probe_text(
          Proof. split; reflexivity. Qed.\n\
          Lemma proved_agree_means : forall ls n s,\n  \
            Corelib.Init.Logic.eq (Proof.Text.compare' ls) (UltraCluster.Compare.Agree n s) ->\n  \
-           Corelib.Init.Logic.eq n (Stdlib.ZArith.BinInt.Z.of_nat (Corelib.Init.Datatypes.length (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _ _) ls))) /\\\n  \
-           Corelib.Init.Logic.eq s (@UltraCluster.Compare.steps _ _ _ Proof.Text.read' gate_nextX (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _ _) ls)) /\\\n  \
-           Stdlib.Lists.List.Forall (@UltraCluster.Compare.Agrees _ _ _ Proof.Text.read' Proof.Text.inside' gate_nextX Proof.Text.after' gate_still gate_truths Proof.Text.state_rel') (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _ _) ls).\n\
+           Corelib.Init.Logic.eq n (Stdlib.ZArith.BinInt.Z.of_nat (Corelib.Init.Datatypes.length (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _) ls))) /\\\n  \
+           Corelib.Init.Logic.eq s (@UltraCluster.Compare.steps _ _ _ Proof.Text.read' gate_nextX (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _) ls)) /\\\n  \
+           Stdlib.Lists.List.Forall (@UltraCluster.Compare.Agrees _ _ _ Proof.Text.read' Proof.Text.inside' gate_nextX Proof.Text.after' gate_still gate_truths Proof.Text.state_rel') (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _) ls).\n\
          Proof. exact Proof.Text.agree_means. Qed.\n\
          Lemma proved_state_rel : forall a b,\n  \
            Proof.Text.state_rel' a b -> @gate_Same sizes_of_core (Proof.Exec.den a) (Proof.Exec.den b).\n\
@@ -305,7 +305,8 @@ pub(crate) fn probe_text(
            intros a b H. unfold Proof.Text.state_rel' in H. unfold gate_Same.\n  \
            cbn in *. unfold UltraState.Majority.Member in *. cbn in *.\n  \
            repeat match goal with K : _ /\\ _ |- _ => destruct K end.\n  \
-           repeat split; intros; first [ eauto | match goal with K : _ |- _ => apply K; lia end ].\n\
+           repeat match goal with |- _ /\\ _ => split end; intros;\n  \
+           first [ eauto | match goal with K : _ |- _ => apply K; lia end ].\n\
          Qed.\n\
          Lemma proved_state_same : forall a b,\n  \
            Corelib.Init.Logic.eq (Proof.Text.state_same' a b) Corelib.Init.Datatypes.true ->\n  \
@@ -317,7 +318,7 @@ pub(crate) fn probe_text(
          Lemma proved_agree_inside : forall ls n s,\n  \
            Corelib.Init.Logic.eq (Proof.Text.compare' ls) (UltraCluster.Compare.Agree n s) ->\n  \
            Stdlib.Lists.List.Forall (fun c => let '(w, _, _) := c in gate_StateXOK (Proof.Text.read' w))\n    \
-             (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _ _) ls).\n\
+             (Stdlib.Lists.List.flat_map (@UltraCluster.Compare.listed _ _) ls).\n\
          Proof. exact Proof.Text.agree_inside. Qed.\n\
          Definition proved := (proved_compare, proved_agree_means, proved_state_rel, proved_state_same, proved_inside_ok, proved_agree_inside).\n\
          {PRINT_ASSUMPTIONS}"

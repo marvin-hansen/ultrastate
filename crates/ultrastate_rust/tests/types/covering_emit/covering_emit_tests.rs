@@ -140,8 +140,13 @@ fn copy_rocq_dir_with_still(src: &Path, dst: &Path, still_snippet: &str) {
     let _c1 = std::fs::copy(src.join("proof.txt"), dst.join("proof.txt")).unwrap();
     let _c2 = std::fs::copy(src.join("out/Spec.v"), dst.join("out/Spec.v")).unwrap();
     let exec_text = std::fs::read_to_string(src.join("out/Exec.v")).unwrap();
-    let patched = exec_text.replacen("End Exec.", &format!("{still_snippet}\nEnd Exec."), 1);
-    assert_ne!(exec_text, patched, "expected `End Exec.` in Exec.v");
+    let patched = if exec_text.contains("Definition stillX") {
+        exec_text
+    } else {
+        let updated = exec_text.replacen("End Exec.", &format!("{still_snippet}\nEnd Exec."), 1);
+        assert_ne!(exec_text, updated, "expected `End Exec.` in Exec.v");
+        updated
+    };
     std::fs::write(dst.join("out/Exec.v"), patched).unwrap();
 }
 

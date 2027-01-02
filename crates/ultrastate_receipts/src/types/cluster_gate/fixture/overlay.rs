@@ -32,6 +32,8 @@ pub(super) struct FixtureOverlay {
 
 impl FixtureOverlay {
     pub(super) fn partition_files(&self) -> PartitionedFiles {
+        // When a fixture layer supplies `covering/`, ignore `lemmas/` (kept for sibling CoreGate).
+        let has_covering = self.files.keys().any(|k| k.starts_with("covering/"));
         let mut hand = BTreeMap::new();
         let mut covering = BTreeMap::new();
         let mut states = BTreeMap::new();
@@ -40,10 +42,11 @@ impl FixtureOverlay {
                 if name.ends_with(".v") {
                     let _h = hand.insert(name.to_owned(), bytes.clone());
                 }
-            } else if let Some(name) = rel
-                .strip_prefix("covering/")
-                .or_else(|| rel.strip_prefix("lemmas/"))
-            {
+            } else if let Some(name) = if has_covering {
+                rel.strip_prefix("covering/")
+            } else {
+                rel.strip_prefix("lemmas/")
+            } {
                 if name == "files.txt" || name.ends_with(".v") {
                     let _c = covering.insert(name.to_owned(), bytes.clone());
                 }
