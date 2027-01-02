@@ -5,7 +5,7 @@ front ends—**TLA+** and **native Rocq**—converge on **Rocq as a common forma
 representation and proof gate**. One Rust backend (`rust_gen`) generates safe, `no_std`,
 zero-allocation cores and node shells from proved `Spec.v` files. Kernel-checked Rocq gates,
 exhaustive and covering state exploration, deterministic simulation, and SHA-256-sealed receipts
-validate every layer without trusting the generator.
+validate every layer without trusting generated core logic or proof scripts.
 
 For migration status, active legacy components, and gap tracking against this reference, see
 [`openspec/notes/transition_rocq.md`](openspec/notes/transition_rocq.md).
@@ -32,7 +32,7 @@ flowchart TB
   end
 
   subgraph Validation["4. Kernel-Checked Code, Cluster & Program Validation"]
-    CoreGate["Core Gate (UltraStep)\nStep_reads, Step_closed, Cover & exhaustive cases\nSame-but-constants across shipped sizes"]
+    CoreGate["Core Gate (UltraStep + ultrastate_reads)\nStep_reads, Step_closed, Step_bounds, Cover & exhaustive cases\nStructural same-but-constants across shipped sizes"]
     ClusterGate["Cluster & Covering Gate (UltraCluster + ultrastate_sweep)\nNext_covers, Still, P_covered\nFull BFS / covering search + Rocq state verification"]
     ProgramGate["Program & Simulation Gate (ultrastate_sim)\nRestart_stored, Number_kept, Restart_agrees\nExhaustive single-node crashes + seeded cluster faults"]
   end
@@ -128,9 +128,13 @@ wrapper), **Oracle** (run the core beside hand-written code in tests and explora
 
 Every generated artifact passes a kernel-checked gate before its receipt records acceptance:
 
-- **Core gate (`--core`, `UltraStep`):** proves `Step_reads_<Arm>`, `Step_closed`, `Domain_read`,
-  `Step_index`, and `Cover` over exhaustive two-filling cases, compares library-function
-  counterparts against Rocq, and checks `same-but-constants` across shipped sizes.
+- **Core gate (`--core`, `UltraStep` + `ultrastate_reads`):** proves `Assumptions`,
+  `Step_reads_<Arm>`, `Step_closed`, `Domain_read`, `Step_index`, `Step_bounds` (symbolic
+  no-overflow at shipped widths), and `Cover` over exhaustive two-filling cases (compiled with
+  `-C overflow-checks=on`); verifies Rust read-set isolation, `#![no_std]`, and
+  `#![forbid(unsafe_code)]` via `ultrastate_reads` and audits `src/bin/check.rs` via `syn`;
+  compares library-function counterparts against Rocq; and checks structural AST
+  `same-but-constants` plus boundary spot checks across shipped sizes.
 - **Cluster & covering gate (`--covering`, `--states`, `--cluster`, `UltraCluster` +
   `ultrastate_sweep`):** proves `Covers_refl`, `Covers_trans`, `Step_NodeEq`, `Next_covers`,
   `Still` (`still proved` or `still computed` via `stillX`), and `<Property>_covered`.
@@ -170,8 +174,10 @@ tool versions, and refused-error lists:
 | Multi-threaded shared memory and atomics | `loom` |
 
 **Target trusted computing base:** the Rocq kernel, `tla-rs` (conformance-checked against TLC),
-`rustc`, filesystem/hardware durability for confirmed syncs, and external OS/caller boundaries
-outside generated cores.
+`rustc`, `ultrastate_reads` (small `syn`-based Rust read-set and purity analyzer), the audited and
+SHA-256-sealed check/read-back harnesses (`src/bin/check.rs`, `Text.v` reader), filesystem/hardware
+durability for confirmed syncs, and external OS/caller boundaries. Generated core logic (`lib.rs`,
+`types.rs`, `ops.rs`, `step.rs`) and proof scripts stay outside the TCB.
 
 ## Reference Measurement Criteria
 
@@ -183,12 +189,12 @@ outside generated cores.
 | C4 | `rocq_gen` translates TLA-core with symbolic constants and compares `Exec.v` against `tla-rs` via `--cases` (with optional translation-only `proof.txt`) |
 | C5 | Rocq proof gate runs capped parallel jobs, enforces `Print Assumptions`, writes its own statements, supports `--root`/`--library`, and passes planted-error self-tests |
 | C6 | One backend (`rust_gen`) reads Rocq-printed `Spec.v` and supports 64-bit/unsigned sizing, sets >64 members, bounded sequences/tables, in-place steps, `Option`/pairs, and standalone crates |
-| C7 | Core gate proves `Step_reads`, `Step_closed`, `Domain_read`, `Step_index`, `Cover`, library-function agreement, and `same-but-constants` across shipped sizes |
+| C7 | Core gate proves `Assumptions`, `Step_reads`, `Step_closed`, `Domain_read`, `Step_index`, `Step_bounds`, `Cover`, and library-function agreement; checks Rust read-set isolation (`ultrastate_reads`), `#![forbid(unsafe_code)]`, audited `src/bin/check.rs`, and structural `same-but-constants` across shipped sizes |
 | C8 | Cluster/covering gate proves `Next_covers`, `Still`, `<Property>_covered`, runs `ultrastate_sweep` (full BFS or covering + symmetry), and checks kept states in Rocq with program read-back |
 | C9 | Program gate proves `Restart_stored`, `Number_kept`, `Number_set`, and `Restart_agrees` tied directly to `<name>_node`'s `restored` and `RESTARTS` definitions |
 | C10 | Multi-machine `ultrastate_sim` (disk, sockets, datagrams, `PacketLink`, drifting clocks, silent partitions) checks single-node crashes exhaustively and clusters from seeds |
 | C11 | Single-machine caller contracts and side-by-side core/caller exploration validate non-cluster wrappers |
-| C12 | Complete four-receipt chain (`rocq`, `core`, `cluster`, `program`) sealed with SHA-256 and refused-error lists; no duplicate Rust generator or trusted read/eligibility analyzer |
+| C12 | Complete four-receipt chain (`rocq`, `core`, `cluster`, `program`) sealed with SHA-256 and refused-error lists; single Rust backend (`rust_gen`) with kernel-checked spec-side read, covering, and restart proofs |
 
 ## Supporting References
 
