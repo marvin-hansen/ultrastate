@@ -69,9 +69,11 @@ impl Command {
             Self::NamesScheduled { root } => {
                 text = ScheduledReceipt::new(canonical(root)?).names()?
             }
-            Self::NamesRocq { .. } | Self::Gate { .. } | Self::GateSelfTest { .. } => {
-                return self.run_rocq(out, errors)
-            }
+            Self::NamesRocq { .. }
+            | Self::Gate { .. }
+            | Self::GateSelfTest { .. }
+            | Self::GateCore { .. }
+            | Self::GateCoreSelfTest { .. } => return self.run_rocq(out, errors),
             Self::Pins { root, tools } => text = pins(&canonical(root)?, tools)?,
             Self::WriteProof {
                 root,
@@ -110,6 +112,12 @@ impl Command {
             return could_run(gate.run(folders, out), errors);
         }
         if let Self::GateSelfTest { gate } = self {
+            return could_run(gate.self_test(out), errors);
+        }
+        if let Self::GateCore { gate, folder } = self {
+            return could_run(gate.run(folder, out), errors);
+        }
+        if let Self::GateCoreSelfTest { gate } = self {
             return could_run(gate.self_test(out), errors);
         }
         Ok(0)

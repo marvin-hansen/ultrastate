@@ -29,7 +29,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
 
 ## 2. `CoreGate`, gate-owned probes, and CLI integration
 
-- [ ] 2.1 Add `ultrastate_reads` as an internal dependency of `crates/ultrastate_receipts` (pulls
+- [x] 2.1 Add `ultrastate_reads` as an internal dependency of `crates/ultrastate_receipts` (pulls
   in pure-Rust `syn`/`proc-macro2`/`quote`/`unicode-ident`, zero `tla-tools-*`, no `ultrastate_rust`
   dependency) and implement `crates/ultrastate_receipts/src/types/core_gate/` (`mod.rs`,
   `manifest.rs`, `plan.rs`, `probe.rs`, `reads.rs`) covering:
@@ -63,7 +63,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
     substituting `rocq/core/hand/<File>.v`, checking `Print Assumptions` across every probe and
     overridden lemma against `rocq-axioms.txt`, supporting `--root DIR` / `--library`, and sealing
     `rocq/core.receipt.md`.
-- [ ] 2.2 Pin CLI grammar in `crates/ultrastate_receipts/src/types/command/command_gate.rs`
+- [x] 2.2 Pin CLI grammar in `crates/ultrastate_receipts/src/types/command/command_gate.rs`
   (`gate --core --self-test`, or `gate --core <folder> --files <dir> [--rustc PATH]`, requiring
   `--files` unless `--self-test`, accepting one folder when `--files` is given, and refusing
   `--only` and `--cases`), and wire `scripts/rocq-gate.sh` to build `-p ultrastate_rust`, support
@@ -72,7 +72,7 @@ private fields on public types, no `prelude`, mirrored `tests/`).
   spec with `rocq/core.txt` already runs `--core`), run both `gate --self-test` and
   `gate --core --self-test` under `--self-test`, and run `rust_gen --files` into
   `target/rocq/<folder>/core/` before invoking `gate --core --files`.
-- [ ] 2.3 Add mirrored pure-Rust unit tests (no `rocq` binary required; guard any Rocq-invoking
+- [x] 2.3 Add mirrored pure-Rust unit tests (no `rocq` binary required; guard any Rocq-invoking
   integration test behind a pinned-`rocq` check) for `CoreGate` planning, CLI grammar refusals,
   precondition refusals, full `Cargo.toml` / `build.rs` manifest audit (including acceptance of
   optional `[features] explore` / `ultrastate_sweep` and refusal of normal or other optional

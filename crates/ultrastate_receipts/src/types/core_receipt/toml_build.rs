@@ -36,7 +36,7 @@ pub(super) fn has_manifest_build_key(text: &str) -> bool {
 }
 
 /// Strips multiline string bodies and trailing `#` comments outside quotes from one TOML line.
-fn strip_toml_line(raw: &str, multiline: &mut Option<u8>) -> String {
+pub(crate) fn strip_toml_line(raw: &str, multiline: &mut Option<u8>) -> String {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
@@ -85,7 +85,7 @@ fn strip_toml_line(raw: &str, multiline: &mut Option<u8>) -> String {
 }
 
 /// Extracts a normalized `[section]` name (unquoting `"package"` / `'package'`).
-fn parse_table_header(line: &str) -> Option<String> {
+pub(crate) fn parse_table_header(line: &str) -> Option<String> {
     if line.starts_with("[[") && line.ends_with("]]") {
         let inner = &line[2..line.len() - 2];
         return Some(format!("[{}]", split_key_path(inner).join(".")));
@@ -95,7 +95,7 @@ fn parse_table_header(line: &str) -> Option<String> {
 }
 
 /// Splits a TOML `key = value` line at the first `=` outside quotes.
-fn split_toml_kv(line: &str) -> Option<(&str, &str)> {
+pub(crate) fn split_toml_kv(line: &str) -> Option<(&str, &str)> {
     let bytes = line.as_bytes();
     let mut quote: Option<u8> = None;
     let mut i = 0;
@@ -120,7 +120,7 @@ fn split_toml_kv(line: &str) -> Option<(&str, &str)> {
 }
 
 /// Splits a dotted TOML key path and unquotes basic or literal key segments.
-fn split_key_path(key: &str) -> Vec<String> {
+pub(crate) fn split_key_path(key: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut cur = String::new();
     let mut quote: Option<u8> = None;

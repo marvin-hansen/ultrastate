@@ -27,6 +27,7 @@ use crate::{Kind, NamedLine, ReceiptError, Record, RocqProof, RocqSource, SpecPa
 
 pub(crate) use compare::crate_build_problems;
 pub use core_config::CoreConfig;
+pub(crate) use toml_build::{parse_table_header, split_key_path, split_toml_kv, strip_toml_line};
 
 /// The list of planted core errors the core gate refuses, from the root.
 pub const RUST: &str = "conformance/refused/rust.txt";
@@ -267,6 +268,23 @@ impl CoreReceipt {
     /// Seals and atomically writes `rocq/core.receipt.md`.
     pub fn write(&self, cases: u64, lemmas: u64) -> Result<(), ReceiptError> {
         let text = self.seal(cases, lemmas)?;
+        write_whole(&self.file(), text.as_bytes())
+    }
+
+    /// Seals and atomically writes `rocq/core.receipt.md` from a pre-verified `snapshot` without
+    /// re-snapshotting.
+    pub(crate) fn write_snapshot(
+        &self,
+        snapshot: &CoreSnapshot,
+        cases: u64,
+        lemmas: u64,
+    ) -> Result<(), ReceiptError> {
+        let problems =
+            crate_build_problems(snapshot.crate_folder(), snapshot.config().crate_name())?;
+        if !problems.is_empty() {
+            return Err(ReceiptError::invalid(problems.join("; ")));
+        }
+        let text = snapshot.seal(&self.title(), cases, lemmas)?;
         write_whole(&self.file(), text.as_bytes())
     }
 

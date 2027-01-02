@@ -99,8 +99,36 @@ fn set_instance(slot: &mut Option<String>, rest: &str) -> Result<(), ReceiptErro
             "core.txt `instance` line must not contain backticks",
         ));
     }
+    if !is_valid_instance(rest) {
+        return Err(ReceiptError::invalid(format!(
+            "core.txt `instance` expression `{rest}` must be a constructor applied to integer or boolean literals"
+        )));
+    }
     *slot = Some(rest.to_owned());
     Ok(())
+}
+
+/// Accepts `<ident>` followed by zero or more integer literals, `(-<digits>)`, `true`, or `false`.
+fn is_valid_instance(expr: &str) -> bool {
+    let mut parts = expr.split_whitespace();
+    let Some(ctor) = parts.next() else {
+        return false;
+    };
+    if !is_crate_name(ctor) {
+        return false;
+    }
+    parts.all(is_literal_arg)
+}
+
+fn is_literal_arg(tok: &str) -> bool {
+    if matches!(tok, "true" | "false") {
+        return true;
+    }
+    let digits = tok
+        .strip_prefix("(-")
+        .and_then(|s| s.strip_suffix(')'))
+        .unwrap_or(tok);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Whether `name` is a valid non-empty ASCII Rust crate identifier (not lone `_`).

@@ -71,6 +71,10 @@ fn core_config_parses_valid_and_rejects_invalid_inputs() {
         ("crate\ninstance mk 1\n", "invalid crate name"),
         ("crate a\ninstance\n", "empty `instance` line"),
         ("crate a\ninstance mk `x`\n", "must not contain backticks"),
+        (
+            "crate a\ninstance mk 1. Local Definition x := 0\n",
+            "integer or boolean literals",
+        ),
         ("crate a\ninstance mk 1\nbogus x\n", "unknown directive"),
     ];
     for (text, wanted) in cases {
